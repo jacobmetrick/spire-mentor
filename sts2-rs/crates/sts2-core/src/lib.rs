@@ -14033,7 +14033,7 @@ fn resolve_clone_chosen_card_next_turn(
     };
     // Dual Wield reuses this kind for its own pick (see `play_dual_wield`): the
     // card awaiting the select sits at the Play-pile tail. Its copies go to
-    // hand now, `CardsVar` of them (1, or 2 upgraded).
+    // hand now: one, or two when upgraded.
     let source = state
         .player
         .play

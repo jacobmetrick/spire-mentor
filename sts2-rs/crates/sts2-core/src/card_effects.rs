@@ -4149,9 +4149,10 @@ pub fn spawn_card_into_draw_pile_bottom(
     uid
 }
 
-/// Add `copies` `CreateClone()` copies of in-combat card `uid` to hand (C#
-/// `CardPileCmd.AddGeneratedCardToCombat(card.CreateClone(), Hand)`); a copy
-/// past the hand cap goes to discard. Each copy keeps the source's
+/// Add `copies` clones of in-combat card `uid` to hand, each a generated card
+/// as in Dual Wield
+/// (`../sts2-wiki/decompiled/v0.114.0/MegaCrit.Sts2.Core.Models.Cards/DualWield.cs`);
+/// a copy past the hand cap goes to discard. Each copy keeps the source's
 /// single-turn Retain / Sly flags. Dual Wield's effect.
 pub fn clone_into_hand(state: &mut CombatState, uid: CardUid, copies: u8) {
     let idx = uid.0.get() as usize - 1;

@@ -3152,9 +3152,10 @@ fn orange_dough_generates_two_distinct_colorless_into_hand_via_card_generation()
     );
 }
 
-/// C# `DualWield.OnPlay`: `CardSelectCmd.FromHand(prefs(1), filter: Attack or
-/// Power)`. With 2+ candidates the player picks; the clone is of the pick, not
-/// the leftmost candidate. Skills are not offered.
+/// Dual Wield lets the player pick from the hand's Attacks and Powers
+/// (`../sts2-wiki/decompiled/v0.114.0/MegaCrit.Sts2.Core.Models.Cards/DualWield.cs`).
+/// With 2+ candidates the player picks; the clone is of the pick, not the
+/// leftmost candidate. Skills are not offered.
 #[test]
 fn play_dual_wield_lets_the_player_pick_the_card() {
     use sts2_core::cards::{Card, CardType, TargetType};
@@ -3227,7 +3228,7 @@ fn play_dual_wield_lets_the_player_pick_the_card() {
     );
 }
 
-/// `FromHand` returns a lone candidate without a prompt.
+/// The hand select returns a lone candidate without a prompt.
 #[test]
 fn play_dual_wield_copies_a_lone_candidate_without_a_choice() {
     use sts2_core::cards::{Card, CardType, TargetType};

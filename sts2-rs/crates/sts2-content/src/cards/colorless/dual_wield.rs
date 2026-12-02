@@ -2,13 +2,13 @@
 use super::prelude::*;
 
 /// Dual Wield (colorless Skill, Cost 1, Self). Put a copy (two when
-/// upgraded) of a chosen Attack or Power in hand into hand. C#
-/// `DualWield.OnPlay` (`MegaCrit.Sts2.Core.Models.Cards/DualWield.cs`):
-/// `CardSelectCmd.FromHand(prefs(SelectionScreenPrompt, 1), filter: Type is
-/// Attack or Power)`, then `CardsVar` x `CreateClone()` of the pick added to
-/// hand — a PLAYER CHOICE with ZERO RNG. `FromHand` returns the lone
-/// candidate without a prompt (`cards.Count <= MinSelect`) and nothing when
-/// there is none, so the choice opens only with 2+ Attacks/Powers in hand.
+/// upgraded) of a chosen Attack or Power in hand into hand
+/// (`../sts2-wiki/decompiled/v0.114.0/MegaCrit.Sts2.Core.Models.Cards/DualWield.cs`):
+/// the player picks one card from the hand's Attacks and Powers, and the
+/// card's Cards value of clones of it are added to hand — a PLAYER CHOICE
+/// with ZERO RNG. The hand select returns a lone candidate without a prompt
+/// and nothing when there is none, so the choice opens only with 2+
+/// Attacks/Powers in hand.
 /// It reuses [`sts2_core::ChoiceKind::CloneChosenCardNextTurn`] (as Florescence
 /// reuses Begone's kind) so the frozen choice-kind vocabularies stay
 /// unchanged; its resolver tells the two apart by the card in the Play pile.
