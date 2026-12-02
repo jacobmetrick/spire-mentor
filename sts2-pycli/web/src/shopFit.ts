@@ -73,6 +73,9 @@ export function useShopFit(
     const apply = (z: number) => {
       const v = z === 1 ? "" : String(z);
       content.style.zoom = v;
+      // For what must stay a real size under the zoom: the price tags' touch
+      // hit pad, 44 real px (skins/shop.css, GH #1644).
+      content.style.setProperty("--gs-shop-zoom", v);
       if (merchantRef.current) merchantRef.current.style.zoom = v;
     };
     const fit = () => {

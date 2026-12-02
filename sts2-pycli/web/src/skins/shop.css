@@ -435,13 +435,41 @@
   color: #ff5f47; -webkit-text-stroke-color: #2b0503;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85), 0 0 6px rgba(216, 68, 58, 0.35);
 }
-/* a tag that IS the buy button */
-button.gs-shop-pricetag { cursor: pointer; transition: filter 0.12s ease; }
-button.gs-shop-pricetag:not(:disabled):hover {
+/* a tag that IS the buy button: a bare button around the tag, because the
+   tag's clip path would clip a hit pad on the button itself (GH #1644) */
+.gs-shop-pricebtn {
+  position: relative; display: inline-flex;
+  padding: 0; border: none; border-radius: 0; background: none;
+  font: inherit; color: inherit;
+}
+.gs-shop-pricebtn .gs-shop-pricetag { transition: filter 0.12s ease; }
+.gs-shop-pricebtn:not(:disabled):hover .gs-shop-pricetag {
   filter: drop-shadow(0 0 6px oklch(72% 0.15 80 / 0.8))
     drop-shadow(0 2px 3px rgba(0, 0, 0, 0.55));
 }
-button.gs-shop-pricetag:disabled { cursor: default; }
+.gs-shop-pricebtn:disabled { cursor: default; }
+/* Touch: every tap target is 44x44 real px (e2e/phone-screens.spec.ts,
+   e2e/tablet-landscape.spec.ts), the zoomed shop's too. The pad is invisible
+   and out of flow, so the tag keeps its size and the shelf does not move.
+   `--gs-shop-zoom` is the zoom `useShopFit` gives the shop on a landscape
+   stage; the pad is measured in zoomed px, so it divides by it. 52, not 44:
+   a card stand tilts its tag up to ~5 deg and scales the rack's end cards to
+   0.95, which turns a 44 px pad's corners away from a 44 px square's. The
+   card above the tag buys too, so where the pad overlaps it a tap makes the
+   same purchase. Leave's hex plate (68 design px tall) gets the same pad. */
+@media (hover: none) {
+  /* The rack's end cards sit low on its arc, and their tags ended 2 px above
+     the colorless cards on the floor: a 44 px square round such a tag took in
+     the corner of the card below. The floor drops by 24 px so it does not. */
+  .gs-shop .gs-shop-floor { padding-top: 32px; }
+  .gs-shop-hexbtn { position: relative; }
+  .gs-shop-pricebtn::after, .gs-shop-hexbtn::after {
+    content: ""; position: absolute; left: 50%; top: 50%;
+    width: max(100%, calc(52px / var(--gs-shop-zoom, 1)));
+    height: max(100%, calc(52px / var(--gs-shop-zoom, 1)));
+    transform: translate(-50%, -50%);
+  }
+}
 
 /* ---- the shop floor: rug with wares, services column on the right -------- */
 .gs-shop-floor {
@@ -454,7 +482,7 @@ button.gs-shop-pricetag:disabled { cursor: default; }
    global `button:disabled { opacity: .5 }` would wash the whole scene out.
    The shop's own is-soldout / is-unaffordable classes carry the dimming. */
 .gs-shop-item:disabled, .gs-shop-removal:disabled,
-button.gs-shop-pricetag:disabled { opacity: 1; }
+.gs-shop-pricebtn:disabled { opacity: 1; }
 
 /* the wares rug: the real rug art squashed to a floor-perspective mat.
    r5 frame hygiene — the mat used to run 108% wide out of a flush-left
@@ -839,7 +867,7 @@ button.gs-shop-pricetag:disabled { opacity: 1; }
   .gs-shop-cardstand, .gs-shop-item, .gs-shop-removal, .gs-shop-hexbtn,
   .gs-shop-itemart img, .gs-shop-removal-medal, .gs-shop-itemtip,
   .gs-shop-cardstand .gs-card,
-  button.gs-shop-pricetag { transition: none; }
+  .gs-shop-pricebtn .gs-shop-pricetag { transition: none; }
 }
 
 /* ---- a ware's sheet (touch) -------------------------------------------------

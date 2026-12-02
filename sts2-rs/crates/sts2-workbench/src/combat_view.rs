@@ -246,14 +246,19 @@ pub fn stolen_card(wire: &Value) -> Value {
 /// `_intent`: wire `{kind, amount, times}` -> C# `{type, damage, hits}`,
 /// with the EFFECTIVE telegraph as `damage` and the base kept alongside only
 /// when the two differ. `modifiers` forwarded verbatim.
+///
+/// Only an attack carries `damage`, as on the C# backend (the host writes it
+/// for an `AttackIntent` only; DeathBlow is one). The wire's `amount` on a
+/// Buff / Debuff is the power amount, and as `damage` the board drew it
+/// under the buff icon and the coach read it as "attack 2" (GH #1210: Soul
+/// Fysh's Fade).
 #[must_use]
 pub fn intent(wire: &Value) -> Value {
     let mut out = Map::new();
-    out.insert(
-        "type".into(),
-        wire.get("kind").cloned().unwrap_or(json!("Unknown")),
-    );
-    if let Some(base) = wire.get("amount").filter(|v| !v.is_null()) {
+    let kind = wire.get("kind").cloned().unwrap_or(json!("Unknown"));
+    let attack = matches!(kind.as_str(), Some("Attack" | "DeathBlow"));
+    out.insert("type".into(), kind);
+    if let Some(base) = wire.get("amount").filter(|v| attack && !v.is_null()) {
         let effective = wire
             .get("effective_amount")
             .filter(|v| !v.is_null())
@@ -742,6 +747,17 @@ mod tests {
         assert_eq!(v, json!({"type": "Attack", "damage": 6}));
         let v = intent(&json!({"kind": "Buff"}));
         assert_eq!(v, json!({"type": "Buff"}));
+    }
+
+    /// GH #1210: a Buff's or Debuff's `amount` is no damage.
+    #[test]
+    fn intent_gives_damage_to_attacks_only() {
+        for kind in ["Buff", "Debuff"] {
+            let v = intent(&json!({"kind": kind, "amount": 2}));
+            assert_eq!(v, json!({"type": kind}), "{kind}");
+        }
+        let v = intent(&json!({"kind": "DeathBlow", "amount": 30}));
+        assert_eq!(v, json!({"type": "DeathBlow", "damage": 30}));
     }
 
     #[test]

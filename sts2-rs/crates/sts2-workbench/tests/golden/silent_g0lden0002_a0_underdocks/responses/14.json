@@ -70,7 +70,6 @@
      "index": 1,
      "intents": [
       {
-       "damage": 2,
        "type": "Debuff"
       }
      ],

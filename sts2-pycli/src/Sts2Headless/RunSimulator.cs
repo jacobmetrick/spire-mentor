@@ -287,6 +287,19 @@ internal class LocLookup
     /// </summary>
     public string CardText(CardModel card)
     {
+        // The game fills a counted value's shown number before it draws the
+        // card (NCard calls CardModel.UpdateDynamicVarPreview): Pull From
+        // Below's "(Hits N times)" is the live count, which the bare
+        // description left at 0. Only the plain CalculatedVar is filled here:
+        // its preview is Calculate(null) and runs no hooks (CalculatedVar.cs);
+        // the damage and block subclasses keep their unmodified text.
+        try
+        {
+            foreach (var dv in card.DynamicVars.Values)
+                if (dv.GetType() == typeof(MegaCrit.Sts2.Core.Localization.DynamicVars.CalculatedVar))
+                    dv.UpdateCardPreview(card, CardPreviewMode.None, null, false);
+        }
+        catch (Exception hostFault) { HostFaults.Swallowed(hostFault); }
         try { return StripBBCode(card.GetDescriptionForPile(card.Pile?.Type ?? PileType.None)); }
         catch (Exception) { return Bilingual("cards", card.Id.Entry + ".description"); }
     }
@@ -356,7 +369,7 @@ internal class LocLookup
 /// through map navigation, combat, events, rest sites, shops, and act transitions.
 /// Drives the engine forward until it hits a "decision point" requiring external input.
 /// </summary>
-public class RunSimulator
+public partial class RunSimulator
 {
 #if GAME_V0114
     // v0.114.0 adds SerializableRunV21ToV22, so it writes v22. Checked first:
@@ -672,7 +685,7 @@ public class RunSimulator
             // which canonicalizes) treat them identically. Using the game's own
             // helper guarantees byte-for-byte parity with the real seeding path.
             var seedStr = seed != null
-                ? SeedHelper.CanonicalizeSeed(seed)
+                ? (ExperimentHooks.RawSeed ? seed : SeedHelper.CanonicalizeSeed(seed))
                 : "headless_" + DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             Log($"Creating RunState with seed={seedStr}");
 

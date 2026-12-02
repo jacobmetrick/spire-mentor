@@ -288,9 +288,28 @@
     "target_type": "None",
     "type": "Skill",
     "upgraded": false
+   },
+   {
+    "base_cost": 1,
+    "can_play": false,
+    "color": "blue",
+    "cost": 1,
+    "description": "Gain 6 Block.\nTransform all Status cards in your Hand into Fuel.",
+    "description_rich": "Gain 6 [gold]Block[/gold].\n[gold]Transform[/gold] all Status cards in your [gold]Hand[/gold] into [gold]Fuel[/gold].",
+    "id": "COMPACT",
+    "image": "https://assets.test/card_atlas/defect/beta/compact.png",
+    "index": -1,
+    "name": "Compact",
+    "rarity": "Uncommon",
+    "stats": {
+     "block": 6
+    },
+    "target_type": "None",
+    "type": "Skill",
+    "upgraded": false
    }
   ],
-  "discard_pile_count": 14,
+  "discard_pile_count": 15,
   "draw_pile": [
    {
     "base_cost": 1,
@@ -448,7 +467,7 @@
     "uid": 2
    }
   ],
-  "energy": 3,
+  "energy": 2,
   "energy_image": "https://assets.test/sprite_fonts/defect_energy_icon.png",
   "exhaust_pile": [],
   "exhaust_pile_count": 0,
@@ -493,30 +512,11 @@
     "can_play": true,
     "color": "blue",
     "cost": 1,
-    "description": "Gain 6 Block.\nTransform all Status cards in your Hand into Fuel.",
-    "description_rich": "Gain 6 [gold]Block[/gold].\n[gold]Transform[/gold] all Status cards in your [gold]Hand[/gold] into [gold]Fuel[/gold].",
-    "id": "COMPACT",
-    "image": "https://assets.test/card_atlas/defect/beta/compact.png",
-    "index": 2,
-    "name": "Compact",
-    "rarity": "Uncommon",
-    "stats": {
-     "block": 6
-    },
-    "target_type": "None",
-    "type": "Skill",
-    "upgraded": false
-   },
-   {
-    "base_cost": 1,
-    "can_play": true,
-    "color": "blue",
-    "cost": 1,
     "description": "Evoke your rightmost Orb twice.",
     "description_rich": "[gold]Evoke[/gold] your rightmost Orb twice.",
     "id": "DUALCAST",
     "image": "https://assets.test/card_atlas/defect/dualcast.png",
-    "index": 3,
+    "index": 2,
     "name": "Dualcast",
     "rarity": "Basic",
     "stats": {},
@@ -538,7 +538,7 @@
     "description_rich": "Deal 13 damage.\nDraw 1 card.\nWhenever you create a Status, reduce this card's cost to 0 [energy]1[/energy] until played.",
     "id": "ROCKET_PUNCH",
     "image": "https://assets.test/card_atlas/defect/rocket_punch.png",
-    "index": 4,
+    "index": 3,
     "name": "Rocket Punch",
     "rarity": "Uncommon",
     "stats": {
@@ -557,7 +557,7 @@
     "description_rich": "Gain 5 [gold]Block[/gold].",
     "id": "DEFEND_DEFECT",
     "image": "https://assets.test/card_atlas/defect/defend_defect.png",
-    "index": 5,
+    "index": 4,
     "name": "Defend",
     "rarity": "Basic",
     "stats": {
@@ -581,7 +581,7 @@
     "description_rich": "Deal 3 damage.\nIf the enemy intends to attack, apply 1 [gold]Weak[/gold].",
     "id": "GO_FOR_THE_EYES",
     "image": "https://assets.test/card_atlas/defect/go_for_the_eyes.png",
-    "index": 6,
+    "index": 5,
     "name": "Go for the Eyes",
     "rarity": "Common",
     "stats": {
@@ -606,7 +606,7 @@
    }
   ],
   "player": {
-   "block": 9,
+   "block": 15,
    "deck": [
     {
      "color": "blue",

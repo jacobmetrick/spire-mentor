@@ -1,10 +1,10 @@
 {
  "details": [
-  "You Block 5→0",
-  "You −1 Shrink"
+  "Play Defend",
+  "You Block 0→5"
  ],
  "error": null,
- "label": "End turn",
+ "label": "Play Defend",
  "step": {
   "action_label": "",
   "assets_base": "https://assets.test",
@@ -166,9 +166,28 @@
      "target_type": "None",
      "type": "Skill",
      "upgraded": false
+    },
+    {
+     "base_cost": 1,
+     "can_play": false,
+     "color": "green",
+     "cost": 1,
+     "description": "Gain 5 Block.",
+     "description_rich": "Gain 5 [gold]Block[/gold].",
+     "id": "DEFEND_SILENT",
+     "image": "https://assets.test/card_atlas/silent/defend_silent.png",
+     "index": -1,
+     "name": "Defend",
+     "rarity": "Basic",
+     "stats": {
+      "block": 5
+     },
+     "target_type": "None",
+     "type": "Skill",
+     "upgraded": false
     }
    ],
-   "discard_pile_count": 7,
+   "discard_pile_count": 8,
    "draw_pile": [
     {
      "base_cost": 0,
@@ -237,7 +256,7 @@
      "uid": 2
     }
    ],
-   "energy": 3,
+   "energy": 2,
    "energy_image": "https://assets.test/sprite_fonts/silent_energy_icon.png",
    "exhaust_pile": [],
    "exhaust_pile_count": 0,
@@ -327,31 +346,12 @@
      "target_type": "None",
      "type": "Skill",
      "upgraded": false
-    },
-    {
-     "base_cost": 1,
-     "can_play": true,
-     "color": "green",
-     "cost": 1,
-     "description": "Gain 5 Block.",
-     "description_rich": "Gain 5 [gold]Block[/gold].",
-     "id": "DEFEND_SILENT",
-     "image": "https://assets.test/card_atlas/silent/defend_silent.png",
-     "index": 4,
-     "name": "Defend",
-     "rarity": "Basic",
-     "stats": {
-      "block": 5
-     },
-     "target_type": "None",
-     "type": "Skill",
-     "upgraded": false
     }
    ],
    "max_energy": 3,
    "options": [],
    "player": {
-    "block": 0,
+    "block": 5,
     "deck": [
      {
       "color": "green",

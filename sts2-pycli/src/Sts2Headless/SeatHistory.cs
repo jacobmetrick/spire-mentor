@@ -79,6 +79,16 @@ internal static class SeatHistory
             if (n > 0) rows.Add(new Dictionary<string, object?> { ["enemy"] = i, ["hits"] = n });
         }
         summary["powered_hits_this_turn"] = rows;
+        // The same hits per creature by CombatId, the creatures this turn's
+        // hits took off the board included: `CombatState.RemoveCreature`
+        // drops a corpse from Enemies (CombatState.cs:546-548), so the index
+        // list above loses the killing blow the player watched land.
+        summary["powered_hits_by_combat_id"] = hits
+            .Where(e => e.Receiver?.CombatId != null)
+            .GroupBy(e => e.Receiver!.CombatId!.Value)
+            .OrderBy(g => g.Key)
+            .Select(g => new Dictionary<string, object?> { ["combat_id"] = g.Key, ["hits"] = g.Count() })
+            .ToList();
 
         if (pcs != null)
             summary["extra_turns_taken_this_combat"] = Math.Max(0, pcs.TurnNumber - state.RoundNumber);

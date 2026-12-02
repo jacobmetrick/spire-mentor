@@ -2,7 +2,7 @@
  "action_label": "",
  "assets_base": "https://assets.test",
  "chosen_action": null,
- "decision": "card_reward",
+ "decision": "game_over",
  "idx": 0,
  "meta": {
   "act": 1,
@@ -25,79 +25,9 @@
   "bg_col": 0,
   "bg_row": 14,
   "bg_seed": 1772253313,
-  "can_skip": true,
-  "cards": [
-   {
-    "color": "red",
-    "cost": 1,
-    "description": "Gain 8 Block.\nDraw 1 card.",
-    "description_rich": "Gain 8 Block.\nDraw 1 card.",
-    "id": "SHRUG_IT_OFF",
-    "image": "https://assets.test/card_atlas/ironclad/shrug_it_off.png",
-    "index": 0,
-    "name": "Shrug It Off",
-    "rarity": "Common",
-    "type": "Skill"
-   },
-   {
-    "color": "red",
-    "cost": 2,
-    "description": "Deal 6 damage.\nDeals 2 additional damage for ALL your cards containing “Strike”.",
-    "description_rich": "Deal 6 damage.\nDeals 2 additional damage for ALL your cards containing “Strike”.",
-    "id": "PERFECTED_STRIKE",
-    "image": "https://assets.test/card_atlas/ironclad/perfected_strike.png",
-    "index": 1,
-    "name": "Perfected Strike",
-    "rarity": "Common",
-    "type": "Attack"
-   },
-   {
-    "color": "red",
-    "cost": 1,
-    "description": "Deal 9 damage.\nIncrease this card's damage by 5 this combat.",
-    "description_rich": "Deal 9 damage.\nIncrease this card's damage by 5 this combat.",
-    "id": "RAMPAGE",
-    "image": "https://assets.test/card_atlas/ironclad/rampage.png",
-    "index": 2,
-    "name": "Rampage",
-    "rarity": "Uncommon",
-    "type": "Attack"
-   }
-  ],
-  "decision": "card_reward",
+  "decision": "game_over",
   "floor": 15,
-  "options": [
-   {
-    "action": "select_card_reward",
-    "args": {
-     "card_index": 0
-    },
-    "enabled": true,
-    "label": "SHRUG_IT_OFF.title"
-   },
-   {
-    "action": "select_card_reward",
-    "args": {
-     "card_index": 1
-    },
-    "enabled": true,
-    "label": "PERFECTED_STRIKE.title"
-   },
-   {
-    "action": "select_card_reward",
-    "args": {
-     "card_index": 2
-    },
-    "enabled": true,
-    "label": "RAMPAGE.title"
-   },
-   {
-    "action": "skip_card_reward",
-    "args": {},
-    "enabled": true,
-    "label": "Skip"
-   }
-  ],
+  "options": [],
   "player": {
    "block": 0,
    "deck": [
@@ -349,19 +279,12 @@
      "upgraded": false
     }
    ],
-   "gold": 157,
-   "hp": 21,
+   "gold": 137,
+   "hp": 0,
    "max_hp": 80,
    "name": "Ironclad",
    "potion_slots": 3,
-   "potions": [
-    {
-     "description": "Apply 3 Weak.",
-     "id": "WEAK_POTION",
-     "image": "https://assets.test/potion_atlas/weak_potion.png",
-     "name": "Weak Potion"
-    }
-   ],
+   "potions": [],
    "relics": [
     {
      "description": "At the end of combat, heal 6 HP.",
@@ -382,6 +305,7 @@
      "name": "Centennial Puzzle"
     }
    ]
-  }
+  },
+  "victory": false
  }
 }

@@ -51,12 +51,12 @@
     "can_play": false,
     "color": "colorless",
     "cost": 0,
-    "description": "Unplayable.\nEthereal.",
-    "description_rich": "[gold]Unplayable[/gold].\n[gold]Ethereal[/gold].",
-    "id": "DAZED",
-    "image": "https://assets.test/card_atlas/status/dazed.png",
+    "description": "Unplayable.\nEthereal.\nWhenever you draw this card, lose Energy.",
+    "description_rich": "[gold]Unplayable[/gold].\n[gold]Ethereal[/gold].\nWhenever you draw this card, lose Energy.",
+    "id": "VOID",
+    "image": "https://assets.test/card_atlas/status/void.png",
     "index": -1,
-    "name": "Dazed",
+    "name": "Void",
     "rarity": "Status",
     "stats": {},
     "target_type": "None",
@@ -68,16 +68,14 @@
     "can_play": false,
     "color": "blue",
     "cost": 0,
-    "description": "Gain 6 Block.\nAdd a Dazed into your Discard Pile.",
-    "description_rich": "Gain 6 [gold]Block[/gold].\nAdd a [gold]Dazed[/gold] into your [gold]Discard Pile[/gold].",
-    "id": "BOOST_AWAY",
-    "image": "https://assets.test/card_atlas/defect/boost_away.png",
+    "description": "Gain Energy.\nAdd a Void into your Discard Pile.",
+    "description_rich": "Gain Energy.\nAdd a [gold]Void[/gold] into your [gold]Discard Pile[/gold].",
+    "id": "TURBO",
+    "image": "https://assets.test/card_atlas/defect/turbo.png",
     "index": -1,
-    "name": "Boost Away",
+    "name": "TURBO",
     "rarity": "Common",
-    "stats": {
-     "block": 6
-    },
+    "stats": {},
     "target_type": "None",
     "type": "Skill",
     "upgraded": false
@@ -300,7 +298,6 @@
     "index": 1,
     "intents": [
      {
-      "damage": 2,
       "intent_image": "https://assets.test/intent_atlas/intent_debuff.png",
       "type": "Debuff"
      }
@@ -319,7 +316,7 @@
     "uid": 3
    }
   ],
-  "energy": 2,
+  "energy": 4,
   "energy_image": "https://assets.test/sprite_fonts/defect_energy_icon.png",
   "exhaust_pile": [],
   "exhaust_pile_count": 0,
@@ -344,23 +341,6 @@
     "upgraded": false
    },
    {
-    "base_cost": 0,
-    "can_play": true,
-    "color": "blue",
-    "cost": 0,
-    "description": "Gain Energy.\nAdd a Void into your Discard Pile.",
-    "description_rich": "Gain Energy.\nAdd a [gold]Void[/gold] into your [gold]Discard Pile[/gold].",
-    "id": "TURBO",
-    "image": "https://assets.test/card_atlas/defect/turbo.png",
-    "index": 1,
-    "name": "TURBO",
-    "rarity": "Common",
-    "stats": {},
-    "target_type": "None",
-    "type": "Skill",
-    "upgraded": false
-   },
-   {
     "base_cost": 1,
     "can_play": true,
     "color": "blue",
@@ -369,10 +349,30 @@
     "description_rich": "[gold]Channel[/gold] 1 [gold]Lightning[/gold].",
     "id": "ZAP",
     "image": "https://assets.test/card_atlas/defect/zap.png",
-    "index": 2,
+    "index": 1,
     "name": "Zap",
     "rarity": "Basic",
     "stats": {},
+    "target_type": "None",
+    "type": "Skill",
+    "upgraded": false
+   },
+   {
+    "base_cost": 0,
+    "block_preview": 4,
+    "can_play": true,
+    "color": "blue",
+    "cost": 0,
+    "description": "Gain 6 Block.\nAdd a Dazed into your Discard Pile.",
+    "description_rich": "Gain 6 [gold]Block[/gold].\nAdd a [gold]Dazed[/gold] into your [gold]Discard Pile[/gold].",
+    "id": "BOOST_AWAY",
+    "image": "https://assets.test/card_atlas/defect/boost_away.png",
+    "index": 2,
+    "name": "Boost Away",
+    "rarity": "Common",
+    "stats": {
+     "block": 6
+    },
     "target_type": "None",
     "type": "Skill",
     "upgraded": false
@@ -392,7 +392,7 @@
    }
   ],
   "player": {
-   "block": 4,
+   "block": 0,
    "deck": [
     {
      "color": "blue",

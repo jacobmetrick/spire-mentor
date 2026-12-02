@@ -193,3 +193,83 @@ def test_a_reviving_corpse_is_rebuilt_on_its_revive_move(game):
             assert boss["move_state"] is not None, "revived AI-less"
             revived += 1
     assert revived == 2
+
+
+SV_VIEWS = Path(__file__).parent / "fixtures" / "bench_agents" / "sv_move_views_v0111.json"
+
+
+def _sv_views() -> dict:
+    # Referee views from SV's own-simulator runs replayed in lockstep on the
+    # host (docs/experiments/2026-12-01-sv-oracle-traces-on-host); "native" is
+    # SV's own snapshot of the enemies at that moment.
+    return json.loads(SV_VIEWS.read_text(encoding="utf-8"))
+
+
+def _moves(tracker: MoveTracker, view: dict) -> list[str | None]:
+    return [m["move_state"] for m in tracker.infer({**view, "game_version": "v0.111.0"})]
+
+
+def test_a_move_keeps_its_id_when_only_its_damage_changes_inside_a_round():
+    # A003: Debilitate lowers Thieving Hopper's Thievery from 14 to 9 in the
+    # same round. Re-inferred from the damage alone, it read as Nab (16).
+    views = _sv_views()
+    tracker = MoveTracker("Necrobinder", 10, "v0.111.0")
+    assert _moves(tracker, views["A003:601"]["view"]) == ["THIEVERY_MOVE"]
+    assert _moves(tracker, views["A003:604"]["view"]) == ["THIEVERY_MOVE"]
+
+
+def test_test_subjects_form_picks_its_moves():
+    # A006: the second form's MULTI_CLAW log ran on into the third form, whose
+    # PHASE3_LACERATE telegraphs the same 11x3 (native: Phase3Lacerate, then
+    # BigPounce).
+    views = _sv_views()
+    tracker = MoveTracker("Necrobinder", 10, "v0.111.0")
+    assert _moves(tracker, views["A006:2266"]["view"]) == ["MULTI_CLAW"]
+    assert _moves(tracker, views["A006:2269"]["view"]) == ["PHASE3_LACERATE"]
+    assert _moves(tracker, views["A006:2284"]["view"]) == ["BIG_POUNCE"]
+
+
+def test_the_shown_hit_count_overrides_the_predicted_move():
+    # A018: the log predicted GLOMP (one hit) for a Corpse Slug that shows
+    # 8x2, SV's WhipSlap.
+    from bench_agents.move_infer import _Enemy
+
+    views = _sv_views()
+    tracker = MoveTracker("Necrobinder", 10, "v0.111.0")
+    view = views["A018:473"]["view"]
+    for e in view["enemies"]:
+        st = _Enemy("CorpseSlug")
+        st.log, st.round = ["GLOMP", "GOOP", "WHIP_SLAP"], view["round"] - 1
+        tracker.enemies[e["combat_id"]] = st
+    assert _moves(tracker, view) == ["WHIP_SLAP", "GLOMP"]
+    assert tracker.overridden == 1
+
+
+def test_corpse_slugs_after_a_stun_follow_their_shown_intents():
+    # A019: native Goop and Glomp; the log had the second slug on WHIP_SLAP.
+    views = _sv_views()
+    tracker = MoveTracker("Necrobinder", 10, "v0.111.0")
+    _moves(tracker, views["A019:400"]["view"])
+    assert _moves(tracker, views["A019:403"]["view"]) == ["GOOP", "GLOMP"]
+
+
+def test_a_stun_inside_the_round_keeps_the_telegraphed_move_in_the_log():
+    # diag4: Ravenous stunned the surviving Corpse Slug mid-turn. The stun
+    # logs nothing (Creature.cs StunInternal), so GLOMP stays the last move and
+    # the stun's follow-up; re-inferring in place dropped it from the log.
+    import copy
+
+    from bench_agents.move_infer import _Enemy
+
+    views = _sv_views()
+    tracker = MoveTracker("Necrobinder", 10, "v0.111.0")
+    view = copy.deepcopy(views["A018:473"]["view"])
+    e = view["enemies"][1]
+    st = _Enemy("CorpseSlug")
+    st.log, st.round = ["GOOP", "WHIP_SLAP", "GLOMP"], view["round"]
+    st.shown = [{"type": "Attack", "damage": 12, "hits": 1}]
+    tracker.enemies[e["combat_id"]] = st
+    view["enemies"] = [e]
+    e["intents"] = [{"type": "Stun"}]
+    out = tracker.infer({**view, "game_version": "v0.111.0"})
+    assert out[0]["ai"]["log"][-2:] == ["GLOMP", "STUNNED"]

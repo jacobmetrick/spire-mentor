@@ -1,0 +1,232 @@
+{
+ "points": [
+  {
+   "act": 1,
+   "deck_size": 10,
+   "floor": 1,
+   "idx": 0,
+   "scores": {
+    "block": 38.9,
+    "damage": 31.4,
+    "velocity": 0.0,
+    "volume": 0.0
+   }
+  },
+  {
+   "act": 1,
+   "deck_size": 13,
+   "floor": 1,
+   "idx": 2,
+   "scores": {
+    "block": 40.6,
+    "damage": 34.3,
+    "velocity": 0.2,
+    "volume": 6.5
+   }
+  },
+  {
+   "act": 1,
+   "deck_size": 14,
+   "floor": 2,
+   "idx": 23,
+   "scores": {
+    "block": 37.8,
+    "damage": 37.0,
+    "velocity": 5.8,
+    "volume": 20.1
+   }
+  },
+  {
+   "act": 1,
+   "deck_size": 15,
+   "floor": 3,
+   "idx": 56,
+   "scores": {
+    "block": 35.6,
+    "damage": 42.5,
+    "velocity": 4.4,
+    "volume": 18.8
+   }
+  },
+  {
+   "act": 1,
+   "deck_size": 16,
+   "floor": 4,
+   "idx": 59,
+   "scores": {
+    "block": 39.7,
+    "damage": 41.0,
+    "velocity": 2.0,
+    "volume": 14.8
+   }
+  },
+  {
+   "act": 1,
+   "deck_size": 17,
+   "floor": 4,
+   "idx": 61,
+   "scores": {
+    "block": 37.5,
+    "damage": 39.9,
+    "velocity": 1.3,
+    "volume": 12.5
+   }
+  },
+  {
+   "act": 1,
+   "deck_size": 18,
+   "floor": 4,
+   "idx": 62,
+   "scores": {
+    "block": 39.7,
+    "damage": 39.1,
+    "velocity": 27.7,
+    "volume": 35.0
+   }
+  },
+  {
+   "act": 1,
+   "deck_size": 18,
+   "floor": 4,
+   "idx": 64,
+   "scores": {
+    "block": 39.7,
+    "damage": 40.3,
+    "velocity": 27.7,
+    "volume": 35.4
+   }
+  },
+  {
+   "act": 1,
+   "deck_size": 19,
+   "floor": 5,
+   "idx": 94,
+   "scores": {
+    "block": 39.5,
+    "damage": 38.5,
+    "velocity": 25.6,
+    "volume": 33.9
+   }
+  },
+  {
+   "act": 1,
+   "deck_size": 19,
+   "floor": 7,
+   "idx": 100,
+   "scores": {
+    "block": 39.5,
+    "damage": 39.6,
+    "velocity": 25.6,
+    "volume": 34.2
+   }
+  },
+  {
+   "act": 1,
+   "deck_size": 20,
+   "floor": 8,
+   "idx": 155,
+   "scores": {
+    "block": 42.1,
+    "damage": 55.0,
+    "velocity": 27.6,
+    "volume": 40.0
+   }
+  },
+  {
+   "act": 2,
+   "deck_size": 21,
+   "floor": 9,
+   "idx": 157,
+   "scores": {
+    "block": 39.6,
+    "damage": 52.3,
+    "velocity": 24.8,
+    "volume": 37.2
+   }
+  },
+  {
+   "act": 2,
+   "deck_size": 22,
+   "floor": 9,
+   "idx": 158,
+   "scores": {
+    "block": 42.8,
+    "damage": 51.4,
+    "velocity": 27.2,
+    "volume": 39.1
+   }
+  },
+  {
+   "act": 2,
+   "deck_size": 23,
+   "floor": 9,
+   "idx": 159,
+   "scores": {
+    "block": 41.2,
+    "damage": 49.4,
+    "velocity": 24.9,
+    "volume": 37.0
+   }
+  },
+  {
+   "act": 2,
+   "deck_size": 24,
+   "floor": 9,
+   "idx": 160,
+   "scores": {
+    "block": 44.9,
+    "damage": 48.1,
+    "velocity": 26.2,
+    "volume": 38.4
+   }
+  },
+  {
+   "act": 2,
+   "deck_size": 25,
+   "floor": 9,
+   "idx": 161,
+   "scores": {
+    "block": 42.0,
+    "damage": 45.8,
+    "velocity": 24.3,
+    "volume": 36.0
+   }
+  },
+  {
+   "act": 2,
+   "deck_size": 26,
+   "floor": 10,
+   "idx": 182,
+   "scores": {
+    "block": 44.3,
+    "damage": 44.1,
+    "velocity": 20.6,
+    "volume": 34.3
+   }
+  },
+  {
+   "act": 2,
+   "deck_size": 27,
+   "floor": 11,
+   "idx": 224,
+   "scores": {
+    "block": 45.6,
+    "damage": 43.3,
+    "velocity": 20.3,
+    "volume": 34.2
+   }
+  },
+  {
+   "act": 2,
+   "deck_size": 28,
+   "floor": 12,
+   "idx": 229,
+   "scores": {
+    "block": 45.0,
+    "damage": 47.0,
+    "velocity": 21.2,
+    "volume": 35.5
+   }
+  }
+ ]
+}

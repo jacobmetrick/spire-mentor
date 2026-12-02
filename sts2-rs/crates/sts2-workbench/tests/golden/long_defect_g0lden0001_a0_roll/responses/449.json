@@ -1,20 +1,16 @@
 {
- "action_label": "Play Defend",
+ "action_label": "End turn",
  "assets_base": "https://assets.test",
  "chosen_action": {
-  "action": "play_card",
+  "action": "end_turn",
   "args": {
-   "action": "play",
-   "card_index": 0,
-   "target_index": null
+   "action": "end_turn"
   },
   "cmd": "action",
-  "label": "Play Defend",
+  "label": "End turn",
   "replay": {
-   "action": "play_card",
-   "args": {
-    "card_index": 0
-   }
+   "action": "end_turn",
+   "args": {}
   }
  },
  "combat_log": [
@@ -22,37 +18,127 @@
    "actor": "The Defect",
    "actor_side": "player",
    "actor_uid": null,
-   "amount": 5,
-   "kind": "block",
-   "noun": "Block",
-   "round": 1,
+   "amount": 1,
+   "blocked": 0,
+   "hp_after": 167,
+   "kind": "damage",
+   "noun": null,
+   "round": 2,
    "side": "player",
-   "source": "Defend",
-   "source_card": "DEFEND_DEFECT",
-   "source_kind": "card",
+   "source": "Ink Blot",
+   "source_card": null,
+   "source_kind": "move",
+   "source_monster": "Vantom",
+   "source_move_id": "INK_BLOT",
+   "source_upgraded": null,
+   "target": "Vantom",
+   "target_side": "enemy",
+   "target_uid": 2,
+   "text": "The Defect dealt 1 damage to Vantom using Ink Blot.",
+   "verb": "dealt"
+  },
+  {
+   "actor": null,
+   "actor_side": null,
+   "actor_uid": null,
+   "amount": null,
+   "kind": "power_flash",
+   "noun": "Slippery",
+   "round": 2,
+   "side": "player",
+   "source": "Ink Blot",
+   "source_card": null,
+   "source_kind": "move",
+   "source_monster": "Vantom",
+   "source_move_id": "INK_BLOT",
+   "source_upgraded": null,
+   "target": "Vantom",
+   "target_side": "enemy",
+   "target_uid": 2,
+   "text": "Vantom's Slippery triggered.",
+   "verb": "triggered"
+  },
+  {
+   "actor": "Vantom",
+   "actor_side": "enemy",
+   "actor_uid": 2,
+   "amount": null,
+   "kind": "monster_move",
+   "noun": "Inky Lance",
+   "round": 2,
+   "side": "enemy",
+   "source": null,
+   "source_card": null,
+   "source_kind": null,
    "source_monster": null,
    "source_move_id": null,
-   "source_upgraded": false,
+   "source_upgraded": null,
    "target": null,
    "target_side": null,
    "target_uid": null,
-   "text": "The Defect gained 5 Block.",
-   "verb": "gained"
+   "text": "Vantom used Inky Lance.",
+   "verb": "used"
+  },
+  {
+   "actor": "Vantom",
+   "actor_side": "enemy",
+   "actor_uid": 2,
+   "amount": 0,
+   "blocked": 4,
+   "hp_after": 53,
+   "kind": "damage",
+   "noun": null,
+   "round": 2,
+   "side": "enemy",
+   "source": "Inky Lance",
+   "source_card": null,
+   "source_kind": "move",
+   "source_monster": "Vantom",
+   "source_move_id": "INKY_LANCE",
+   "source_upgraded": null,
+   "target": "The Defect",
+   "target_side": "player",
+   "target_uid": null,
+   "text": "Vantom dealt 0 damage to The Defect using Inky Lance.",
+   "verb": "dealt"
+  },
+  {
+   "actor": "Vantom",
+   "actor_side": "enemy",
+   "actor_uid": 2,
+   "amount": 0,
+   "blocked": 4,
+   "hp_after": 53,
+   "kind": "damage",
+   "noun": null,
+   "round": 2,
+   "side": "enemy",
+   "source": "Inky Lance",
+   "source_card": null,
+   "source_kind": "move",
+   "source_monster": "Vantom",
+   "source_move_id": "INKY_LANCE",
+   "source_upgraded": null,
+   "target": "The Defect",
+   "target_side": "player",
+   "target_uid": null,
+   "text": "Vantom dealt 0 damage to The Defect using Inky Lance.",
+   "verb": "dealt"
   }
  ],
  "decision": "combat_play",
- "idx": 3,
+ "idx": 188,
  "legal_actions": [],
  "meta": {
   "act": 1,
   "act_name": "Overgrowth",
   "advice": null,
-  "bg_col": 2,
-  "bg_row": 1,
+  "bg_col": null,
+  "bg_row": null,
   "bg_seed": null,
-  "floor": 2,
-  "step_no": 4,
-  "turn": 1
+  "floor": 17,
+  "step_no": 189,
+  "turn": 2
  },
  "pv": null,
  "scores": [],
@@ -62,13 +148,11 @@
   "act1": "overgrowth",
   "act_name": "Overgrowth",
   "ascension": 0,
-  "bg_col": 2,
-  "bg_row": 1,
+  "bg_col": 3,
+  "bg_row": 16,
   "bg_seed": 1772253313,
   "decision": "combat_play",
-  "discard_pile": [],
-  "discard_pile_count": 0,
-  "draw_pile": [
+  "discard_pile": [
    {
     "base_cost": 1,
     "can_play": false,
@@ -86,82 +170,6 @@
     },
     "target_type": "None",
     "type": "Skill",
-    "upgraded": false
-   },
-   {
-    "base_cost": 1,
-    "can_play": false,
-    "color": "blue",
-    "cost": 1,
-    "description": "Deal 6 damage.",
-    "description_rich": "Deal 6 damage.",
-    "id": "STRIKE_DEFECT",
-    "image": "https://assets.test/card_atlas/defect/strike_defect.png",
-    "index": -1,
-    "name": "Strike",
-    "rarity": "Basic",
-    "stats": {
-     "damage": 6
-    },
-    "target_type": "None",
-    "type": "Attack",
-    "upgraded": false
-   },
-   {
-    "base_cost": 1,
-    "can_play": false,
-    "color": "blue",
-    "cost": 1,
-    "description": "Deal 6 damage.",
-    "description_rich": "Deal 6 damage.",
-    "id": "STRIKE_DEFECT",
-    "image": "https://assets.test/card_atlas/defect/strike_defect.png",
-    "index": -1,
-    "name": "Strike",
-    "rarity": "Basic",
-    "stats": {
-     "damage": 6
-    },
-    "target_type": "None",
-    "type": "Attack",
-    "upgraded": false
-   },
-   {
-    "base_cost": 1,
-    "can_play": false,
-    "color": "blue",
-    "cost": 1,
-    "description": "Deal 6 damage.",
-    "description_rich": "Deal 6 damage.",
-    "id": "STRIKE_DEFECT",
-    "image": "https://assets.test/card_atlas/defect/strike_defect.png",
-    "index": -1,
-    "name": "Strike",
-    "rarity": "Basic",
-    "stats": {
-     "damage": 6
-    },
-    "target_type": "None",
-    "type": "Attack",
-    "upgraded": false
-   },
-   {
-    "base_cost": 1,
-    "can_play": false,
-    "color": "blue",
-    "cost": 1,
-    "description": "Deal 6 damage.",
-    "description_rich": "Deal 6 damage.",
-    "id": "STRIKE_DEFECT",
-    "image": "https://assets.test/card_atlas/defect/strike_defect.png",
-    "index": -1,
-    "name": "Strike",
-    "rarity": "Basic",
-    "stats": {
-     "damage": 6
-    },
-    "target_type": "None",
-    "type": "Attack",
     "upgraded": false
    },
    {
@@ -182,71 +190,55 @@
     "target_type": "None",
     "type": "Attack",
     "upgraded": false
-   }
-  ],
-  "draw_pile_count": 6,
-  "enemies": [
-   {
-    "block": 0,
-    "hp": 57,
-    "image": "https://assets.test/monsters/fuzzy_wurm_crawler.png",
-    "index": 0,
-    "intents": [
-     {
-      "damage": 4,
-      "intent_image": "https://assets.test/intent_atlas/attack/intent_attack_1.png",
-      "type": "Attack"
-     }
-    ],
-    "kind": "FuzzyWurmCrawler",
-    "max_hp": 57,
-    "move_state": "FIRST_ACID_GOOP",
-    "name": "Fuzzy Wurm Crawler",
-    "powers": [],
-    "rig": "https://assets.test/monster_rigs/fuzzy_wurm_crawler/fuzzy_wurm_crawler",
-    "rig_arrow_x": 0.0,
-    "rig_arrow_y": -80.0,
-    "rig_bounds_h": 166.0,
-    "rig_bounds_w": 272.0,
-    "rig_scale": 0.35,
-    "uid": 2
-   }
-  ],
-  "energy": 3,
-  "energy_image": "https://assets.test/sprite_fonts/defect_energy_icon.png",
-  "exhaust_pile": [],
-  "exhaust_pile_count": 0,
-  "floor": 2,
-  "hand": [
+   },
    {
     "base_cost": 1,
-    "can_play": true,
+    "can_play": false,
     "color": "blue",
     "cost": 1,
-    "description": "Gain 5 Block.",
-    "description_rich": "Gain 5 [gold]Block[/gold].",
-    "id": "DEFEND_DEFECT",
-    "image": "https://assets.test/card_atlas/defect/defend_defect.png",
-    "index": 0,
-    "name": "Defend",
+    "description": "Deal 6 damage.",
+    "description_rich": "Deal 6 damage.",
+    "id": "STRIKE_DEFECT",
+    "image": "https://assets.test/card_atlas/defect/strike_defect.png",
+    "index": -1,
+    "name": "Strike",
     "rarity": "Basic",
     "stats": {
-     "block": 5
+     "damage": 6
     },
     "target_type": "None",
-    "type": "Skill",
+    "type": "Attack",
     "upgraded": false
    },
    {
     "base_cost": 1,
-    "can_play": true,
+    "can_play": false,
+    "color": "blue",
+    "cost": 1,
+    "description": "Deal 6 damage.\nChannel 1 Frost.",
+    "description_rich": "Deal 6 damage.\n[gold]Channel[/gold] 1 [gold]Frost[/gold].",
+    "id": "COLD_SNAP",
+    "image": "https://assets.test/card_atlas/defect/cold_snap.png",
+    "index": -1,
+    "name": "Cold Snap",
+    "rarity": "Common",
+    "stats": {
+     "damage": 6
+    },
+    "target_type": "None",
+    "type": "Attack",
+    "upgraded": false
+   },
+   {
+    "base_cost": 1,
+    "can_play": false,
     "color": "blue",
     "cost": 1,
     "description": "Channel 1 Lightning.",
     "description_rich": "[gold]Channel[/gold] 1 [gold]Lightning[/gold].",
     "id": "ZAP",
     "image": "https://assets.test/card_atlas/defect/zap.png",
-    "index": 1,
+    "index": -1,
     "name": "Zap",
     "rarity": "Basic",
     "stats": {},
@@ -256,14 +248,186 @@
    },
    {
     "base_cost": 1,
-    "can_play": true,
+    "can_play": false,
+    "color": "blue",
+    "cost": 1,
+    "description": "Gain 6 Block.\nTransform all Status cards in your Hand into Fuel.",
+    "description_rich": "Gain 6 [gold]Block[/gold].\n[gold]Transform[/gold] all Status cards in your [gold]Hand[/gold] into [gold]Fuel[/gold].",
+    "id": "COMPACT",
+    "image": "https://assets.test/card_atlas/defect/beta/compact.png",
+    "index": -1,
+    "name": "Compact",
+    "rarity": "Uncommon",
+    "stats": {
+     "block": 6
+    },
+    "target_type": "None",
+    "type": "Skill",
+    "upgraded": false
+   },
+   {
+    "base_cost": 1,
+    "can_play": false,
+    "color": "blue",
+    "cost": 1,
+    "description": "Gain 5 Block.",
+    "description_rich": "Gain 5 [gold]Block[/gold].",
+    "id": "DEFEND_DEFECT",
+    "image": "https://assets.test/card_atlas/defect/defend_defect.png",
+    "index": -1,
+    "name": "Defend",
+    "rarity": "Basic",
+    "stats": {
+     "block": 5
+    },
+    "target_type": "None",
+    "type": "Skill",
+    "upgraded": false
+   },
+   {
+    "base_cost": 1,
+    "can_play": false,
+    "color": "blue",
+    "cost": 1,
+    "description": "Deal 6 damage to ALL enemies.\nDraw 1 card.",
+    "description_rich": "Deal 6 damage to ALL enemies.\nDraw 1 card.",
+    "id": "SWEEPING_BEAM",
+    "image": "https://assets.test/card_atlas/defect/sweeping_beam.png",
+    "index": -1,
+    "name": "Sweeping Beam",
+    "rarity": "Common",
+    "stats": {
+     "damage": 6
+    },
+    "target_type": "None",
+    "type": "Attack",
+    "upgraded": false
+   },
+   {
+    "base_cost": 0,
+    "can_play": false,
+    "color": "blue",
+    "cost": 0,
+    "description": "Deal 3 damage.\nIf the enemy intends to attack, apply 1 Weak.",
+    "description_rich": "Deal 3 damage.\nIf the enemy intends to attack, apply 1 [gold]Weak[/gold].",
+    "id": "GO_FOR_THE_EYES",
+    "image": "https://assets.test/card_atlas/defect/go_for_the_eyes.png",
+    "index": -1,
+    "name": "Go for the Eyes",
+    "rarity": "Common",
+    "stats": {
+     "damage": 3
+    },
+    "target_type": "None",
+    "type": "Attack",
+    "upgraded": false
+   },
+   {
+    "base_cost": -1,
+    "can_play": false,
+    "color": "colorless",
+    "cost": 0,
+    "description": "Unplayable.\nEthereal.",
+    "description_rich": "[gold]Unplayable[/gold].\n[gold]Ethereal[/gold].",
+    "id": "DAZED",
+    "image": "https://assets.test/card_atlas/status/dazed.png",
+    "index": -1,
+    "name": "Dazed",
+    "rarity": "Status",
+    "stats": {},
+    "target_type": "None",
+    "type": "Status",
+    "upgraded": false
+   },
+   {
+    "base_cost": 0,
+    "can_play": false,
+    "color": "blue",
+    "cost": 0,
+    "description": "Gain 6 Block.\nAdd a Dazed into your Discard Pile.",
+    "description_rich": "Gain 6 [gold]Block[/gold].\nAdd a [gold]Dazed[/gold] into your [gold]Discard Pile[/gold].",
+    "id": "BOOST_AWAY",
+    "image": "https://assets.test/card_atlas/defect/boost_away.png",
+    "index": -1,
+    "name": "Boost Away",
+    "rarity": "Common",
+    "stats": {
+     "block": 6
+    },
+    "target_type": "None",
+    "type": "Skill",
+    "upgraded": false
+   }
+  ],
+  "discard_pile_count": 11,
+  "draw_pile": [
+   {
+    "base_cost": 0,
+    "can_play": false,
+    "color": "blue",
+    "cost": 0,
+    "description": "Deal 3 damage.\nApply 1 Vulnerable.",
+    "description_rich": "Deal 3 damage.\nApply 1 [gold]Vulnerable[/gold].",
+    "id": "BEAM_CELL",
+    "image": "https://assets.test/card_atlas/defect/beam_cell.png",
+    "index": -1,
+    "name": "Beam Cell",
+    "rarity": "Common",
+    "stats": {
+     "damage": 3
+    },
+    "target_type": "None",
+    "type": "Attack",
+    "upgraded": false
+   },
+   {
+    "base_cost": 1,
+    "can_play": false,
+    "color": "blue",
+    "cost": 1,
+    "description": "Gain 5 Block.",
+    "description_rich": "Gain 5 [gold]Block[/gold].",
+    "id": "DEFEND_DEFECT",
+    "image": "https://assets.test/card_atlas/defect/defend_defect.png",
+    "index": -1,
+    "name": "Defend",
+    "rarity": "Basic",
+    "stats": {
+     "block": 5
+    },
+    "target_type": "None",
+    "type": "Skill",
+    "upgraded": false
+   },
+   {
+    "base_cost": 1,
+    "can_play": false,
+    "color": "blue",
+    "cost": 1,
+    "description": "Gain 5 Block.",
+    "description_rich": "Gain 5 [gold]Block[/gold].",
+    "id": "DEFEND_DEFECT",
+    "image": "https://assets.test/card_atlas/defect/defend_defect.png",
+    "index": -1,
+    "name": "Defend",
+    "rarity": "Basic",
+    "stats": {
+     "block": 5
+    },
+    "target_type": "None",
+    "type": "Skill",
+    "upgraded": false
+   },
+   {
+    "base_cost": 1,
+    "can_play": false,
     "color": "blue",
     "cost": 1,
     "description": "Evoke your rightmost Orb twice.",
     "description_rich": "[gold]Evoke[/gold] your rightmost Orb twice.",
     "id": "DUALCAST",
     "image": "https://assets.test/card_atlas/defect/dualcast.png",
-    "index": 2,
+    "index": -1,
     "name": "Dualcast",
     "rarity": "Basic",
     "stats": {},
@@ -272,19 +436,38 @@
     "upgraded": false
    },
    {
+    "base_cost": 0,
+    "can_play": false,
+    "color": "blue",
+    "cost": 0,
+    "description": "Deal 3 damage.\nIf the enemy intends to attack, apply 1 Weak.",
+    "description_rich": "Deal 3 damage.\nIf the enemy intends to attack, apply 1 [gold]Weak[/gold].",
+    "id": "GO_FOR_THE_EYES",
+    "image": "https://assets.test/card_atlas/defect/go_for_the_eyes.png",
+    "index": -1,
+    "name": "Go for the Eyes",
+    "rarity": "Common",
+    "stats": {
+     "damage": 3
+    },
+    "target_type": "None",
+    "type": "Attack",
+    "upgraded": false
+   },
+   {
     "base_cost": 1,
-    "can_play": true,
+    "can_play": false,
     "color": "blue",
     "cost": 1,
-    "description": "Gain 5 Block.",
-    "description_rich": "Gain 5 [gold]Block[/gold].",
-    "id": "DEFEND_DEFECT",
-    "image": "https://assets.test/card_atlas/defect/defend_defect.png",
-    "index": 3,
-    "name": "Defend",
-    "rarity": "Basic",
+    "description": "Gain 9 Block.",
+    "description_rich": "Gain 9 [gold]Block[/gold].",
+    "id": "LEAP",
+    "image": "https://assets.test/card_atlas/defect/leap.png",
+    "index": -1,
+    "name": "Leap",
+    "rarity": "Common",
     "stats": {
-     "block": 5
+     "block": 9
     },
     "target_type": "None",
     "type": "Skill",
@@ -292,21 +475,142 @@
    },
    {
     "base_cost": 1,
-    "can_play": true,
+    "can_play": false,
     "color": "blue",
     "cost": 1,
-    "description": "Gain 5 Block.",
-    "description_rich": "Gain 5 [gold]Block[/gold].",
-    "id": "DEFEND_DEFECT",
-    "image": "https://assets.test/card_atlas/defect/defend_defect.png",
-    "index": 4,
-    "name": "Defend",
+    "description": "Deal 9 damage.",
+    "description_rich": "Deal 9 damage.",
+    "id": "STRIKE_DEFECT",
+    "image": "https://assets.test/card_atlas/defect/strike_defect.png",
+    "index": -1,
+    "name": "Strike",
     "rarity": "Basic",
     "stats": {
-     "block": 5
+     "damage": 9
     },
     "target_type": "None",
+    "type": "Attack",
+    "upgraded": true
+   },
+   {
+    "base_cost": 1,
+    "can_play": false,
+    "color": "blue",
+    "cost": 1,
+    "description": "Deal 6 damage.",
+    "description_rich": "Deal 6 damage.",
+    "id": "STRIKE_DEFECT",
+    "image": "https://assets.test/card_atlas/defect/strike_defect.png",
+    "index": -1,
+    "name": "Strike",
+    "rarity": "Basic",
+    "stats": {
+     "damage": 6
+    },
+    "target_type": "None",
+    "type": "Attack",
+    "upgraded": false
+   },
+   {
+    "base_cost": 0,
+    "can_play": false,
+    "color": "blue",
+    "cost": 0,
+    "description": "Gain Energy.\nAdd a Void into your Discard Pile.",
+    "description_rich": "Gain Energy.\nAdd a [gold]Void[/gold] into your [gold]Discard Pile[/gold].",
+    "id": "TURBO",
+    "image": "https://assets.test/card_atlas/defect/turbo.png",
+    "index": -1,
+    "name": "TURBO",
+    "rarity": "Common",
+    "stats": {},
+    "target_type": "None",
     "type": "Skill",
+    "upgraded": false
+   }
+  ],
+  "draw_pile_count": 9,
+  "enemies": [
+   {
+    "block": 0,
+    "hp": 168,
+    "image": "https://assets.test/monsters/vantom.png",
+    "index": 0,
+    "intents": [
+     {
+      "base_damage": 6,
+      "damage": 4,
+      "hits": 2,
+      "intent_image": "https://assets.test/intent_atlas/attack/intent_attack_2.png",
+      "modifiers": [
+       {
+        "image": "https://assets.test/power_atlas/weak_power.png",
+        "kind": "power",
+        "mul": [
+         3,
+         4
+        ],
+        "name": "WEAK",
+        "side": "enemy",
+        "title": "Weak"
+       }
+      ],
+      "type": "Attack"
+     }
+    ],
+    "kind": "Vantom",
+    "max_hp": 173,
+    "move_state": "INKY_LANCE",
+    "name": "Vantom",
+    "powers": [
+     {
+      "amount": 3,
+      "display_amount": 3,
+      "id": "SLIPPERY",
+      "image": "https://assets.test/power_atlas/slippery_power.png",
+      "image_big": "https://assets.test/power_big/slippery_power.png",
+      "name": "Slippery"
+     },
+     {
+      "amount": 3,
+      "display_amount": 3,
+      "id": "WEAK",
+      "image": "https://assets.test/power_atlas/weak_power.png",
+      "image_big": "https://assets.test/power_big/weak_power.png",
+      "name": "Weak"
+     }
+    ],
+    "rig": "https://assets.test/monster_rigs/vantom/vantom",
+    "rig_arrow_x": 22.0,
+    "rig_arrow_y": -252.0,
+    "rig_bounds_h": 441.0,
+    "rig_bounds_w": 404.0,
+    "rig_scale": 0.25,
+    "uid": 2
+   }
+  ],
+  "energy": 0,
+  "energy_image": "https://assets.test/sprite_fonts/defect_energy_icon.png",
+  "exhaust_pile": [],
+  "exhaust_pile_count": 0,
+  "floor": 17,
+  "hand": [
+   {
+    "base_cost": -1,
+    "can_play": false,
+    "color": "quest",
+    "cost": 0,
+    "description": "Unplayable.\nMarks a site of 600 extra Gold in the next Act.",
+    "description_rich": "[gold]Unplayable[/gold].\nMarks a site of 600 extra [gold]Gold[/gold] in the next Act.",
+    "id": "SPOILS_MAP",
+    "image": "https://assets.test/card_atlas/quest/spoils_map.png",
+    "index": 0,
+    "name": "Spoils Map",
+    "rarity": "Quest",
+    "stats": {},
+    "target_type": "None",
+    "type": "Quest",
+    "unplayable_reason": "blocked",
     "upgraded": false
    }
   ],
@@ -323,20 +627,20 @@
    }
   ],
   "player": {
-   "block": 0,
+   "block": 17,
    "deck": [
     {
      "color": "blue",
      "cost": 1,
-     "description": "Deal 6 damage.",
-     "description_rich": "Deal 6 damage.",
+     "description": "Deal 9 damage.",
+     "description_rich": "Deal 9 damage.",
      "id": "STRIKE_DEFECT",
      "image": "https://assets.test/card_atlas/defect/strike_defect.png",
      "index": 0,
      "name": "Strike",
      "rarity": "Basic",
      "type": "Attack",
-     "upgraded": false
+     "upgraded": true
     },
     {
      "color": "blue",
@@ -367,14 +671,14 @@
     {
      "color": "blue",
      "cost": 1,
-     "description": "Deal 6 damage.",
-     "description_rich": "Deal 6 damage.",
-     "id": "STRIKE_DEFECT",
-     "image": "https://assets.test/card_atlas/defect/strike_defect.png",
+     "description": "Gain 5 Block.",
+     "description_rich": "Gain 5 Block.",
+     "id": "DEFEND_DEFECT",
+     "image": "https://assets.test/card_atlas/defect/defend_defect.png",
      "index": 3,
-     "name": "Strike",
+     "name": "Defend",
      "rarity": "Basic",
-     "type": "Attack",
+     "type": "Skill",
      "upgraded": false
     },
     {
@@ -419,24 +723,11 @@
     {
      "color": "blue",
      "cost": 1,
-     "description": "Gain 5 Block.",
-     "description_rich": "Gain 5 Block.",
-     "id": "DEFEND_DEFECT",
-     "image": "https://assets.test/card_atlas/defect/defend_defect.png",
-     "index": 7,
-     "name": "Defend",
-     "rarity": "Basic",
-     "type": "Skill",
-     "upgraded": false
-    },
-    {
-     "color": "blue",
-     "cost": 1,
      "description": "Channel 1 Lightning.",
      "description_rich": "[gold]Channel[/gold] 1 [gold]Lightning[/gold].",
      "id": "ZAP",
      "image": "https://assets.test/card_atlas/defect/zap.png",
-     "index": 8,
+     "index": 7,
      "name": "Zap",
      "rarity": "Basic",
      "type": "Skill",
@@ -449,7 +740,7 @@
      "description_rich": "[gold]Evoke[/gold] your rightmost Orb twice.",
      "id": "DUALCAST",
      "image": "https://assets.test/card_atlas/defect/dualcast.png",
-     "index": 9,
+     "index": 8,
      "name": "Dualcast",
      "rarity": "Basic",
      "type": "Skill",
@@ -462,15 +753,145 @@
      "description_rich": "Deal 14 damage.",
      "id": "ULTIMATE_STRIKE",
      "image": "https://assets.test/card_atlas/colorless/ultimate_strike.png",
-     "index": 10,
+     "index": 9,
      "name": "Ultimate Strike",
      "rarity": "Uncommon",
      "type": "Attack",
      "upgraded": false
+    },
+    {
+     "color": "blue",
+     "cost": 0,
+     "description": "Gain 6 Block.\nAdd a Dazed into your Discard Pile.",
+     "description_rich": "Gain 6 Block.\nAdd a Dazed into your Discard Pile.",
+     "id": "BOOST_AWAY",
+     "image": "https://assets.test/card_atlas/defect/boost_away.png",
+     "index": 10,
+     "name": "Boost Away",
+     "rarity": "Common",
+     "type": "Skill",
+     "upgraded": false
+    },
+    {
+     "color": "blue",
+     "cost": 0,
+     "description": "Gain Energy.\nAdd a Void into your Discard Pile.",
+     "description_rich": "Gain Energy.\nAdd a [gold]Void[/gold] into your [gold]Discard Pile[/gold].",
+     "id": "TURBO",
+     "image": "https://assets.test/card_atlas/defect/turbo.png",
+     "index": 11,
+     "name": "TURBO",
+     "rarity": "Common",
+     "type": "Skill",
+     "upgraded": false
+    },
+    {
+     "color": "blue",
+     "cost": 1,
+     "description": "Deal 6 damage to ALL enemies.\nDraw 1 card.",
+     "description_rich": "Deal 6 damage to ALL enemies.\nDraw 1 card.",
+     "id": "SWEEPING_BEAM",
+     "image": "https://assets.test/card_atlas/defect/sweeping_beam.png",
+     "index": 12,
+     "name": "Sweeping Beam",
+     "rarity": "Common",
+     "type": "Attack",
+     "upgraded": false
+    },
+    {
+     "color": "quest",
+     "cost": "X",
+     "description": "Unplayable.\nMarks a site of 600 extra Gold in the next Act.",
+     "description_rich": "[gold]Unplayable[/gold].\nMarks a site of 600 extra Gold in the next Act.",
+     "id": "SPOILS_MAP",
+     "image": "https://assets.test/card_atlas/quest/spoils_map.png",
+     "index": 13,
+     "name": "Spoils Map",
+     "rarity": "Quest",
+     "type": "Quest",
+     "upgraded": false
+    },
+    {
+     "color": "blue",
+     "cost": 0,
+     "description": "Deal 3 damage.\nIf the enemy intends to attack, apply 1 Weak.",
+     "description_rich": "Deal 3 damage.\nIf the enemy intends to attack, apply 1 Weak.",
+     "id": "GO_FOR_THE_EYES",
+     "image": "https://assets.test/card_atlas/defect/go_for_the_eyes.png",
+     "index": 14,
+     "name": "Go for the Eyes",
+     "rarity": "Common",
+     "type": "Attack",
+     "upgraded": false
+    },
+    {
+     "color": "blue",
+     "cost": 0,
+     "description": "Deal 3 damage.\nIf the enemy intends to attack, apply 1 Weak.",
+     "description_rich": "Deal 3 damage.\nIf the enemy intends to attack, apply 1 Weak.",
+     "id": "GO_FOR_THE_EYES",
+     "image": "https://assets.test/card_atlas/defect/go_for_the_eyes.png",
+     "index": 15,
+     "name": "Go for the Eyes",
+     "rarity": "Common",
+     "type": "Attack",
+     "upgraded": false
+    },
+    {
+     "color": "blue",
+     "cost": 1,
+     "description": "Deal 6 damage.\nChannel 1 Frost.",
+     "description_rich": "Deal 6 damage.\nChannel 1 Frost.",
+     "id": "COLD_SNAP",
+     "image": "https://assets.test/card_atlas/defect/cold_snap.png",
+     "index": 16,
+     "name": "Cold Snap",
+     "rarity": "Common",
+     "type": "Attack",
+     "upgraded": false
+    },
+    {
+     "color": "blue",
+     "cost": 1,
+     "description": "Gain 6 Block.\nTransform all Status cards in your Hand into Fuel.",
+     "description_rich": "Gain 6 Block.\nTransform all Status cards in your Hand into Fuel.",
+     "id": "COMPACT",
+     "image": "https://assets.test/card_atlas/defect/beta/compact.png",
+     "index": 17,
+     "name": "Compact",
+     "rarity": "Uncommon",
+     "type": "Skill",
+     "upgraded": false
+    },
+    {
+     "color": "blue",
+     "cost": 0,
+     "description": "Deal 3 damage.\nApply 1 Vulnerable.",
+     "description_rich": "Deal 3 damage.\nApply 1 Vulnerable.",
+     "id": "BEAM_CELL",
+     "image": "https://assets.test/card_atlas/defect/beam_cell.png",
+     "index": 18,
+     "name": "Beam Cell",
+     "rarity": "Common",
+     "type": "Attack",
+     "upgraded": false
+    },
+    {
+     "color": "blue",
+     "cost": 1,
+     "description": "Gain 9 Block.",
+     "description_rich": "Gain 9 Block.",
+     "id": "LEAP",
+     "image": "https://assets.test/card_atlas/defect/leap.png",
+     "index": 19,
+     "name": "Leap",
+     "rarity": "Common",
+     "type": "Skill",
+     "upgraded": false
     }
    ],
-   "gold": 99,
-   "hp": 75,
+   "gold": 157,
+   "hp": 53,
    "image": "https://assets.test/character_sprites/defect.png",
    "max_hp": 75,
    "name": "Defect",
@@ -488,6 +909,12 @@
      "id": "LEAD_PAPERWEIGHT",
      "image": "https://assets.test/relic_atlas/lead_paperweight.png",
      "name": "Lead Paperweight"
+    },
+    {
+     "description": "The first time you lose HP each combat, draw 3 cards.",
+     "id": "CENTENNIAL_PUZZLE",
+     "image": "https://assets.test/relic_atlas/centennial_puzzle.png",
+     "name": "Centennial Puzzle"
     }
    ],
    "rig": "https://assets.test/character_rigs/defect/defect",
@@ -498,7 +925,7 @@
    "rig_scale": 0.125
   },
   "player_powers": [],
-  "round": 1
+  "round": 2
  },
  "wpa": null
 }

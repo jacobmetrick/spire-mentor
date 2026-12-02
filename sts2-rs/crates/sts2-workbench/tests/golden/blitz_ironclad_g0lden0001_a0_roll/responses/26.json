@@ -8,11 +8,11 @@
   "act": 1,
   "act_name": "Overgrowth",
   "bg_col": 3,
-  "bg_row": 1,
+  "bg_row": 2,
   "bg_seed": "11180935036767329045",
-  "floor": 2,
+  "floor": 3,
   "step_no": 0,
-  "turn": 6
+  "turn": 1
  },
  "pv": null,
  "scores": [],
@@ -23,10 +23,70 @@
   "act_name": "Overgrowth",
   "ascension": 0,
   "bg_col": 3,
-  "bg_row": 1,
+  "bg_row": 2,
   "bg_seed": "11180935036767329045",
   "decision": "combat_play",
   "discard_pile": [
+   {
+    "base_cost": 1,
+    "can_play": false,
+    "color": "red",
+    "cost": 1,
+    "description": "Gain 5 Block.",
+    "description_rich": "Gain 5 [gold]Block[/gold].",
+    "id": "DEFEND_IRONCLAD",
+    "image": "https://assets.test/card_atlas/ironclad/defend_ironclad.png",
+    "index": -1,
+    "name": "Defend",
+    "rarity": "Basic",
+    "stats": {
+     "block": 5
+    },
+    "target_type": "None",
+    "type": "Skill",
+    "upgraded": false
+   }
+  ],
+  "discard_pile_count": 1,
+  "draw_pile": [
+   {
+    "base_cost": 0,
+    "can_play": false,
+    "color": "red",
+    "cost": 0,
+    "description": "Deal 6 damage.\nAdd a copy of this card into your Discard Pile.",
+    "description_rich": "Deal 6 damage.\nAdd a copy of this card into your [gold]Discard Pile[/gold].",
+    "id": "ANGER",
+    "image": "https://assets.test/card_atlas/ironclad/anger.png",
+    "index": -1,
+    "name": "Anger",
+    "rarity": "Common",
+    "stats": {
+     "damage": 6
+    },
+    "target_type": "None",
+    "type": "Attack",
+    "upgraded": false
+   },
+   {
+    "base_cost": 2,
+    "can_play": false,
+    "color": "red",
+    "cost": 2,
+    "description": "Deal 8 damage.\nApply 2 Vulnerable.",
+    "description_rich": "Deal 8 damage.\nApply 2 [gold]Vulnerable[/gold].",
+    "id": "BASH",
+    "image": "https://assets.test/card_atlas/ironclad/bash.png",
+    "index": -1,
+    "name": "Bash",
+    "rarity": "Basic",
+    "stats": {
+     "damage": 8
+    },
+    "target_type": "None",
+    "type": "Attack",
+    "upgraded": false
+   },
    {
     "base_cost": 1,
     "can_play": false,
@@ -51,18 +111,18 @@
     "can_play": false,
     "color": "red",
     "cost": 1,
-    "description": "Deal 6 damage.",
-    "description_rich": "Deal 6 damage.",
-    "id": "STRIKE_IRONCLAD",
-    "image": "https://assets.test/card_atlas/ironclad/strike_ironclad.png",
+    "description": "Gain 5 Block.",
+    "description_rich": "Gain 5 [gold]Block[/gold].",
+    "id": "DEFEND_IRONCLAD",
+    "image": "https://assets.test/card_atlas/ironclad/defend_ironclad.png",
     "index": -1,
-    "name": "Strike",
+    "name": "Defend",
     "rarity": "Basic",
     "stats": {
-     "damage": 6
+     "block": 5
     },
     "target_type": "None",
-    "type": "Attack",
+    "type": "Skill",
     "upgraded": false
    },
    {
@@ -70,18 +130,18 @@
     "can_play": false,
     "color": "red",
     "cost": 1,
-    "description": "Deal 6 damage.",
-    "description_rich": "Deal 6 damage.",
-    "id": "STRIKE_IRONCLAD",
-    "image": "https://assets.test/card_atlas/ironclad/strike_ironclad.png",
+    "description": "Gain 5 Block.",
+    "description_rich": "Gain 5 [gold]Block[/gold].",
+    "id": "DEFEND_IRONCLAD",
+    "image": "https://assets.test/card_atlas/ironclad/defend_ironclad.png",
     "index": -1,
-    "name": "Strike",
+    "name": "Defend",
     "rarity": "Basic",
     "stats": {
-     "damage": 6
+     "block": 5
     },
     "target_type": "None",
-    "type": "Attack",
+    "type": "Skill",
     "upgraded": false
    },
    {
@@ -89,15 +149,15 @@
     "can_play": false,
     "color": "red",
     "cost": 1,
-    "description": "Deal 5 damage X times.",
-    "description_rich": "Deal 5 damage X times.",
-    "id": "TWIN_STRIKE",
-    "image": "https://assets.test/card_atlas/ironclad/twin_strike.png",
+    "description": "Deal 10 damage.\nDouble the enemy's Vulnerable.\nExhaust.",
+    "description_rich": "Deal 10 damage.\nDouble the enemy's [gold]Vulnerable[/gold].\n[gold]Exhaust[/gold].",
+    "id": "MOLTEN_FIST",
+    "image": "https://assets.test/card_atlas/ironclad/molten_fist.png",
     "index": -1,
-    "name": "Twin Strike",
+    "name": "Molten Fist",
     "rarity": "Common",
     "stats": {
-     "damage": 5
+     "damage": 10
     },
     "target_type": "None",
     "type": "Attack",
@@ -146,143 +206,127 @@
     "can_play": false,
     "color": "red",
     "cost": 1,
-    "description": "Gain 5 Block.",
-    "description_rich": "Gain 5 [gold]Block[/gold].",
-    "id": "DEFEND_IRONCLAD",
-    "image": "https://assets.test/card_atlas/ironclad/defend_ironclad.png",
+    "description": "Deal 5 damage X times.",
+    "description_rich": "Deal 5 damage X times.",
+    "id": "TWIN_STRIKE",
+    "image": "https://assets.test/card_atlas/ironclad/twin_strike.png",
     "index": -1,
-    "name": "Defend",
-    "rarity": "Basic",
+    "name": "Twin Strike",
+    "rarity": "Common",
     "stats": {
-     "block": 5
-    },
-    "target_type": "None",
-    "type": "Skill",
-    "upgraded": false
-   }
-  ],
-  "discard_pile_count": 7,
-  "draw_pile": [
-   {
-    "base_cost": 2,
-    "can_play": false,
-    "color": "red",
-    "cost": 2,
-    "description": "Deal 8 damage.\nApply 2 Vulnerable.",
-    "description_rich": "Deal 8 damage.\nApply 2 [gold]Vulnerable[/gold].",
-    "id": "BASH",
-    "image": "https://assets.test/card_atlas/ironclad/bash.png",
-    "index": -1,
-    "name": "Bash",
-    "rarity": "Basic",
-    "stats": {
-     "damage": 8
+     "damage": 5
     },
     "target_type": "None",
     "type": "Attack",
     "upgraded": false
-   },
-   {
-    "base_cost": 1,
-    "can_play": false,
-    "color": "red",
-    "cost": 1,
-    "description": "Gain 5 Block.",
-    "description_rich": "Gain 5 [gold]Block[/gold].",
-    "id": "DEFEND_IRONCLAD",
-    "image": "https://assets.test/card_atlas/ironclad/defend_ironclad.png",
-    "index": -1,
-    "name": "Defend",
-    "rarity": "Basic",
-    "stats": {
-     "block": 5
-    },
-    "target_type": "None",
-    "type": "Skill",
-    "upgraded": false
    }
   ],
-  "draw_pile_count": 2,
+  "draw_pile_count": 9,
   "enemies": [
    {
     "block": 0,
-    "hp": 14,
-    "image": "https://assets.test/v0.113.0/monsters/fuzzy_wurm_crawler.png",
+    "hp": 28,
+    "image": "https://assets.test/v0.113.0/monsters/twig_slime_m.png",
     "index": 0,
     "intents": [
      {
-      "base_damage": 4,
-      "damage": 18,
-      "intent_image": "https://assets.test/intent_atlas/attack/intent_attack_3.png",
-      "modifiers": [
-       {
-        "add": 14,
-        "image": "https://assets.test/power_atlas/strength_power.png",
-        "kind": "power",
-        "name": "STRENGTH",
-        "side": "enemy",
-        "title": "Strength"
-       }
-      ],
+      "intent_image": null,
+      "type": "StatusCard"
+     }
+    ],
+    "kind": "TwigSlimeM",
+    "max_hp": 28,
+    "move_state": "STICKY_SHOT",
+    "name": "Twig Slime (M)",
+    "powers": [],
+    "rig": "https://assets.test/v0.113.0/monster_rigs/twig_slime_m/twig_slime_m",
+    "rig_arrow_x": 0.0,
+    "rig_arrow_y": -72.0,
+    "rig_bounds_h": 166.0,
+    "rig_bounds_w": 212.0,
+    "rig_scale": 0.5,
+    "uid": 2
+   },
+   {
+    "block": 0,
+    "hp": 32,
+    "image": "https://assets.test/monsters/leaf_slime_m.png",
+    "index": 1,
+    "intents": [
+     {
+      "intent_image": null,
+      "type": "StatusCard"
+     }
+    ],
+    "kind": "LeafSlimeM",
+    "max_hp": 32,
+    "move_state": "STICKY_SHOT",
+    "name": "Leaf Slime (M)",
+    "powers": [],
+    "rig": "https://assets.test/v0.113.0/monster_rigs/leaf_slime_m/leaf_slime_m",
+    "rig_arrow_x": 0.0,
+    "rig_arrow_y": -52.0,
+    "rig_bounds_h": 143.0,
+    "rig_bounds_w": 200.0,
+    "rig_scale": 0.45,
+    "uid": 3
+   },
+   {
+    "block": 0,
+    "hp": 14,
+    "image": "https://assets.test/v0.113.0/monsters/leaf_slime_s.png",
+    "index": 2,
+    "intents": [
+     {
+      "damage": 3,
+      "intent_image": "https://assets.test/intent_atlas/attack/intent_attack_1.png",
       "type": "Attack"
      }
     ],
-    "kind": "FuzzyWurmCrawler",
-    "max_hp": 57,
-    "move_state": "ACID_GOOP",
-    "name": "Fuzzy Wurm Crawler",
-    "powers": [
+    "kind": "LeafSlimeS",
+    "max_hp": 14,
+    "move_state": "BUTT",
+    "name": "Leaf Slime (S)",
+    "powers": [],
+    "rig": "https://assets.test/v0.113.0/monster_rigs/leaf_slime_s/leaf_slime_s",
+    "rig_arrow_x": -1.0,
+    "rig_arrow_y": -40.0,
+    "rig_bounds_h": 102.0,
+    "rig_bounds_w": 154.0,
+    "rig_scale": 0.2734,
+    "uid": 4
+   },
+   {
+    "block": 0,
+    "hp": 7,
+    "image": "https://assets.test/v0.113.0/monsters/twig_slime_s.png",
+    "index": 3,
+    "intents": [
      {
-      "amount": 14,
-      "display_amount": 14,
-      "id": "STRENGTH",
-      "image": "https://assets.test/power_atlas/strength_power.png",
-      "image_big": "https://assets.test/power_big/strength_power.png",
-      "name": "Strength"
-     },
-     {
-      "amount": 1,
-      "display_amount": 1,
-      "id": "VULNERABLE",
-      "image": "https://assets.test/power_atlas/vulnerable_power.png",
-      "image_big": "https://assets.test/power_big/vulnerable_power.png",
-      "name": "Vulnerable"
+      "damage": 4,
+      "intent_image": "https://assets.test/intent_atlas/attack/intent_attack_1.png",
+      "type": "Attack"
      }
     ],
-    "rig": "https://assets.test/v0.113.0/monster_rigs/fuzzy_wurm_crawler/fuzzy_wurm_crawler",
+    "kind": "TwigSlimeS",
+    "max_hp": 7,
+    "move_state": "BUTT",
+    "name": "Twig Slime (S)",
+    "powers": [],
+    "rig": "https://assets.test/v0.113.0/monster_rigs/twig_slime_s/twig_slime_s",
     "rig_arrow_x": 0.0,
-    "rig_arrow_y": -80.0,
-    "rig_bounds_h": 166.0,
-    "rig_bounds_w": 272.0,
-    "rig_scale": 0.35,
-    "uid": 2
+    "rig_arrow_y": -45.0,
+    "rig_bounds_h": 106.0,
+    "rig_bounds_w": 140.0,
+    "rig_scale": 0.275,
+    "uid": 5
    }
   ],
-  "energy": 1,
+  "energy": 2,
   "energy_image": "https://assets.test/sprite_fonts/ironclad_energy_icon.png",
-  "exhaust_pile": [
-   {
-    "base_cost": 1,
-    "can_play": false,
-    "color": "red",
-    "cost": 1,
-    "description": "Deal 10 damage.\nDouble the enemy's Vulnerable.\nExhaust.",
-    "description_rich": "Deal 10 damage.\nDouble the enemy's [gold]Vulnerable[/gold].\n[gold]Exhaust[/gold].",
-    "id": "MOLTEN_FIST",
-    "image": "https://assets.test/card_atlas/ironclad/molten_fist.png",
-    "index": -1,
-    "name": "Molten Fist",
-    "rarity": "Common",
-    "stats": {
-     "damage": 10
-    },
-    "target_type": "None",
-    "type": "Attack",
-    "upgraded": false
-   }
-  ],
-  "exhaust_pile_count": 1,
-  "floor": 2,
+  "exhaust_pile": [],
+  "exhaust_pile_count": 0,
+  "floor": 3,
   "game_mode": "blitz",
   "game_version": "v0.113.0",
   "hand": [
@@ -292,7 +336,10 @@
     "color": "red",
     "cost": 1,
     "damage_preview": {
-     "0": 9
+     "0": 6,
+     "1": 6,
+     "2": 6,
+     "3": 6
     },
     "description": "Deal 6 damage.",
     "description_rich": "Deal 6 damage.",
@@ -314,7 +361,10 @@
     "color": "red",
     "cost": 1,
     "damage_preview": {
-     "0": 9
+     "0": 6,
+     "1": 6,
+     "2": 6,
+     "3": 6
     },
     "description": "Deal 6 damage.",
     "description_rich": "Deal 6 damage.",
@@ -335,25 +385,56 @@
     "can_play": true,
     "color": "red",
     "cost": 1,
-    "description": "Gain 5 Block.",
-    "description_rich": "Gain 5 [gold]Block[/gold].",
-    "id": "DEFEND_IRONCLAD",
-    "image": "https://assets.test/card_atlas/ironclad/defend_ironclad.png",
+    "damage_preview": {
+     "0": 6,
+     "1": 6,
+     "2": 6,
+     "3": 6
+    },
+    "description": "Deal 6 damage.",
+    "description_rich": "Deal 6 damage.",
+    "id": "STRIKE_IRONCLAD",
+    "image": "https://assets.test/card_atlas/ironclad/strike_ironclad.png",
     "index": 2,
-    "name": "Defend",
+    "name": "Strike",
     "rarity": "Basic",
     "stats": {
-     "block": 5
+     "damage": 6
     },
-    "target_type": "None",
-    "type": "Skill",
+    "target_type": "AnyEnemy",
+    "type": "Attack",
+    "upgraded": false
+   },
+   {
+    "base_cost": 1,
+    "can_play": true,
+    "color": "red",
+    "cost": 1,
+    "damage_preview": {
+     "0": 6,
+     "1": 6,
+     "2": 6,
+     "3": 6
+    },
+    "description": "Deal 6 damage.",
+    "description_rich": "Deal 6 damage.",
+    "id": "STRIKE_IRONCLAD",
+    "image": "https://assets.test/card_atlas/ironclad/strike_ironclad.png",
+    "index": 3,
+    "name": "Strike",
+    "rarity": "Basic",
+    "stats": {
+     "damage": 6
+    },
+    "target_type": "AnyEnemy",
+    "type": "Attack",
     "upgraded": false
    }
   ],
   "max_energy": 3,
   "options": [],
   "player": {
-   "block": 11,
+   "block": 5,
    "deck": [
     {
      "color": "red",
@@ -523,6 +604,19 @@
      "rarity": "Common",
      "type": "Attack",
      "upgraded": false
+    },
+    {
+     "color": "red",
+     "cost": 0,
+     "description": "Deal 6 damage.\nAdd a copy of this card into your Discard Pile.",
+     "description_rich": "Deal 6 damage.\nAdd a copy of this card into your Discard Pile.",
+     "id": "ANGER",
+     "image": "https://assets.test/card_atlas/ironclad/anger.png",
+     "index": 13,
+     "name": "Anger",
+     "rarity": "Common",
+     "type": "Attack",
+     "upgraded": false
     }
    ],
    "gold": 99,
@@ -548,6 +642,6 @@
    "rig_scale": 0.28
   },
   "player_powers": [],
-  "round": 6
+  "round": 1
  }
 }

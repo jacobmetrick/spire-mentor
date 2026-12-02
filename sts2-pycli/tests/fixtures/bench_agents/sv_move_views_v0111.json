@@ -1,0 +1,8963 @@
+{
+"A003:601": {
+"view": {
+"type": "decision",
+"decision": "combat_play",
+"context": {
+"act": 2,
+"act_name": "Hive",
+"floor": 3,
+"total_floor": 20,
+"room_type": "Monster",
+"boss": {
+"id": "KAISER_CRAB_BOSS",
+"name": "Kaiser Crab"
+}
+},
+"round": 1,
+"encounter_id": "THIEVING_HOPPER_WEAK",
+"energy": 2,
+"max_energy": 4,
+"hand": [
+{
+"index": 0,
+"id": "CARD.DEBILITATE",
+"name": "Debilitate",
+"cost": 1,
+"base_cost": 1,
+"type": "Attack",
+"upgraded": false,
+"stats": {
+"damage": 10,
+"debilitatepower": 2
+},
+"description": "Deal 10 damage.\nVulnerable and Weak are twice as effective against the enemy for the next 2 turns.",
+"will_retain": false,
+"sly_this_turn": false,
+"can_play": true,
+"target_type": "AnyEnemy"
+},
+{
+"index": 1,
+"id": "CARD.ASCENDERS_BANE",
+"name": "Ascender's Bane",
+"cost": 0,
+"base_cost": -1,
+"type": "Curse",
+"upgraded": false,
+"description": "Unplayable.\nEthereal.\nEternal.",
+"will_retain": false,
+"sly_this_turn": false,
+"can_play": false,
+"target_type": "None",
+"keywords": [
+"Eternal",
+"Unplayable",
+"Ethereal"
+]
+},
+{
+"index": 2,
+"id": "CARD.REAP",
+"name": "Reap",
+"cost": 3,
+"base_cost": 3,
+"type": "Attack",
+"upgraded": false,
+"stats": {
+"damage": 27
+},
+"description": "Retain.\nDeal 27 damage.",
+"will_retain": true,
+"sly_this_turn": false,
+"can_play": false,
+"target_type": "AnyEnemy",
+"keywords": [
+"Retain"
+],
+"enchantment": "Sharp",
+"enchantment_amount": 2
+},
+{
+"index": 3,
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"block": 5
+},
+"description": "Gain 5 Block.",
+"will_retain": false,
+"sly_this_turn": false,
+"can_play": true,
+"target_type": "Self"
+},
+{
+"index": 4,
+"id": "CARD.SACRIFICE",
+"name": "Sacrifice",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"calculationbase": 0,
+"calculationextra": 1,
+"calculatedblock": 0
+},
+"description": "Retain.\nIf Osty is alive, he dies and you gain Block equal to triple his Max HP.\n(Gain 0 Block)",
+"will_retain": true,
+"sly_this_turn": false,
+"can_play": true,
+"target_type": "Self",
+"keywords": [
+"Retain"
+]
+}
+],
+"enemies": [
+{
+"index": 0,
+"combat_id": 1,
+"id": "THIEVING_HOPPER",
+"name": "Thieving Hopper",
+"hp": 84,
+"max_hp": 84,
+"block": 0,
+"intents": [
+{
+"type": "Attack",
+"damage": 14,
+"hits": 1,
+"base_damage": 19
+},
+{
+"type": "CardDebuff"
+}
+],
+"intends_attack": true,
+"powers": [
+{
+"name": "Escape Artist",
+"id": "ESCAPE_ARTIST_POWER",
+"description": "Tries to escape the combat after 5 turns.",
+"amount": 5,
+"display_amount": 5
+},
+{
+"name": "Weak",
+"id": "WEAK_POWER",
+"description": "Attacks deal 25% less damage for 2 turns.",
+"amount": 2,
+"display_amount": 2,
+"vars": {
+"DamageDecrease": 0
+}
+},
+{
+"name": "Vulnerable",
+"id": "VULNERABLE_POWER",
+"description": "Receive 50% more damage from Attacks for 2 turns.",
+"amount": 2,
+"display_amount": 2,
+"vars": {
+"DamageIncrease": 1
+}
+}
+]
+}
+],
+"player": {
+"name": "The Necrobinder",
+"hp": 73,
+"max_hp": 76,
+"block": 15,
+"gold": 266,
+"potion_slots": 2,
+"relics": [
+{
+"id": "BOUND_PHYLACTERY",
+"name": "Bound Phylactery",
+"description": "At the start of your turn, Summon 1.",
+"vars": {
+"Summon": 1
+},
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "STONE_HUMIDIFIER",
+"name": "Stone Humidifier",
+"description": "Whenever you Rest at a Rest Site, raise your Max HP by 5.",
+"vars": {
+"MaxHp": 5
+},
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "KUSARIGAMA",
+"name": "Kusarigama",
+"description": "Every time you play 3 Attacks in a single turn, deal 6 damage to a random enemy.",
+"vars": {
+"Cards": 3,
+"Damage": 6
+},
+"counter": 0,
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "BAG_OF_PREPARATION",
+"name": "Bag of Preparation",
+"description": "At the start of each combat, draw 2 additional cards.",
+"vars": {
+"Cards": 2
+},
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "SWORD_OF_STONE",
+"name": "Sword of Stone",
+"description": "Transforms into a powerful Relic after defeating 5 Elites.",
+"vars": {
+"Elites": 5
+},
+"counter": 2,
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "SPARKLING_ROUGE",
+"name": "Sparkling Rouge",
+"description": "At the start of your 3rd turn, gain 1 Strength and 1 Dexterity.",
+"vars": {
+"StrengthPower": 1,
+"DexterityPower": 1
+},
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "ANCHOR",
+"name": "Anchor",
+"description": "Start each combat with 10 Block.",
+"vars": {
+"Block": 10
+},
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "PUMPKIN_CANDLE",
+"name": "Pumpkin Candle",
+"description": "Gain [E] at the start of each turn. Extinguishes after 5 combats. Can be Kindled at Rest Sites.",
+"vars": {
+"CombatCount": 5,
+"Energy": 1
+},
+"counter": 4,
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+}
+],
+"potions": [
+{
+"index": 0,
+"slot": 0,
+"entry": "SKILL_POTION",
+"name": "Skill Potion",
+"description": "Choose 1 of 3 random Skill cards to add into your Hand. It's free to play this turn.",
+"target_type": "AnyPlayer"
+}
+],
+"deck_size": 21,
+"deck": [
+{
+"id": "CARD.STRIKE_NECROBINDER",
+"name": "Strike",
+"cost": 1,
+"type": "Attack",
+"upgraded": false,
+"description": "Deal 6 damage.",
+"stats": {
+"damage": 6
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"damage": 9
+},
+"description": "Deal 9 damage."
+}
+},
+{
+"id": "CARD.STRIKE_NECROBINDER",
+"name": "Strike",
+"cost": 1,
+"type": "Attack",
+"upgraded": false,
+"description": "Deal 6 damage.",
+"stats": {
+"damage": 6
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"damage": 9
+},
+"description": "Deal 9 damage."
+}
+},
+{
+"id": "CARD.STRIKE_NECROBINDER",
+"name": "Strike",
+"cost": 1,
+"type": "Attack",
+"upgraded": false,
+"description": "Deal 6 damage.",
+"stats": {
+"damage": 6
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"damage": 9
+},
+"description": "Deal 9 damage."
+}
+},
+{
+"id": "CARD.STRIKE_NECROBINDER",
+"name": "Strike",
+"cost": 1,
+"type": "Attack",
+"upgraded": false,
+"description": "Deal 6 damage.",
+"stats": {
+"damage": 6
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"damage": 9
+},
+"description": "Deal 9 damage."
+}
+},
+{
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Gain 5 Block.",
+"stats": {
+"block": 5
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"block": 8
+},
+"description": "Gain 8 Block."
+}
+},
+{
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Gain 5 Block.",
+"stats": {
+"block": 5
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"block": 8
+},
+"description": "Gain 8 Block."
+}
+},
+{
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Gain 5 Block.",
+"stats": {
+"block": 5
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"block": 8
+},
+"description": "Gain 8 Block."
+}
+},
+{
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Gain 5 Block.",
+"stats": {
+"block": 5
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"block": 8
+},
+"description": "Gain 8 Block."
+}
+},
+{
+"id": "CARD.BODYGUARD",
+"name": "Bodyguard",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Summon 5.",
+"stats": {
+"summon": 5
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"summon": 7
+},
+"description": "Summon 7."
+}
+},
+{
+"id": "CARD.UNLEASH",
+"name": "Unleash",
+"cost": 1,
+"type": "Attack",
+"upgraded": false,
+"description": "Osty deals 6 damage.\nDeals additional damage equal to Osty's current HP.",
+"stats": {
+"calculationbase": 6,
+"extradamage": 1,
+"calculateddamage": 6
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"calculationbase": 9,
+"extradamage": 1,
+"calculateddamage": 9
+},
+"description": "Osty deals 9 damage.\nDeals additional damage equal to Osty's current HP."
+}
+},
+{
+"id": "CARD.ASCENDERS_BANE",
+"name": "Ascender's Bane",
+"cost": 0,
+"type": "Curse",
+"upgraded": false,
+"description": "Unplayable.\nEthereal.\nEternal.",
+"keywords": [
+"Eternal",
+"Unplayable",
+"Ethereal"
+]
+},
+{
+"id": "CARD.REAP",
+"name": "Reap",
+"cost": 3,
+"type": "Attack",
+"upgraded": false,
+"description": "Retain.\nDeal 27 damage.",
+"stats": {
+"damage": 27
+},
+"keywords": [
+"Retain"
+],
+"after_upgrade": {
+"cost": 3,
+"stats": {
+"damage": 33
+},
+"description": "Retain.\nDeal 33 damage."
+},
+"enchantment": "Sharp",
+"enchantment_amount": 2
+},
+{
+"id": "CARD.DEFY",
+"name": "Defy",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Ethereal.\nGain 6 Block.\nApply 1 Weak.",
+"stats": {
+"block": 6,
+"weakpower": 1
+},
+"keywords": [
+"Ethereal"
+],
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"block": 9,
+"weakpower": 1
+},
+"description": "Ethereal.\nGain 9 Block.\nApply 1 Weak."
+}
+},
+{
+"id": "CARD.AFTERLIFE",
+"name": "Afterlife",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Summon 6.\nExhaust.",
+"stats": {
+"summon": 6
+},
+"keywords": [
+"Exhaust"
+],
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"summon": 9
+},
+"description": "Summon 9.\nExhaust."
+}
+},
+{
+"id": "CARD.HIGH_FIVE",
+"name": "High Five",
+"cost": 2,
+"type": "Attack",
+"upgraded": true,
+"description": "Osty deals 13 damage\nand applies 3 Vulnerable\nto ALL enemies.",
+"stats": {
+"ostydamage": 13,
+"vulnerablepower": 3
+}
+},
+{
+"id": "CARD.PUTREFY",
+"name": "Putrefy",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Apply 2 Weak.\nApply 2 Vulnerable.\nExhaust.",
+"stats": {
+"power": 2
+},
+"keywords": [
+"Exhaust"
+],
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"power": 3
+},
+"description": "Apply 3 Weak.\nApply 3 Vulnerable.\nExhaust."
+}
+},
+{
+"id": "CARD.DEBILITATE",
+"name": "Debilitate",
+"cost": 1,
+"type": "Attack",
+"upgraded": false,
+"description": "Deal 10 damage.\nVulnerable and Weak are twice as effective against the enemy for the next 2 turns.",
+"stats": {
+"damage": 10,
+"debilitatepower": 2
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"damage": 12,
+"debilitatepower": 3
+},
+"description": "Deal 12 damage.\nVulnerable and Weak are twice as effective against the enemy for the next 3 turns."
+}
+},
+{
+"id": "CARD.WISP",
+"name": "Wisp",
+"cost": 0,
+"type": "Skill",
+"upgraded": false,
+"description": "Gain [E].\nExhaust.",
+"stats": {
+"energy": 1
+},
+"keywords": [
+"Exhaust"
+],
+"after_upgrade": {
+"cost": 0,
+"stats": {
+"energy": 1
+},
+"description": "Retain.\nGain [E].\nExhaust.",
+"added_keywords": [
+"Retain"
+]
+}
+},
+{
+"id": "CARD.ENFEEBLING_TOUCH",
+"name": "Enfeebling Touch",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Ethereal.\nEnemy loses 8 Strength this turn.",
+"stats": {
+"strengthloss": 8
+},
+"keywords": [
+"Ethereal"
+],
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"strengthloss": 11
+},
+"description": "Ethereal.\nEnemy loses 11 Strength this turn."
+}
+},
+{
+"id": "CARD.SACRIFICE",
+"name": "Sacrifice",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Retain.\nIf Osty is alive, he dies and you gain Block equal to triple his Max HP.",
+"stats": {
+"calculationbase": 0,
+"calculationextra": 1,
+"calculatedblock": 0
+},
+"keywords": [
+"Retain"
+],
+"after_upgrade": {
+"cost": 0,
+"stats": {
+"calculationbase": 0,
+"calculationextra": 1,
+"calculatedblock": 0
+},
+"description": "Retain.\nIf Osty is alive, he dies and you gain Block equal to triple his Max HP."
+}
+},
+{
+"id": "CARD.SLEIGHT_OF_FLESH",
+"name": "Sleight of Flesh",
+"cost": 2,
+"type": "Power",
+"upgraded": false,
+"description": "Whenever you apply a debuff to an enemy, they take 9 damage.",
+"stats": {
+"sleightoffleshpower": 9
+},
+"after_upgrade": {
+"cost": 2,
+"stats": {
+"sleightoffleshpower": 13
+},
+"description": "Whenever you apply a debuff to an enemy, they take 13 damage."
+}
+}
+],
+"cards_played_this_turn": [
+0,
+2,
+0,
+0,
+0
+],
+"hp_lost_this_turn": false,
+"unblocked_hits_this_combat": 0,
+"cards_exhausted_this_combat": 1,
+"cards_exhausted_this_turn": 1,
+"discards_this_turn": 0,
+"cards_drawn_this_combat": 7,
+"cards_generated_this_combat": 0,
+"card_plays_finished_this_combat": 2,
+"card_block_gains_this_turn": 1,
+"powered_hits_this_turn": [],
+"extra_turns_taken_this_combat": 0
+},
+"draw_pile": [
+{
+"id": "CARD.AFTERLIFE",
+"name": "Afterlife",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"summon": 6
+},
+"description": "Summon 6.\nExhaust.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Exhaust"
+]
+},
+{
+"id": "CARD.BODYGUARD",
+"name": "Bodyguard",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"summon": 5
+},
+"description": "Summon 5.",
+"will_retain": false,
+"sly_this_turn": false
+},
+{
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"block": 5
+},
+"description": "Gain 5 Block.",
+"will_retain": false,
+"sly_this_turn": false
+},
+{
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"block": 5
+},
+"description": "Gain 5 Block.",
+"will_retain": false,
+"sly_this_turn": false
+},
+{
+"id": "CARD.DEFY",
+"name": "Defy",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"block": 6,
+"weakpower": 1
+},
+"description": "Ethereal.\nGain 6 Block.\nApply 1 Weak.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Ethereal"
+]
+},
+{
+"id": "CARD.ENFEEBLING_TOUCH",
+"name": "Enfeebling Touch",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"strengthloss": 8
+},
+"description": "Ethereal.\nEnemy loses 8 Strength this turn.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Ethereal"
+]
+},
+{
+"id": "CARD.HIGH_FIVE",
+"name": "High Five",
+"cost": 2,
+"base_cost": 2,
+"type": "Attack",
+"upgraded": true,
+"stats": {
+"ostydamage": 13,
+"vulnerablepower": 3
+},
+"description": "Osty deals 13 damage\nand applies 3 Vulnerable\nto ALL enemies.",
+"will_retain": false,
+"sly_this_turn": false
+},
+{
+"id": "CARD.SLEIGHT_OF_FLESH",
+"name": "Sleight of Flesh",
+"cost": 2,
+"base_cost": 2,
+"type": "Power",
+"upgraded": false,
+"stats": {
+"sleightoffleshpower": 9
+},
+"description": "Whenever you apply a debuff to an enemy, they take 9 damage.",
+"will_retain": false,
+"sly_this_turn": false
+},
+{
+"id": "CARD.STRIKE_NECROBINDER",
+"name": "Strike",
+"cost": 1,
+"base_cost": 1,
+"type": "Attack",
+"upgraded": false,
+"stats": {
+"damage": 6
+},
+"description": "Deal 6 damage.",
+"will_retain": false,
+"sly_this_turn": false
+},
+{
+"id": "CARD.STRIKE_NECROBINDER",
+"name": "Strike",
+"cost": 1,
+"base_cost": 1,
+"type": "Attack",
+"upgraded": false,
+"stats": {
+"damage": 6
+},
+"description": "Deal 6 damage.",
+"will_retain": false,
+"sly_this_turn": false
+},
+{
+"id": "CARD.STRIKE_NECROBINDER",
+"name": "Strike",
+"cost": 1,
+"base_cost": 1,
+"type": "Attack",
+"upgraded": false,
+"stats": {
+"damage": 6
+},
+"description": "Deal 6 damage.",
+"will_retain": false,
+"sly_this_turn": false
+},
+{
+"id": "CARD.STRIKE_NECROBINDER",
+"name": "Strike",
+"cost": 1,
+"base_cost": 1,
+"type": "Attack",
+"upgraded": false,
+"stats": {
+"damage": 6
+},
+"description": "Deal 6 damage.",
+"will_retain": false,
+"sly_this_turn": false
+},
+{
+"id": "CARD.UNLEASH",
+"name": "Unleash",
+"cost": 1,
+"base_cost": 1,
+"type": "Attack",
+"upgraded": false,
+"stats": {
+"calculationbase": 6,
+"extradamage": 1,
+"calculateddamage": 6
+},
+"description": "Osty deals 6 damage.\nDeals additional damage equal to Osty's current HP.",
+"will_retain": false,
+"sly_this_turn": false
+},
+{
+"id": "CARD.WISP",
+"name": "Wisp",
+"cost": 0,
+"base_cost": 0,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"energy": 1
+},
+"description": "Gain [E].\nExhaust.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Exhaust"
+]
+}
+],
+"discard_pile": [
+{
+"index": 0,
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"block": 5
+},
+"description": "Gain 5 Block.",
+"will_retain": false,
+"sly_this_turn": false
+}
+],
+"exhaust_pile": [
+{
+"index": 0,
+"id": "CARD.PUTREFY",
+"name": "Putrefy",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"power": 2
+},
+"description": "Apply 2 Weak.\nApply 2 Vulnerable.\nExhaust.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Exhaust"
+]
+}
+],
+"draw_pile_count": 14,
+"discard_pile_count": 1,
+"exhaust_pile_count": 1,
+"osty": {
+"name": "Osty",
+"hp": 1,
+"max_hp": 1,
+"block": 0,
+"alive": true
+},
+"legal_actions": [
+{
+"action": "play_card",
+"args": {
+"card_index": 0,
+"target_index": 0
+}
+},
+{
+"action": "play_card",
+"args": {
+"card_index": 3
+}
+},
+{
+"action": "play_card",
+"args": {
+"card_index": 4
+}
+},
+{
+"action": "end_turn"
+},
+{
+"action": "use_potion",
+"args": {
+"potion_index": 0
+}
+},
+{
+"action": "discard_potion",
+"args": {
+"potion_index": 0
+}
+}
+]
+},
+"tracker": {
+"1": {
+"kind": "ThievingHopper",
+"log": [
+"THIEVERY_MOVE"
+]
+}
+},
+"native": "1:THIEVING_HOPPER:84/84:0:ESCAPE_ARTIST_POWER=5/5,WEAK_POWER=2/2,VULNERABLE_POWER=2/2:Thievery:Attack=14x1,CardDebuff"
+},
+"A003:604": {
+"view": {
+"type": "decision",
+"decision": "combat_play",
+"context": {
+"act": 2,
+"act_name": "Hive",
+"floor": 3,
+"total_floor": 20,
+"room_type": "Monster",
+"boss": {
+"id": "KAISER_CRAB_BOSS",
+"name": "Kaiser Crab"
+}
+},
+"round": 1,
+"encounter_id": "THIEVING_HOPPER_WEAK",
+"energy": 1,
+"max_energy": 4,
+"hand": [
+{
+"index": 0,
+"id": "CARD.ASCENDERS_BANE",
+"name": "Ascender's Bane",
+"cost": 0,
+"base_cost": -1,
+"type": "Curse",
+"upgraded": false,
+"description": "Unplayable.\nEthereal.\nEternal.",
+"will_retain": false,
+"sly_this_turn": false,
+"can_play": false,
+"target_type": "None",
+"keywords": [
+"Eternal",
+"Unplayable",
+"Ethereal"
+]
+},
+{
+"index": 1,
+"id": "CARD.REAP",
+"name": "Reap",
+"cost": 3,
+"base_cost": 3,
+"type": "Attack",
+"upgraded": false,
+"stats": {
+"damage": 27
+},
+"description": "Retain.\nDeal 27 damage.",
+"will_retain": true,
+"sly_this_turn": false,
+"can_play": false,
+"target_type": "AnyEnemy",
+"keywords": [
+"Retain"
+],
+"enchantment": "Sharp",
+"enchantment_amount": 2
+},
+{
+"index": 2,
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"block": 5
+},
+"description": "Gain 5 Block.",
+"will_retain": false,
+"sly_this_turn": false,
+"can_play": true,
+"target_type": "Self"
+},
+{
+"index": 3,
+"id": "CARD.SACRIFICE",
+"name": "Sacrifice",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"calculationbase": 0,
+"calculationextra": 1,
+"calculatedblock": 0
+},
+"description": "Retain.\nIf Osty is alive, he dies and you gain Block equal to triple his Max HP.\n(Gain 0 Block)",
+"will_retain": true,
+"sly_this_turn": false,
+"can_play": true,
+"target_type": "Self",
+"keywords": [
+"Retain"
+]
+}
+],
+"enemies": [
+{
+"index": 0,
+"combat_id": 1,
+"id": "THIEVING_HOPPER",
+"name": "Thieving Hopper",
+"hp": 69,
+"max_hp": 84,
+"block": 0,
+"intents": [
+{
+"type": "Attack",
+"damage": 9,
+"hits": 1,
+"base_damage": 19
+},
+{
+"type": "CardDebuff"
+}
+],
+"intends_attack": true,
+"powers": [
+{
+"name": "Escape Artist",
+"id": "ESCAPE_ARTIST_POWER",
+"description": "Tries to escape the combat after 5 turns.",
+"amount": 5,
+"display_amount": 5
+},
+{
+"name": "Weak",
+"id": "WEAK_POWER",
+"description": "Attacks deal 25% less damage for 2 turns.",
+"amount": 2,
+"display_amount": 2,
+"vars": {
+"DamageDecrease": 0
+}
+},
+{
+"name": "Vulnerable",
+"id": "VULNERABLE_POWER",
+"description": "Receive 50% more damage from Attacks for 2 turns.",
+"amount": 2,
+"display_amount": 2,
+"vars": {
+"DamageIncrease": 1
+}
+},
+{
+"name": "Debilitate",
+"id": "DEBILITATE_POWER",
+"description": "Vulnerable and Weak are twice as effective for the next 2 turns.",
+"amount": 2,
+"display_amount": 2
+}
+]
+}
+],
+"player": {
+"name": "The Necrobinder",
+"hp": 73,
+"max_hp": 76,
+"block": 15,
+"gold": 266,
+"potion_slots": 2,
+"relics": [
+{
+"id": "BOUND_PHYLACTERY",
+"name": "Bound Phylactery",
+"description": "At the start of your turn, Summon 1.",
+"vars": {
+"Summon": 1
+},
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "STONE_HUMIDIFIER",
+"name": "Stone Humidifier",
+"description": "Whenever you Rest at a Rest Site, raise your Max HP by 5.",
+"vars": {
+"MaxHp": 5
+},
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "KUSARIGAMA",
+"name": "Kusarigama",
+"description": "Every time you play 3 Attacks in a single turn, deal 6 damage to a random enemy.",
+"vars": {
+"Cards": 3,
+"Damage": 6
+},
+"counter": 1,
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "BAG_OF_PREPARATION",
+"name": "Bag of Preparation",
+"description": "At the start of each combat, draw 2 additional cards.",
+"vars": {
+"Cards": 2
+},
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "SWORD_OF_STONE",
+"name": "Sword of Stone",
+"description": "Transforms into a powerful Relic after defeating 5 Elites.",
+"vars": {
+"Elites": 5
+},
+"counter": 2,
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "SPARKLING_ROUGE",
+"name": "Sparkling Rouge",
+"description": "At the start of your 3rd turn, gain 1 Strength and 1 Dexterity.",
+"vars": {
+"StrengthPower": 1,
+"DexterityPower": 1
+},
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "ANCHOR",
+"name": "Anchor",
+"description": "Start each combat with 10 Block.",
+"vars": {
+"Block": 10
+},
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "PUMPKIN_CANDLE",
+"name": "Pumpkin Candle",
+"description": "Gain [E] at the start of each turn. Extinguishes after 5 combats. Can be Kindled at Rest Sites.",
+"vars": {
+"CombatCount": 5,
+"Energy": 1
+},
+"counter": 4,
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+}
+],
+"potions": [
+{
+"index": 0,
+"slot": 0,
+"entry": "SKILL_POTION",
+"name": "Skill Potion",
+"description": "Choose 1 of 3 random Skill cards to add into your Hand. It's free to play this turn.",
+"target_type": "AnyPlayer"
+}
+],
+"deck_size": 21,
+"deck": [
+{
+"id": "CARD.STRIKE_NECROBINDER",
+"name": "Strike",
+"cost": 1,
+"type": "Attack",
+"upgraded": false,
+"description": "Deal 6 damage.",
+"stats": {
+"damage": 6
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"damage": 9
+},
+"description": "Deal 9 damage."
+}
+},
+{
+"id": "CARD.STRIKE_NECROBINDER",
+"name": "Strike",
+"cost": 1,
+"type": "Attack",
+"upgraded": false,
+"description": "Deal 6 damage.",
+"stats": {
+"damage": 6
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"damage": 9
+},
+"description": "Deal 9 damage."
+}
+},
+{
+"id": "CARD.STRIKE_NECROBINDER",
+"name": "Strike",
+"cost": 1,
+"type": "Attack",
+"upgraded": false,
+"description": "Deal 6 damage.",
+"stats": {
+"damage": 6
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"damage": 9
+},
+"description": "Deal 9 damage."
+}
+},
+{
+"id": "CARD.STRIKE_NECROBINDER",
+"name": "Strike",
+"cost": 1,
+"type": "Attack",
+"upgraded": false,
+"description": "Deal 6 damage.",
+"stats": {
+"damage": 6
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"damage": 9
+},
+"description": "Deal 9 damage."
+}
+},
+{
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Gain 5 Block.",
+"stats": {
+"block": 5
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"block": 8
+},
+"description": "Gain 8 Block."
+}
+},
+{
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Gain 5 Block.",
+"stats": {
+"block": 5
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"block": 8
+},
+"description": "Gain 8 Block."
+}
+},
+{
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Gain 5 Block.",
+"stats": {
+"block": 5
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"block": 8
+},
+"description": "Gain 8 Block."
+}
+},
+{
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Gain 5 Block.",
+"stats": {
+"block": 5
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"block": 8
+},
+"description": "Gain 8 Block."
+}
+},
+{
+"id": "CARD.BODYGUARD",
+"name": "Bodyguard",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Summon 5.",
+"stats": {
+"summon": 5
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"summon": 7
+},
+"description": "Summon 7."
+}
+},
+{
+"id": "CARD.UNLEASH",
+"name": "Unleash",
+"cost": 1,
+"type": "Attack",
+"upgraded": false,
+"description": "Osty deals 6 damage.\nDeals additional damage equal to Osty's current HP.",
+"stats": {
+"calculationbase": 6,
+"extradamage": 1,
+"calculateddamage": 6
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"calculationbase": 9,
+"extradamage": 1,
+"calculateddamage": 9
+},
+"description": "Osty deals 9 damage.\nDeals additional damage equal to Osty's current HP."
+}
+},
+{
+"id": "CARD.ASCENDERS_BANE",
+"name": "Ascender's Bane",
+"cost": 0,
+"type": "Curse",
+"upgraded": false,
+"description": "Unplayable.\nEthereal.\nEternal.",
+"keywords": [
+"Eternal",
+"Unplayable",
+"Ethereal"
+]
+},
+{
+"id": "CARD.REAP",
+"name": "Reap",
+"cost": 3,
+"type": "Attack",
+"upgraded": false,
+"description": "Retain.\nDeal 27 damage.",
+"stats": {
+"damage": 27
+},
+"keywords": [
+"Retain"
+],
+"after_upgrade": {
+"cost": 3,
+"stats": {
+"damage": 33
+},
+"description": "Retain.\nDeal 33 damage."
+},
+"enchantment": "Sharp",
+"enchantment_amount": 2
+},
+{
+"id": "CARD.DEFY",
+"name": "Defy",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Ethereal.\nGain 6 Block.\nApply 1 Weak.",
+"stats": {
+"block": 6,
+"weakpower": 1
+},
+"keywords": [
+"Ethereal"
+],
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"block": 9,
+"weakpower": 1
+},
+"description": "Ethereal.\nGain 9 Block.\nApply 1 Weak."
+}
+},
+{
+"id": "CARD.AFTERLIFE",
+"name": "Afterlife",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Summon 6.\nExhaust.",
+"stats": {
+"summon": 6
+},
+"keywords": [
+"Exhaust"
+],
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"summon": 9
+},
+"description": "Summon 9.\nExhaust."
+}
+},
+{
+"id": "CARD.HIGH_FIVE",
+"name": "High Five",
+"cost": 2,
+"type": "Attack",
+"upgraded": true,
+"description": "Osty deals 13 damage\nand applies 3 Vulnerable\nto ALL enemies.",
+"stats": {
+"ostydamage": 13,
+"vulnerablepower": 3
+}
+},
+{
+"id": "CARD.PUTREFY",
+"name": "Putrefy",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Apply 2 Weak.\nApply 2 Vulnerable.\nExhaust.",
+"stats": {
+"power": 2
+},
+"keywords": [
+"Exhaust"
+],
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"power": 3
+},
+"description": "Apply 3 Weak.\nApply 3 Vulnerable.\nExhaust."
+}
+},
+{
+"id": "CARD.DEBILITATE",
+"name": "Debilitate",
+"cost": 1,
+"type": "Attack",
+"upgraded": false,
+"description": "Deal 10 damage.\nVulnerable and Weak are twice as effective against the enemy for the next 2 turns.",
+"stats": {
+"damage": 10,
+"debilitatepower": 2
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"damage": 12,
+"debilitatepower": 3
+},
+"description": "Deal 12 damage.\nVulnerable and Weak are twice as effective against the enemy for the next 3 turns."
+}
+},
+{
+"id": "CARD.WISP",
+"name": "Wisp",
+"cost": 0,
+"type": "Skill",
+"upgraded": false,
+"description": "Gain [E].\nExhaust.",
+"stats": {
+"energy": 1
+},
+"keywords": [
+"Exhaust"
+],
+"after_upgrade": {
+"cost": 0,
+"stats": {
+"energy": 1
+},
+"description": "Retain.\nGain [E].\nExhaust.",
+"added_keywords": [
+"Retain"
+]
+}
+},
+{
+"id": "CARD.ENFEEBLING_TOUCH",
+"name": "Enfeebling Touch",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Ethereal.\nEnemy loses 8 Strength this turn.",
+"stats": {
+"strengthloss": 8
+},
+"keywords": [
+"Ethereal"
+],
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"strengthloss": 11
+},
+"description": "Ethereal.\nEnemy loses 11 Strength this turn."
+}
+},
+{
+"id": "CARD.SACRIFICE",
+"name": "Sacrifice",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Retain.\nIf Osty is alive, he dies and you gain Block equal to triple his Max HP.",
+"stats": {
+"calculationbase": 0,
+"calculationextra": 1,
+"calculatedblock": 0
+},
+"keywords": [
+"Retain"
+],
+"after_upgrade": {
+"cost": 0,
+"stats": {
+"calculationbase": 0,
+"calculationextra": 1,
+"calculatedblock": 0
+},
+"description": "Retain.\nIf Osty is alive, he dies and you gain Block equal to triple his Max HP."
+}
+},
+{
+"id": "CARD.SLEIGHT_OF_FLESH",
+"name": "Sleight of Flesh",
+"cost": 2,
+"type": "Power",
+"upgraded": false,
+"description": "Whenever you apply a debuff to an enemy, they take 9 damage.",
+"stats": {
+"sleightoffleshpower": 9
+},
+"after_upgrade": {
+"cost": 2,
+"stats": {
+"sleightoffleshpower": 13
+},
+"description": "Whenever you apply a debuff to an enemy, they take 13 damage."
+}
+}
+],
+"cards_played_this_turn": [
+1,
+2,
+0,
+0,
+0
+],
+"hp_lost_this_turn": false,
+"unblocked_hits_this_combat": 0,
+"cards_exhausted_this_combat": 1,
+"cards_exhausted_this_turn": 1,
+"discards_this_turn": 0,
+"cards_drawn_this_combat": 7,
+"cards_generated_this_combat": 0,
+"card_plays_finished_this_combat": 3,
+"card_block_gains_this_turn": 1,
+"powered_hits_this_turn": [
+{
+"enemy": 0,
+"hits": 1
+}
+],
+"extra_turns_taken_this_combat": 0
+},
+"draw_pile": [
+{
+"id": "CARD.AFTERLIFE",
+"name": "Afterlife",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"summon": 6
+},
+"description": "Summon 6.\nExhaust.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Exhaust"
+]
+},
+{
+"id": "CARD.BODYGUARD",
+"name": "Bodyguard",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"summon": 5
+},
+"description": "Summon 5.",
+"will_retain": false,
+"sly_this_turn": false
+},
+{
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"block": 5
+},
+"description": "Gain 5 Block.",
+"will_retain": false,
+"sly_this_turn": false
+},
+{
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"block": 5
+},
+"description": "Gain 5 Block.",
+"will_retain": false,
+"sly_this_turn": false
+},
+{
+"id": "CARD.DEFY",
+"name": "Defy",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"block": 6,
+"weakpower": 1
+},
+"description": "Ethereal.\nGain 6 Block.\nApply 1 Weak.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Ethereal"
+]
+},
+{
+"id": "CARD.ENFEEBLING_TOUCH",
+"name": "Enfeebling Touch",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"strengthloss": 8
+},
+"description": "Ethereal.\nEnemy loses 8 Strength this turn.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Ethereal"
+]
+},
+{
+"id": "CARD.HIGH_FIVE",
+"name": "High Five",
+"cost": 2,
+"base_cost": 2,
+"type": "Attack",
+"upgraded": true,
+"stats": {
+"ostydamage": 13,
+"vulnerablepower": 3
+},
+"description": "Osty deals 13 damage\nand applies 3 Vulnerable\nto ALL enemies.",
+"will_retain": false,
+"sly_this_turn": false
+},
+{
+"id": "CARD.SLEIGHT_OF_FLESH",
+"name": "Sleight of Flesh",
+"cost": 2,
+"base_cost": 2,
+"type": "Power",
+"upgraded": false,
+"stats": {
+"sleightoffleshpower": 9
+},
+"description": "Whenever you apply a debuff to an enemy, they take 9 damage.",
+"will_retain": false,
+"sly_this_turn": false
+},
+{
+"id": "CARD.STRIKE_NECROBINDER",
+"name": "Strike",
+"cost": 1,
+"base_cost": 1,
+"type": "Attack",
+"upgraded": false,
+"stats": {
+"damage": 6
+},
+"description": "Deal 6 damage.",
+"will_retain": false,
+"sly_this_turn": false
+},
+{
+"id": "CARD.STRIKE_NECROBINDER",
+"name": "Strike",
+"cost": 1,
+"base_cost": 1,
+"type": "Attack",
+"upgraded": false,
+"stats": {
+"damage": 6
+},
+"description": "Deal 6 damage.",
+"will_retain": false,
+"sly_this_turn": false
+},
+{
+"id": "CARD.STRIKE_NECROBINDER",
+"name": "Strike",
+"cost": 1,
+"base_cost": 1,
+"type": "Attack",
+"upgraded": false,
+"stats": {
+"damage": 6
+},
+"description": "Deal 6 damage.",
+"will_retain": false,
+"sly_this_turn": false
+},
+{
+"id": "CARD.STRIKE_NECROBINDER",
+"name": "Strike",
+"cost": 1,
+"base_cost": 1,
+"type": "Attack",
+"upgraded": false,
+"stats": {
+"damage": 6
+},
+"description": "Deal 6 damage.",
+"will_retain": false,
+"sly_this_turn": false
+},
+{
+"id": "CARD.UNLEASH",
+"name": "Unleash",
+"cost": 1,
+"base_cost": 1,
+"type": "Attack",
+"upgraded": false,
+"stats": {
+"calculationbase": 6,
+"extradamage": 1,
+"calculateddamage": 6
+},
+"description": "Osty deals 6 damage.\nDeals additional damage equal to Osty's current HP.",
+"will_retain": false,
+"sly_this_turn": false
+},
+{
+"id": "CARD.WISP",
+"name": "Wisp",
+"cost": 0,
+"base_cost": 0,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"energy": 1
+},
+"description": "Gain [E].\nExhaust.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Exhaust"
+]
+}
+],
+"discard_pile": [
+{
+"index": 0,
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"block": 5
+},
+"description": "Gain 5 Block.",
+"will_retain": false,
+"sly_this_turn": false
+},
+{
+"index": 1,
+"id": "CARD.DEBILITATE",
+"name": "Debilitate",
+"cost": 1,
+"base_cost": 1,
+"type": "Attack",
+"upgraded": false,
+"stats": {
+"damage": 10,
+"debilitatepower": 2
+},
+"description": "Deal 10 damage.\nVulnerable and Weak are twice as effective against the enemy for the next 2 turns.",
+"will_retain": false,
+"sly_this_turn": false
+}
+],
+"exhaust_pile": [
+{
+"index": 0,
+"id": "CARD.PUTREFY",
+"name": "Putrefy",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"power": 2
+},
+"description": "Apply 2 Weak.\nApply 2 Vulnerable.\nExhaust.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Exhaust"
+]
+}
+],
+"draw_pile_count": 14,
+"discard_pile_count": 2,
+"exhaust_pile_count": 1,
+"osty": {
+"name": "Osty",
+"hp": 1,
+"max_hp": 1,
+"block": 0,
+"alive": true
+},
+"legal_actions": [
+{
+"action": "play_card",
+"args": {
+"card_index": 2
+}
+},
+{
+"action": "play_card",
+"args": {
+"card_index": 3
+}
+},
+{
+"action": "end_turn"
+},
+{
+"action": "use_potion",
+"args": {
+"potion_index": 0
+}
+},
+{
+"action": "discard_potion",
+"args": {
+"potion_index": 0
+}
+}
+]
+},
+"tracker": {
+"1": {
+"kind": "ThievingHopper",
+"log": [
+"NAB_MOVE"
+]
+}
+},
+"native": "1:THIEVING_HOPPER:69/84:0:ESCAPE_ARTIST_POWER=5/5,WEAK_POWER=2/2,VULNERABLE_POWER=2/2,DEBILITATE_POWER=2/2:Thievery:Attack=9x1,CardDebuff"
+},
+"A006:2266": {
+"view": {
+"type": "decision",
+"decision": "combat_play",
+"context": {
+"act": 3,
+"act_name": "Glory",
+"floor": 16,
+"total_floor": 49,
+"room_type": "Boss",
+"boss": {
+"id": "AEONGLASS_BOSS",
+"name": "Aeonglass"
+}
+},
+"round": 7,
+"encounter_id": "TEST_SUBJECT_BOSS",
+"energy": 3,
+"max_energy": 4,
+"hand": [
+{
+"index": 0,
+"id": "CARD.DREDGE",
+"name": "Dredge",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": true,
+"stats": {
+"cards": 3
+},
+"description": "Retain.\nPut 3 cards from your Discard Pile into your Hand.\nExhaust.",
+"will_retain": true,
+"sly_this_turn": false,
+"can_play": true,
+"target_type": "Self",
+"keywords": [
+"Exhaust",
+"Retain"
+]
+},
+{
+"index": 1,
+"id": "CARD.GRAVE_WARDEN",
+"name": "Grave Warden",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"block": 8,
+"cards": 1
+},
+"description": "Gain 8 Block.\nAdd a Soul into your Draw Pile.",
+"will_retain": false,
+"sly_this_turn": false,
+"can_play": true,
+"target_type": "Self"
+},
+{
+"index": 2,
+"id": "CARD.SNAP",
+"name": "Snap",
+"cost": 1,
+"base_cost": 1,
+"type": "Attack",
+"upgraded": false,
+"stats": {
+"ostydamage": 7
+},
+"description": "Osty deals 7 damage.\nAdd Retain to a card in your Hand.",
+"will_retain": false,
+"sly_this_turn": false,
+"can_play": true,
+"target_type": "AnyEnemy"
+},
+{
+"index": 3,
+"id": "CARD.INVOKE",
+"name": "Invoke",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": true,
+"stats": {
+"summon": 3,
+"energy": 3
+},
+"description": "Next turn, Summon 3 and gain [E][E][E].",
+"will_retain": false,
+"sly_this_turn": false,
+"can_play": true,
+"target_type": "Self"
+},
+{
+"index": 4,
+"id": "CARD.BODYGUARD",
+"name": "Bodyguard",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"summon": 5
+},
+"description": "Summon 5.",
+"will_retain": false,
+"sly_this_turn": false,
+"can_play": true,
+"target_type": "Self"
+},
+{
+"index": 5,
+"id": "CARD.NO_ESCAPE",
+"name": "No Escape",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"doomthreshold": 10,
+"calculationbase": 10,
+"calculationextra": 5,
+"calculateddoom": 10
+},
+"description": "Apply 10 Doom, plus an additional 5 Doom for every 10 Doom already on this enemy.",
+"will_retain": false,
+"sly_this_turn": false,
+"can_play": true,
+"target_type": "AnyEnemy"
+}
+],
+"enemies": [
+{
+"index": 0,
+"combat_id": 1,
+"id": "TEST_SUBJECT",
+"name": "Test Subject #C8",
+"hp": 50,
+"max_hp": 212,
+"block": 0,
+"intents": [
+{
+"type": "Attack",
+"damage": 8,
+"hits": 5,
+"base_damage": 11
+}
+],
+"intends_attack": true,
+"powers": [
+{
+"name": "Adaptable",
+"id": "ADAPTABLE_POWER",
+"description": "When Test Subject #C8 would be defeated, it instead revives even stronger.",
+"amount": 1,
+"display_amount": 1
+},
+{
+"name": "Painful Stabs",
+"id": "PAINFUL_STABS_POWER",
+"description": "Shuffle 1 Wound into your Discard Pile each time you receive unblocked attack damage.",
+"amount": 1,
+"display_amount": 1,
+"vars": {
+"ExtraMultiClawCount": 2
+}
+},
+{
+"name": "Doom",
+"id": "DOOM_POWER",
+"description": "At the end of the enemy turn, if Test Subject #C8 has 65 or less HP, it dies.",
+"amount": 65,
+"display_amount": 65
+},
+{
+"name": "Weak",
+"id": "WEAK_POWER",
+"description": "Attacks deal 25% less damage for 3 turns.",
+"amount": 3,
+"display_amount": 3,
+"vars": {
+"DamageDecrease": 0
+}
+},
+{
+"name": "Vulnerable",
+"id": "VULNERABLE_POWER",
+"description": "Receive 50% more damage from Attacks for 2 turns.",
+"amount": 2,
+"display_amount": 2,
+"vars": {
+"DamageIncrease": 1
+}
+}
+]
+}
+],
+"player": {
+"name": "The Necrobinder",
+"hp": 45,
+"max_hp": 66,
+"block": 32,
+"gold": 88,
+"potion_slots": 2,
+"relics": [
+{
+"id": "BOUND_PHYLACTERY",
+"name": "Bound Phylactery",
+"description": "At the start of your turn, Summon 1.",
+"vars": {
+"Summon": 1
+},
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "FISHING_ROD",
+"name": "Fishing Rod",
+"description": "Every 3 normal combats, Upgrade a random card in your Deck.",
+"vars": {
+"Combats": 3
+},
+"counter": 2,
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "GAMBLING_CHIP",
+"name": "Gambling Chip",
+"description": "At the start of each combat, discard any number of cards then draw that many.",
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "BELLOWS",
+"name": "Bellows",
+"description": "The first Hand you draw each combat is Upgraded.",
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "ORICHALCUM",
+"name": "Orichalcum",
+"description": "If you end your turn without Block, gain 6 Block.",
+"vars": {
+"Block": 6
+},
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "LUCKY_FYSH",
+"name": "Lucky Fysh",
+"description": "Whenever you add a card to your Deck, gain 15 Gold.",
+"vars": {
+"Gold": 15
+},
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "PAELS_CLAW",
+"name": "Pael's Claw",
+"description": "Upon pickup, Enchant all Defends with Goopy.",
+"vars": {
+"Cards": 3,
+"EnchantmentName": 0
+},
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "RAINBOW_RING",
+"name": "Rainbow Ring",
+"description": "The first time you play an Attack, Skill, and Power each turn, gain 1 Strength and 1 Dexterity.",
+"vars": {
+"StrengthPower": 1,
+"DexterityPower": 1
+},
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "BAG_OF_MARBLES",
+"name": "Bag of Marbles",
+"description": "At the start of each combat, apply 1 Vulnerable to ALL enemies.",
+"vars": {
+"VulnerablePower": 1
+},
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "SPARKLING_ROUGE",
+"name": "Sparkling Rouge",
+"description": "At the start of your 3rd turn, gain 1 Strength and 1 Dexterity.",
+"vars": {
+"StrengthPower": 1,
+"DexterityPower": 1
+},
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "ETERNAL_FEATHER",
+"name": "Eternal Feather",
+"description": "For every 5 cards in your Deck, heal 3 HP whenever you enter a Rest Site.",
+"vars": {
+"Cards": 5,
+"Heal": 3
+},
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "SAI",
+"name": "Sai",
+"description": "At the start of your turn, gain 7 Block.",
+"vars": {
+"Block": 7
+},
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "AKABEKO",
+"name": "Akabeko",
+"description": "At the start of each combat, gain 8 Vigor.",
+"vars": {
+"VigorPower": 8
+},
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "STONE_CALENDAR",
+"name": "Stone Calendar",
+"description": "At the end of turn 7, deal 52 damage to ALL enemies.",
+"vars": {
+"Damage": 52,
+"DamageTurn": 7
+},
+"is_wax": false,
+"is_melted": false,
+"status": "active"
+},
+{
+"id": "ODDLY_SMOOTH_STONE",
+"name": "Oddly Smooth Stone",
+"description": "Start each combat with 1 Dexterity.",
+"vars": {
+"DexterityPower": 1
+},
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "FORGOTTEN_SOUL",
+"name": "Forgotten Soul",
+"description": "Whenever you Exhaust a card, deal 1 damage to a random enemy.",
+"vars": {
+"Damage": 1
+},
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+}
+],
+"potions": [],
+"deck_size": 30,
+"deck": [
+{
+"id": "CARD.STRIKE_NECROBINDER",
+"name": "Strike",
+"cost": 1,
+"type": "Attack",
+"upgraded": false,
+"description": "Deal 6 damage.",
+"stats": {
+"damage": 6
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"damage": 9
+},
+"description": "Deal 9 damage."
+}
+},
+{
+"id": "CARD.STRIKE_NECROBINDER",
+"name": "Strike",
+"cost": 1,
+"type": "Attack",
+"upgraded": false,
+"description": "Deal 6 damage.",
+"stats": {
+"damage": 6
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"damage": 9
+},
+"description": "Deal 9 damage."
+}
+},
+{
+"id": "CARD.STRIKE_NECROBINDER",
+"name": "Strike",
+"cost": 1,
+"type": "Attack",
+"upgraded": false,
+"description": "Deal 6 damage.",
+"stats": {
+"damage": 6
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"damage": 9
+},
+"description": "Deal 9 damage."
+}
+},
+{
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"type": "Skill",
+"upgraded": true,
+"description": "Gain 8 Block.\nPermanently increase this card's Block by 1.\nExhaust.",
+"stats": {
+"block": 8
+},
+"keywords": [
+"Exhaust"
+],
+"enchantment": "Goopy",
+"enchantment_amount": 10
+},
+{
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Gain 5 Block.\nPermanently increase this card's Block by 1.\nExhaust.",
+"stats": {
+"block": 5
+},
+"keywords": [
+"Exhaust"
+],
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"block": 8
+},
+"description": "Gain 8 Block.",
+"removed_keywords": [
+"Exhaust"
+]
+},
+"enchantment": "Goopy",
+"enchantment_amount": 13
+},
+{
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"type": "Skill",
+"upgraded": true,
+"description": "Gain 8 Block.\nPermanently increase this card's Block by 1.\nExhaust.",
+"stats": {
+"block": 8
+},
+"keywords": [
+"Exhaust"
+],
+"enchantment": "Goopy",
+"enchantment_amount": 8
+},
+{
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Gain 5 Block.\nPermanently increase this card's Block by 1.\nExhaust.",
+"stats": {
+"block": 5
+},
+"keywords": [
+"Exhaust"
+],
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"block": 8
+},
+"description": "Gain 8 Block.",
+"removed_keywords": [
+"Exhaust"
+]
+},
+"enchantment": "Goopy",
+"enchantment_amount": 13
+},
+{
+"id": "CARD.BODYGUARD",
+"name": "Bodyguard",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Summon 5.",
+"stats": {
+"summon": 5
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"summon": 7
+},
+"description": "Summon 7."
+}
+},
+{
+"id": "CARD.ASCENDERS_BANE",
+"name": "Ascender's Bane",
+"cost": 0,
+"type": "Curse",
+"upgraded": false,
+"description": "Unplayable.\nEthereal.\nEternal.",
+"keywords": [
+"Eternal",
+"Unplayable",
+"Ethereal"
+]
+},
+{
+"id": "CARD.DEFY",
+"name": "Defy",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Ethereal.\nGain 6 Block.\nApply 1 Weak.",
+"stats": {
+"block": 6,
+"weakpower": 1
+},
+"keywords": [
+"Ethereal"
+],
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"block": 9,
+"weakpower": 1
+},
+"description": "Ethereal.\nGain 9 Block.\nApply 1 Weak."
+}
+},
+{
+"id": "CARD.POKE",
+"name": "Poke",
+"cost": 0,
+"type": "Attack",
+"upgraded": false,
+"description": "Osty deals 6 damage.",
+"stats": {
+"ostydamage": 6
+},
+"after_upgrade": {
+"cost": 0,
+"stats": {
+"ostydamage": 9
+},
+"description": "Osty deals 9 damage."
+}
+},
+{
+"id": "CARD.SNAP",
+"name": "Snap",
+"cost": 1,
+"type": "Attack",
+"upgraded": false,
+"description": "Osty deals 7 damage.\nAdd Retain to a card in your Hand.",
+"stats": {
+"ostydamage": 7
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"ostydamage": 10
+},
+"description": "Osty deals 10 damage.\nAdd Retain to a card in your Hand."
+}
+},
+{
+"id": "CARD.GRAVE_WARDEN",
+"name": "Grave Warden",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Gain 8 Block.\nAdd a Soul into your Draw Pile.",
+"stats": {
+"block": 8,
+"cards": 1
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"block": 11,
+"cards": 1
+},
+"description": "Gain 11 Block.\nAdd a Soul into your Draw Pile."
+}
+},
+{
+"id": "CARD.SLEIGHT_OF_FLESH",
+"name": "Sleight of Flesh",
+"cost": 2,
+"type": "Power",
+"upgraded": true,
+"description": "Whenever you apply a debuff to an enemy, they take 13 damage.",
+"stats": {
+"sleightoffleshpower": 13
+}
+},
+{
+"id": "CARD.GRAVEBLAST",
+"name": "Graveblast",
+"cost": 1,
+"type": "Attack",
+"upgraded": false,
+"description": "Deal 4 damage.\nPut a card from your Discard Pile into your Hand.\nExhaust.",
+"stats": {
+"damage": 4
+},
+"keywords": [
+"Exhaust"
+],
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"damage": 6
+},
+"description": "Deal 6 damage.\nPut a card from your Discard Pile into your Hand.",
+"removed_keywords": [
+"Exhaust"
+]
+}
+},
+{
+"id": "CARD.PANIC_BUTTON",
+"name": "Panic Button",
+"cost": 0,
+"type": "Skill",
+"upgraded": false,
+"description": "Gain 30 Block.\nYou cannot gain Block from cards for 2 turns.\nExhaust.",
+"stats": {
+"block": 30,
+"turns": 2
+},
+"keywords": [
+"Exhaust"
+],
+"after_upgrade": {
+"cost": 0,
+"stats": {
+"block": 40,
+"turns": 2
+},
+"description": "Gain 40 Block.\nYou cannot gain Block from cards for 2 turns.\nExhaust."
+}
+},
+{
+"id": "CARD.SCOURGE",
+"name": "Scourge",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Apply 13 Doom.\nDraw 1 card.",
+"stats": {
+"doompower": 13,
+"cards": 1
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"doompower": 16,
+"cards": 2
+},
+"description": "Apply 16 Doom.\nDraw 2 cards."
+}
+},
+{
+"id": "CARD.REANIMATE",
+"name": "Reanimate",
+"cost": 3,
+"type": "Skill",
+"upgraded": true,
+"description": "Summon 25.\nExhaust.",
+"stats": {
+"summon": 25
+},
+"keywords": [
+"Exhaust"
+]
+},
+{
+"id": "CARD.COUNTDOWN",
+"name": "Countdown",
+"cost": 1,
+"type": "Power",
+"upgraded": true,
+"description": "At the start of your turn, apply 9 Doom to a random enemy.",
+"stats": {
+"countdownpower": 9
+}
+},
+{
+"id": "CARD.CLUMSY",
+"name": "Clumsy",
+"cost": 0,
+"type": "Curse",
+"upgraded": false,
+"description": "Unplayable.\nEthereal.",
+"keywords": [
+"Unplayable",
+"Ethereal"
+]
+},
+{
+"id": "CARD.SHROUD",
+"name": "Shroud",
+"cost": 1,
+"type": "Power",
+"upgraded": true,
+"description": "Whenever you apply Doom, gain 4 Block.",
+"stats": {
+"block": 4
+}
+},
+{
+"id": "CARD.INVOKE",
+"name": "Invoke",
+"cost": 1,
+"type": "Skill",
+"upgraded": true,
+"description": "Next turn, Summon 3 and gain [E][E][E].",
+"stats": {
+"summon": 3,
+"energy": 3
+}
+},
+{
+"id": "CARD.SEVERANCE",
+"name": "Severance",
+"cost": 2,
+"type": "Attack",
+"upgraded": false,
+"description": "Deal 13 damage.\nAdd a Soul into your Draw Pile, Hand, and Discard Pile.",
+"stats": {
+"damage": 13
+},
+"after_upgrade": {
+"cost": 2,
+"stats": {
+"damage": 18
+},
+"description": "Deal 18 damage.\nAdd a Soul into your Draw Pile, Hand, and Discard Pile."
+}
+},
+{
+"id": "CARD.PUTREFY",
+"name": "Putrefy",
+"cost": 1,
+"type": "Skill",
+"upgraded": true,
+"description": "Apply 3 Weak.\nApply 3 Vulnerable.\nExhaust.",
+"stats": {
+"power": 3
+},
+"keywords": [
+"Exhaust"
+]
+},
+{
+"id": "CARD.DEMESNE",
+"name": "Demesne",
+"cost": 3,
+"type": "Power",
+"upgraded": false,
+"description": "Ethereal.\nAt the start of your turn, gain [E] and draw 1 additional card.",
+"stats": {
+"energy": 1,
+"cards": 1
+},
+"keywords": [
+"Ethereal"
+],
+"after_upgrade": {
+"cost": 2,
+"stats": {
+"energy": 1,
+"cards": 1
+},
+"description": "Ethereal.\nAt the start of your turn, gain [E] and draw 1 additional card."
+}
+},
+{
+"id": "CARD.NO_ESCAPE",
+"name": "No Escape",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Apply 10 Doom, plus an additional 5 Doom for every 10 Doom already on this enemy.",
+"stats": {
+"doomthreshold": 10,
+"calculationbase": 10,
+"calculationextra": 5,
+"calculateddoom": 10
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"doomthreshold": 10,
+"calculationbase": 15,
+"calculationextra": 5,
+"calculateddoom": 15
+},
+"description": "Apply 15 Doom, plus an additional 5 Doom for every 10 Doom already on this enemy."
+}
+},
+{
+"id": "CARD.MAYHEM",
+"name": "Mayhem",
+"cost": 1,
+"type": "Power",
+"upgraded": true,
+"description": "At the start of your turn, play the top card of your Draw Pile."
+},
+{
+"id": "CARD.COUNTDOWN",
+"name": "Countdown",
+"cost": 1,
+"type": "Power",
+"upgraded": false,
+"description": "At the start of your turn, apply 6 Doom to a random enemy.",
+"stats": {
+"countdownpower": 6
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"countdownpower": 9
+},
+"description": "At the start of your turn, apply 9 Doom to a random enemy."
+}
+},
+{
+"id": "CARD.GRAVEBLAST",
+"name": "Graveblast",
+"cost": 1,
+"type": "Attack",
+"upgraded": false,
+"description": "Deal 4 damage.\nPut a card from your Discard Pile into your Hand.\nExhaust.",
+"stats": {
+"damage": 4
+},
+"keywords": [
+"Exhaust"
+],
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"damage": 6
+},
+"description": "Deal 6 damage.\nPut a card from your Discard Pile into your Hand.",
+"removed_keywords": [
+"Exhaust"
+]
+}
+},
+{
+"id": "CARD.DREDGE",
+"name": "Dredge",
+"cost": 1,
+"type": "Skill",
+"upgraded": true,
+"description": "Retain.\nPut 3 cards from your Discard Pile into your Hand.\nExhaust.",
+"stats": {
+"cards": 3
+},
+"keywords": [
+"Exhaust",
+"Retain"
+]
+}
+],
+"cards_played_this_turn": [
+1,
+1,
+0,
+0,
+0
+],
+"hp_lost_this_turn": false,
+"unblocked_hits_this_combat": 1,
+"cards_exhausted_this_combat": 11,
+"cards_exhausted_this_turn": 1,
+"discards_this_turn": 0,
+"cards_drawn_this_combat": 44,
+"cards_generated_this_combat": 1,
+"card_plays_finished_this_combat": 28,
+"card_block_gains_this_turn": 1,
+"powered_hits_this_turn": [
+{
+"enemy": 0,
+"hits": 1
+}
+],
+"extra_turns_taken_this_combat": 0
+},
+"player_powers": [
+{
+"name": "Dexterity",
+"id": "DEXTERITY_POWER",
+"description": "Increases Block gained from cards by 5.",
+"amount": 5,
+"display_amount": 5
+},
+{
+"name": "Demesne",
+"id": "DEMESNE_POWER",
+"description": "At the start of your turn, gain [E] and draw 1 additional card.",
+"amount": 1,
+"display_amount": 1
+},
+{
+"name": "Countdown",
+"id": "COUNTDOWN_POWER",
+"description": "At the start of your turn, apply 9 Doom to a random enemy.",
+"amount": 9,
+"display_amount": 9
+},
+{
+"name": "Strength",
+"id": "STRENGTH_POWER",
+"description": "Increases attack damage by 4.",
+"amount": 4,
+"display_amount": 4
+},
+{
+"name": "Shroud",
+"id": "SHROUD_POWER",
+"description": "Whenever you apply Doom, gain 4 Block.",
+"amount": 4,
+"display_amount": 4
+},
+{
+"name": "Mayhem",
+"id": "MAYHEM_POWER",
+"description": "At the start of your turn, play the top card of your Draw Pile.",
+"amount": 1,
+"display_amount": 1
+},
+{
+"name": "Sleight of Flesh",
+"id": "SLEIGHT_OF_FLESH_POWER",
+"description": "Whenever you apply a debuff to an enemy, they take 13 damage.",
+"amount": 13,
+"display_amount": 13
+}
+],
+"draw_pile": [
+{
+"id": "CARD.COUNTDOWN",
+"name": "Countdown",
+"cost": 1,
+"base_cost": 1,
+"type": "Power",
+"upgraded": true,
+"stats": {
+"countdownpower": 9
+},
+"description": "At the start of your turn, apply 9 Doom to a random enemy.",
+"will_retain": false,
+"sly_this_turn": false
+},
+{
+"id": "CARD.DEFY",
+"name": "Defy",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"block": 6,
+"weakpower": 1
+},
+"description": "Ethereal.\nGain 6 Block.\nApply 1 Weak.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Ethereal"
+]
+},
+{
+"id": "CARD.POKE",
+"name": "Poke",
+"cost": 0,
+"base_cost": 0,
+"type": "Attack",
+"upgraded": false,
+"stats": {
+"ostydamage": 6
+},
+"description": "Osty deals 6 damage.",
+"will_retain": false,
+"sly_this_turn": false
+},
+{
+"id": "CARD.SCOURGE",
+"name": "Scourge",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"doompower": 13,
+"cards": 1
+},
+"description": "Apply 13 Doom.\nDraw 1 card.",
+"will_retain": false,
+"sly_this_turn": false
+},
+{
+"id": "CARD.SEVERANCE",
+"name": "Severance",
+"cost": 2,
+"base_cost": 2,
+"type": "Attack",
+"upgraded": false,
+"stats": {
+"damage": 13
+},
+"description": "Deal 13 damage.\nAdd a Soul into your Draw Pile, Hand, and Discard Pile.",
+"will_retain": false,
+"sly_this_turn": false
+},
+{
+"id": "CARD.SOUL",
+"name": "Soul",
+"cost": 0,
+"base_cost": 0,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"cards": 2
+},
+"description": "Draw 2 cards.\nExhaust.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Exhaust"
+]
+},
+{
+"id": "CARD.STRIKE_NECROBINDER",
+"name": "Strike",
+"cost": 1,
+"base_cost": 1,
+"type": "Attack",
+"upgraded": false,
+"stats": {
+"damage": 6
+},
+"description": "Deal 6 damage.",
+"will_retain": false,
+"sly_this_turn": false
+},
+{
+"id": "CARD.STRIKE_NECROBINDER",
+"name": "Strike",
+"cost": 1,
+"base_cost": 1,
+"type": "Attack",
+"upgraded": true,
+"stats": {
+"damage": 9
+},
+"description": "Deal 9 damage.",
+"will_retain": false,
+"sly_this_turn": false
+}
+],
+"discard_pile": [
+{
+"index": 0,
+"id": "CARD.STRIKE_NECROBINDER",
+"name": "Strike",
+"cost": 1,
+"base_cost": 1,
+"type": "Attack",
+"upgraded": false,
+"stats": {
+"damage": 6
+},
+"description": "Deal 6 damage.",
+"will_retain": false,
+"sly_this_turn": false
+}
+],
+"exhaust_pile": [
+{
+"index": 0,
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": true,
+"stats": {
+"block": 8
+},
+"description": "Gain 8 Block.\nPermanently increase this card's Block by 1.\nExhaust.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Exhaust"
+],
+"enchantment": "Goopy",
+"enchantment_amount": 8
+},
+{
+"index": 1,
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"block": 5
+},
+"description": "Gain 5 Block.\nPermanently increase this card's Block by 1.\nExhaust.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Exhaust"
+],
+"enchantment": "Goopy",
+"enchantment_amount": 13
+},
+{
+"index": 2,
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"block": 5
+},
+"description": "Gain 5 Block.\nPermanently increase this card's Block by 1.\nExhaust.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Exhaust"
+],
+"enchantment": "Goopy",
+"enchantment_amount": 13
+},
+{
+"index": 3,
+"id": "CARD.ASCENDERS_BANE",
+"name": "Ascender's Bane",
+"cost": 0,
+"base_cost": -1,
+"type": "Curse",
+"upgraded": false,
+"description": "Unplayable.\nEthereal.\nEternal.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Eternal",
+"Unplayable",
+"Ethereal"
+]
+},
+{
+"index": 4,
+"id": "CARD.PANIC_BUTTON",
+"name": "Panic Button",
+"cost": 0,
+"base_cost": 0,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"block": 30,
+"turns": 2
+},
+"description": "Gain 30 Block.\nYou cannot gain Block from cards for 2 turns.\nExhaust.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Exhaust"
+]
+},
+{
+"index": 5,
+"id": "CARD.CLUMSY",
+"name": "Clumsy",
+"cost": 0,
+"base_cost": -1,
+"type": "Curse",
+"upgraded": false,
+"description": "Unplayable.\nEthereal.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Unplayable",
+"Ethereal"
+]
+},
+{
+"index": 6,
+"id": "CARD.REANIMATE",
+"name": "Reanimate",
+"cost": 3,
+"base_cost": 3,
+"type": "Skill",
+"upgraded": true,
+"stats": {
+"summon": 25
+},
+"description": "Summon 25.\nExhaust.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Exhaust"
+]
+},
+{
+"index": 7,
+"id": "CARD.GRAVEBLAST",
+"name": "Graveblast",
+"cost": 1,
+"base_cost": 1,
+"type": "Attack",
+"upgraded": false,
+"stats": {
+"damage": 4
+},
+"description": "Deal 4 damage.\nPut a card from your Discard Pile into your Hand.\nExhaust.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Exhaust"
+]
+},
+{
+"index": 8,
+"id": "CARD.GRAVEBLAST",
+"name": "Graveblast",
+"cost": 1,
+"base_cost": 1,
+"type": "Attack",
+"upgraded": false,
+"stats": {
+"damage": 4
+},
+"description": "Deal 4 damage.\nPut a card from your Discard Pile into your Hand.\nExhaust.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Exhaust"
+]
+},
+{
+"index": 9,
+"id": "CARD.PUTREFY",
+"name": "Putrefy",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": true,
+"stats": {
+"power": 3
+},
+"description": "Apply 3 Weak.\nApply 3 Vulnerable.\nExhaust.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Exhaust"
+]
+},
+{
+"index": 10,
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": true,
+"stats": {
+"block": 8
+},
+"description": "Gain 8 Block.\nPermanently increase this card's Block by 1.\nExhaust.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Exhaust"
+],
+"enchantment": "Goopy",
+"enchantment_amount": 10
+}
+],
+"draw_pile_count": 8,
+"discard_pile_count": 1,
+"exhaust_pile_count": 11,
+"osty": {
+"name": "Osty",
+"hp": 10,
+"max_hp": 34,
+"block": 0,
+"alive": true
+},
+"legal_actions": [
+{
+"action": "play_card",
+"args": {
+"card_index": 0
+}
+},
+{
+"action": "play_card",
+"args": {
+"card_index": 1
+}
+},
+{
+"action": "play_card",
+"args": {
+"card_index": 2,
+"target_index": 0
+}
+},
+{
+"action": "play_card",
+"args": {
+"card_index": 3
+}
+},
+{
+"action": "play_card",
+"args": {
+"card_index": 4
+}
+},
+{
+"action": "play_card",
+"args": {
+"card_index": 5,
+"target_index": 0
+}
+},
+{
+"action": "end_turn"
+}
+]
+},
+"tracker": {
+"1": {
+"kind": "TestSubject",
+"log": [
+"BITE",
+"SKULL_BASH",
+"BITE",
+"RESPAWN",
+"MULTI_CLAW",
+"MULTI_CLAW",
+"MULTI_CLAW"
+]
+}
+},
+"native": "1:TEST_SUBJECT:50/212:0:ADAPTABLE_POWER=1/-,PAINFUL_STABS_POWER=1/1,DOOM_POWER=65/65,WEAK_POWER=3/3,VULNERABLE_POWER=2/2:MultiClaw:MultiAttack=8x5"
+},
+"A006:2269": {
+"view": {
+"type": "decision",
+"decision": "combat_play",
+"context": {
+"act": 3,
+"act_name": "Glory",
+"floor": 16,
+"total_floor": 49,
+"room_type": "Boss",
+"boss": {
+"id": "AEONGLASS_BOSS",
+"name": "Aeonglass"
+}
+},
+"round": 8,
+"encounter_id": "TEST_SUBJECT_BOSS",
+"energy": 4,
+"max_energy": 4,
+"hand": [
+{
+"index": 0,
+"id": "CARD.DREDGE",
+"name": "Dredge",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": true,
+"stats": {
+"cards": 3
+},
+"description": "Retain.\nPut 3 cards from your Discard Pile into your Hand.\nExhaust.",
+"will_retain": true,
+"sly_this_turn": false,
+"can_play": true,
+"target_type": "Self",
+"keywords": [
+"Exhaust",
+"Retain"
+]
+},
+{
+"index": 1,
+"id": "CARD.STRIKE_NECROBINDER",
+"name": "Strike",
+"cost": 1,
+"base_cost": 1,
+"type": "Attack",
+"upgraded": false,
+"stats": {
+"damage": 6
+},
+"description": "Deal 6 damage.",
+"will_retain": false,
+"sly_this_turn": false,
+"can_play": true,
+"target_type": "AnyEnemy"
+},
+{
+"index": 2,
+"id": "CARD.STRIKE_NECROBINDER",
+"name": "Strike",
+"cost": 1,
+"base_cost": 1,
+"type": "Attack",
+"upgraded": true,
+"stats": {
+"damage": 9
+},
+"description": "Deal 9 damage.",
+"will_retain": false,
+"sly_this_turn": false,
+"can_play": true,
+"target_type": "AnyEnemy"
+},
+{
+"index": 3,
+"id": "CARD.DEFY",
+"name": "Defy",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"block": 6,
+"weakpower": 1
+},
+"description": "Ethereal.\nGain 6 Block.\nApply 1 Weak.",
+"will_retain": false,
+"sly_this_turn": false,
+"can_play": true,
+"target_type": "AnyEnemy",
+"keywords": [
+"Ethereal"
+]
+},
+{
+"index": 4,
+"id": "CARD.SOUL",
+"name": "Soul",
+"cost": 0,
+"base_cost": 0,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"cards": 2
+},
+"description": "Draw 2 cards.\nExhaust.",
+"will_retain": false,
+"sly_this_turn": false,
+"can_play": true,
+"target_type": "Self",
+"keywords": [
+"Exhaust"
+]
+},
+{
+"index": 5,
+"id": "CARD.SCOURGE",
+"name": "Scourge",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"doompower": 13,
+"cards": 1
+},
+"description": "Apply 13 Doom.\nDraw 1 card.",
+"will_retain": false,
+"sly_this_turn": false,
+"can_play": true,
+"target_type": "AnyEnemy"
+},
+{
+"index": 6,
+"id": "CARD.SEVERANCE",
+"name": "Severance",
+"cost": 2,
+"base_cost": 2,
+"type": "Attack",
+"upgraded": false,
+"stats": {
+"damage": 13
+},
+"description": "Deal 13 damage.\nAdd a Soul into your Draw Pile, Hand, and Discard Pile.",
+"will_retain": false,
+"sly_this_turn": false,
+"can_play": true,
+"target_type": "AnyEnemy"
+}
+],
+"enemies": [
+{
+"index": 0,
+"combat_id": 1,
+"id": "TEST_SUBJECT",
+"name": "Test Subject #C8",
+"hp": 311,
+"max_hp": 313,
+"block": 0,
+"intents": [
+{
+"type": "Attack",
+"damage": 11,
+"hits": 3,
+"base_damage": 11
+}
+],
+"intends_attack": true,
+"powers": [
+{
+"name": "Nemesis",
+"id": "NEMESIS_POWER",
+"description": "At the end of every other turn, gains Intangible 1.",
+"amount": 1,
+"display_amount": 1
+},
+{
+"name": "Intangible",
+"id": "INTANGIBLE_POWER",
+"description": "Reduce all damage taken and HP loss to 1. Lasts for 1 turn.",
+"amount": 1,
+"display_amount": 1
+},
+{
+"name": "Doom",
+"id": "DOOM_POWER",
+"description": "At the end of the enemy turn, if Test Subject #C8 has 9 or less HP, it dies.",
+"amount": 9,
+"display_amount": 9
+}
+]
+}
+],
+"player": {
+"name": "The Necrobinder",
+"hp": 45,
+"max_hp": 66,
+"block": 11,
+"gold": 88,
+"potion_slots": 2,
+"relics": [
+{
+"id": "BOUND_PHYLACTERY",
+"name": "Bound Phylactery",
+"description": "At the start of your turn, Summon 1.",
+"vars": {
+"Summon": 1
+},
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "FISHING_ROD",
+"name": "Fishing Rod",
+"description": "Every 3 normal combats, Upgrade a random card in your Deck.",
+"vars": {
+"Combats": 3
+},
+"counter": 2,
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "GAMBLING_CHIP",
+"name": "Gambling Chip",
+"description": "At the start of each combat, discard any number of cards then draw that many.",
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "BELLOWS",
+"name": "Bellows",
+"description": "The first Hand you draw each combat is Upgraded.",
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "ORICHALCUM",
+"name": "Orichalcum",
+"description": "If you end your turn without Block, gain 6 Block.",
+"vars": {
+"Block": 6
+},
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "LUCKY_FYSH",
+"name": "Lucky Fysh",
+"description": "Whenever you add a card to your Deck, gain 15 Gold.",
+"vars": {
+"Gold": 15
+},
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "PAELS_CLAW",
+"name": "Pael's Claw",
+"description": "Upon pickup, Enchant all Defends with Goopy.",
+"vars": {
+"Cards": 3,
+"EnchantmentName": 0
+},
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "RAINBOW_RING",
+"name": "Rainbow Ring",
+"description": "The first time you play an Attack, Skill, and Power each turn, gain 1 Strength and 1 Dexterity.",
+"vars": {
+"StrengthPower": 1,
+"DexterityPower": 1
+},
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "BAG_OF_MARBLES",
+"name": "Bag of Marbles",
+"description": "At the start of each combat, apply 1 Vulnerable to ALL enemies.",
+"vars": {
+"VulnerablePower": 1
+},
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "SPARKLING_ROUGE",
+"name": "Sparkling Rouge",
+"description": "At the start of your 3rd turn, gain 1 Strength and 1 Dexterity.",
+"vars": {
+"StrengthPower": 1,
+"DexterityPower": 1
+},
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "ETERNAL_FEATHER",
+"name": "Eternal Feather",
+"description": "For every 5 cards in your Deck, heal 3 HP whenever you enter a Rest Site.",
+"vars": {
+"Cards": 5,
+"Heal": 3
+},
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "SAI",
+"name": "Sai",
+"description": "At the start of your turn, gain 7 Block.",
+"vars": {
+"Block": 7
+},
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "AKABEKO",
+"name": "Akabeko",
+"description": "At the start of each combat, gain 8 Vigor.",
+"vars": {
+"VigorPower": 8
+},
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "STONE_CALENDAR",
+"name": "Stone Calendar",
+"description": "At the end of turn 7, deal 52 damage to ALL enemies.",
+"vars": {
+"Damage": 52,
+"DamageTurn": 7
+},
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "ODDLY_SMOOTH_STONE",
+"name": "Oddly Smooth Stone",
+"description": "Start each combat with 1 Dexterity.",
+"vars": {
+"DexterityPower": 1
+},
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "FORGOTTEN_SOUL",
+"name": "Forgotten Soul",
+"description": "Whenever you Exhaust a card, deal 1 damage to a random enemy.",
+"vars": {
+"Damage": 1
+},
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+}
+],
+"potions": [],
+"deck_size": 30,
+"deck": [
+{
+"id": "CARD.STRIKE_NECROBINDER",
+"name": "Strike",
+"cost": 1,
+"type": "Attack",
+"upgraded": false,
+"description": "Deal 6 damage.",
+"stats": {
+"damage": 6
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"damage": 9
+},
+"description": "Deal 9 damage."
+}
+},
+{
+"id": "CARD.STRIKE_NECROBINDER",
+"name": "Strike",
+"cost": 1,
+"type": "Attack",
+"upgraded": false,
+"description": "Deal 6 damage.",
+"stats": {
+"damage": 6
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"damage": 9
+},
+"description": "Deal 9 damage."
+}
+},
+{
+"id": "CARD.STRIKE_NECROBINDER",
+"name": "Strike",
+"cost": 1,
+"type": "Attack",
+"upgraded": false,
+"description": "Deal 6 damage.",
+"stats": {
+"damage": 6
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"damage": 9
+},
+"description": "Deal 9 damage."
+}
+},
+{
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"type": "Skill",
+"upgraded": true,
+"description": "Gain 8 Block.\nPermanently increase this card's Block by 1.\nExhaust.",
+"stats": {
+"block": 8
+},
+"keywords": [
+"Exhaust"
+],
+"enchantment": "Goopy",
+"enchantment_amount": 10
+},
+{
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Gain 5 Block.\nPermanently increase this card's Block by 1.\nExhaust.",
+"stats": {
+"block": 5
+},
+"keywords": [
+"Exhaust"
+],
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"block": 8
+},
+"description": "Gain 8 Block.",
+"removed_keywords": [
+"Exhaust"
+]
+},
+"enchantment": "Goopy",
+"enchantment_amount": 13
+},
+{
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"type": "Skill",
+"upgraded": true,
+"description": "Gain 8 Block.\nPermanently increase this card's Block by 1.\nExhaust.",
+"stats": {
+"block": 8
+},
+"keywords": [
+"Exhaust"
+],
+"enchantment": "Goopy",
+"enchantment_amount": 8
+},
+{
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Gain 5 Block.\nPermanently increase this card's Block by 1.\nExhaust.",
+"stats": {
+"block": 5
+},
+"keywords": [
+"Exhaust"
+],
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"block": 8
+},
+"description": "Gain 8 Block.",
+"removed_keywords": [
+"Exhaust"
+]
+},
+"enchantment": "Goopy",
+"enchantment_amount": 13
+},
+{
+"id": "CARD.BODYGUARD",
+"name": "Bodyguard",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Summon 5.",
+"stats": {
+"summon": 5
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"summon": 7
+},
+"description": "Summon 7."
+}
+},
+{
+"id": "CARD.ASCENDERS_BANE",
+"name": "Ascender's Bane",
+"cost": 0,
+"type": "Curse",
+"upgraded": false,
+"description": "Unplayable.\nEthereal.\nEternal.",
+"keywords": [
+"Eternal",
+"Unplayable",
+"Ethereal"
+]
+},
+{
+"id": "CARD.DEFY",
+"name": "Defy",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Ethereal.\nGain 6 Block.\nApply 1 Weak.",
+"stats": {
+"block": 6,
+"weakpower": 1
+},
+"keywords": [
+"Ethereal"
+],
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"block": 9,
+"weakpower": 1
+},
+"description": "Ethereal.\nGain 9 Block.\nApply 1 Weak."
+}
+},
+{
+"id": "CARD.POKE",
+"name": "Poke",
+"cost": 0,
+"type": "Attack",
+"upgraded": false,
+"description": "Osty deals 6 damage.",
+"stats": {
+"ostydamage": 6
+},
+"after_upgrade": {
+"cost": 0,
+"stats": {
+"ostydamage": 9
+},
+"description": "Osty deals 9 damage."
+}
+},
+{
+"id": "CARD.SNAP",
+"name": "Snap",
+"cost": 1,
+"type": "Attack",
+"upgraded": false,
+"description": "Osty deals 7 damage.\nAdd Retain to a card in your Hand.",
+"stats": {
+"ostydamage": 7
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"ostydamage": 10
+},
+"description": "Osty deals 10 damage.\nAdd Retain to a card in your Hand."
+}
+},
+{
+"id": "CARD.GRAVE_WARDEN",
+"name": "Grave Warden",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Gain 8 Block.\nAdd a Soul into your Draw Pile.",
+"stats": {
+"block": 8,
+"cards": 1
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"block": 11,
+"cards": 1
+},
+"description": "Gain 11 Block.\nAdd a Soul into your Draw Pile."
+}
+},
+{
+"id": "CARD.SLEIGHT_OF_FLESH",
+"name": "Sleight of Flesh",
+"cost": 2,
+"type": "Power",
+"upgraded": true,
+"description": "Whenever you apply a debuff to an enemy, they take 13 damage.",
+"stats": {
+"sleightoffleshpower": 13
+}
+},
+{
+"id": "CARD.GRAVEBLAST",
+"name": "Graveblast",
+"cost": 1,
+"type": "Attack",
+"upgraded": false,
+"description": "Deal 4 damage.\nPut a card from your Discard Pile into your Hand.\nExhaust.",
+"stats": {
+"damage": 4
+},
+"keywords": [
+"Exhaust"
+],
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"damage": 6
+},
+"description": "Deal 6 damage.\nPut a card from your Discard Pile into your Hand.",
+"removed_keywords": [
+"Exhaust"
+]
+}
+},
+{
+"id": "CARD.PANIC_BUTTON",
+"name": "Panic Button",
+"cost": 0,
+"type": "Skill",
+"upgraded": false,
+"description": "Gain 30 Block.\nYou cannot gain Block from cards for 2 turns.\nExhaust.",
+"stats": {
+"block": 30,
+"turns": 2
+},
+"keywords": [
+"Exhaust"
+],
+"after_upgrade": {
+"cost": 0,
+"stats": {
+"block": 40,
+"turns": 2
+},
+"description": "Gain 40 Block.\nYou cannot gain Block from cards for 2 turns.\nExhaust."
+}
+},
+{
+"id": "CARD.SCOURGE",
+"name": "Scourge",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Apply 13 Doom.\nDraw 1 card.",
+"stats": {
+"doompower": 13,
+"cards": 1
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"doompower": 16,
+"cards": 2
+},
+"description": "Apply 16 Doom.\nDraw 2 cards."
+}
+},
+{
+"id": "CARD.REANIMATE",
+"name": "Reanimate",
+"cost": 3,
+"type": "Skill",
+"upgraded": true,
+"description": "Summon 25.\nExhaust.",
+"stats": {
+"summon": 25
+},
+"keywords": [
+"Exhaust"
+]
+},
+{
+"id": "CARD.COUNTDOWN",
+"name": "Countdown",
+"cost": 1,
+"type": "Power",
+"upgraded": true,
+"description": "At the start of your turn, apply 9 Doom to a random enemy.",
+"stats": {
+"countdownpower": 9
+}
+},
+{
+"id": "CARD.CLUMSY",
+"name": "Clumsy",
+"cost": 0,
+"type": "Curse",
+"upgraded": false,
+"description": "Unplayable.\nEthereal.",
+"keywords": [
+"Unplayable",
+"Ethereal"
+]
+},
+{
+"id": "CARD.SHROUD",
+"name": "Shroud",
+"cost": 1,
+"type": "Power",
+"upgraded": true,
+"description": "Whenever you apply Doom, gain 4 Block.",
+"stats": {
+"block": 4
+}
+},
+{
+"id": "CARD.INVOKE",
+"name": "Invoke",
+"cost": 1,
+"type": "Skill",
+"upgraded": true,
+"description": "Next turn, Summon 3 and gain [E][E][E].",
+"stats": {
+"summon": 3,
+"energy": 3
+}
+},
+{
+"id": "CARD.SEVERANCE",
+"name": "Severance",
+"cost": 2,
+"type": "Attack",
+"upgraded": false,
+"description": "Deal 13 damage.\nAdd a Soul into your Draw Pile, Hand, and Discard Pile.",
+"stats": {
+"damage": 13
+},
+"after_upgrade": {
+"cost": 2,
+"stats": {
+"damage": 18
+},
+"description": "Deal 18 damage.\nAdd a Soul into your Draw Pile, Hand, and Discard Pile."
+}
+},
+{
+"id": "CARD.PUTREFY",
+"name": "Putrefy",
+"cost": 1,
+"type": "Skill",
+"upgraded": true,
+"description": "Apply 3 Weak.\nApply 3 Vulnerable.\nExhaust.",
+"stats": {
+"power": 3
+},
+"keywords": [
+"Exhaust"
+]
+},
+{
+"id": "CARD.DEMESNE",
+"name": "Demesne",
+"cost": 3,
+"type": "Power",
+"upgraded": false,
+"description": "Ethereal.\nAt the start of your turn, gain [E] and draw 1 additional card.",
+"stats": {
+"energy": 1,
+"cards": 1
+},
+"keywords": [
+"Ethereal"
+],
+"after_upgrade": {
+"cost": 2,
+"stats": {
+"energy": 1,
+"cards": 1
+},
+"description": "Ethereal.\nAt the start of your turn, gain [E] and draw 1 additional card."
+}
+},
+{
+"id": "CARD.NO_ESCAPE",
+"name": "No Escape",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Apply 10 Doom, plus an additional 5 Doom for every 10 Doom already on this enemy.",
+"stats": {
+"doomthreshold": 10,
+"calculationbase": 10,
+"calculationextra": 5,
+"calculateddoom": 10
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"doomthreshold": 10,
+"calculationbase": 15,
+"calculationextra": 5,
+"calculateddoom": 15
+},
+"description": "Apply 15 Doom, plus an additional 5 Doom for every 10 Doom already on this enemy."
+}
+},
+{
+"id": "CARD.MAYHEM",
+"name": "Mayhem",
+"cost": 1,
+"type": "Power",
+"upgraded": true,
+"description": "At the start of your turn, play the top card of your Draw Pile."
+},
+{
+"id": "CARD.COUNTDOWN",
+"name": "Countdown",
+"cost": 1,
+"type": "Power",
+"upgraded": false,
+"description": "At the start of your turn, apply 6 Doom to a random enemy.",
+"stats": {
+"countdownpower": 6
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"countdownpower": 9
+},
+"description": "At the start of your turn, apply 9 Doom to a random enemy."
+}
+},
+{
+"id": "CARD.GRAVEBLAST",
+"name": "Graveblast",
+"cost": 1,
+"type": "Attack",
+"upgraded": false,
+"description": "Deal 4 damage.\nPut a card from your Discard Pile into your Hand.\nExhaust.",
+"stats": {
+"damage": 4
+},
+"keywords": [
+"Exhaust"
+],
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"damage": 6
+},
+"description": "Deal 6 damage.\nPut a card from your Discard Pile into your Hand.",
+"removed_keywords": [
+"Exhaust"
+]
+}
+},
+{
+"id": "CARD.DREDGE",
+"name": "Dredge",
+"cost": 1,
+"type": "Skill",
+"upgraded": true,
+"description": "Retain.\nPut 3 cards from your Discard Pile into your Hand.\nExhaust.",
+"stats": {
+"cards": 3
+},
+"keywords": [
+"Exhaust",
+"Retain"
+]
+}
+],
+"cards_played_this_turn": [
+1,
+0,
+0,
+0,
+0
+],
+"hp_lost_this_turn": false,
+"unblocked_hits_this_combat": 1,
+"cards_exhausted_this_combat": 11,
+"cards_exhausted_this_turn": 0,
+"discards_this_turn": 0,
+"cards_drawn_this_combat": 50,
+"cards_generated_this_combat": 1,
+"card_plays_finished_this_combat": 29,
+"card_block_gains_this_turn": 0,
+"powered_hits_this_turn": [],
+"extra_turns_taken_this_combat": 0
+},
+"player_powers": [
+{
+"name": "Dexterity",
+"id": "DEXTERITY_POWER",
+"description": "Increases Block gained from cards by 5.",
+"amount": 5,
+"display_amount": 5
+},
+{
+"name": "Demesne",
+"id": "DEMESNE_POWER",
+"description": "At the start of your turn, gain [E] and draw 1 additional card.",
+"amount": 1,
+"display_amount": 1
+},
+{
+"name": "Countdown",
+"id": "COUNTDOWN_POWER",
+"description": "At the start of your turn, apply 9 Doom to a random enemy.",
+"amount": 9,
+"display_amount": 9
+},
+{
+"name": "Strength",
+"id": "STRENGTH_POWER",
+"description": "Increases attack damage by 4.",
+"amount": 4,
+"display_amount": 4
+},
+{
+"name": "Shroud",
+"id": "SHROUD_POWER",
+"description": "Whenever you apply Doom, gain 4 Block.",
+"amount": 4,
+"display_amount": 4
+},
+{
+"name": "Mayhem",
+"id": "MAYHEM_POWER",
+"description": "At the start of your turn, play the top card of your Draw Pile.",
+"amount": 1,
+"display_amount": 1
+},
+{
+"name": "Sleight of Flesh",
+"id": "SLEIGHT_OF_FLESH_POWER",
+"description": "Whenever you apply a debuff to an enemy, they take 13 damage.",
+"amount": 13,
+"display_amount": 13
+}
+],
+"draw_pile": [
+{
+"id": "CARD.COUNTDOWN",
+"name": "Countdown",
+"cost": 1,
+"base_cost": 1,
+"type": "Power",
+"upgraded": true,
+"stats": {
+"countdownpower": 9
+},
+"description": "At the start of your turn, apply 9 Doom to a random enemy.",
+"will_retain": false,
+"sly_this_turn": false
+}
+],
+"discard_pile": [
+{
+"index": 0,
+"id": "CARD.STRIKE_NECROBINDER",
+"name": "Strike",
+"cost": 1,
+"base_cost": 1,
+"type": "Attack",
+"upgraded": false,
+"stats": {
+"damage": 6
+},
+"description": "Deal 6 damage.",
+"will_retain": false,
+"sly_this_turn": false
+},
+{
+"index": 1,
+"id": "CARD.GRAVE_WARDEN",
+"name": "Grave Warden",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"block": 8,
+"cards": 1
+},
+"description": "Gain 8 Block.\nAdd a Soul into your Draw Pile.",
+"will_retain": false,
+"sly_this_turn": false
+},
+{
+"index": 2,
+"id": "CARD.SNAP",
+"name": "Snap",
+"cost": 1,
+"base_cost": 1,
+"type": "Attack",
+"upgraded": false,
+"stats": {
+"ostydamage": 7
+},
+"description": "Osty deals 7 damage.\nAdd Retain to a card in your Hand.",
+"will_retain": false,
+"sly_this_turn": false
+},
+{
+"index": 3,
+"id": "CARD.INVOKE",
+"name": "Invoke",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": true,
+"stats": {
+"summon": 3,
+"energy": 3
+},
+"description": "Next turn, Summon 3 and gain [E][E][E].",
+"will_retain": false,
+"sly_this_turn": false
+},
+{
+"index": 4,
+"id": "CARD.BODYGUARD",
+"name": "Bodyguard",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"summon": 5
+},
+"description": "Summon 5.",
+"will_retain": false,
+"sly_this_turn": false
+},
+{
+"index": 5,
+"id": "CARD.NO_ESCAPE",
+"name": "No Escape",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"doomthreshold": 10,
+"calculationbase": 10,
+"calculationextra": 5,
+"calculateddoom": 10
+},
+"description": "Apply 10 Doom, plus an additional 5 Doom for every 10 Doom already on this enemy.",
+"will_retain": false,
+"sly_this_turn": false
+},
+{
+"index": 6,
+"id": "CARD.POKE",
+"name": "Poke",
+"cost": 0,
+"base_cost": 0,
+"type": "Attack",
+"upgraded": false,
+"stats": {
+"ostydamage": 6
+},
+"description": "Osty deals 6 damage.",
+"will_retain": false,
+"sly_this_turn": false
+}
+],
+"exhaust_pile": [
+{
+"index": 0,
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": true,
+"stats": {
+"block": 8
+},
+"description": "Gain 8 Block.\nPermanently increase this card's Block by 1.\nExhaust.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Exhaust"
+],
+"enchantment": "Goopy",
+"enchantment_amount": 8
+},
+{
+"index": 1,
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"block": 5
+},
+"description": "Gain 5 Block.\nPermanently increase this card's Block by 1.\nExhaust.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Exhaust"
+],
+"enchantment": "Goopy",
+"enchantment_amount": 13
+},
+{
+"index": 2,
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"block": 5
+},
+"description": "Gain 5 Block.\nPermanently increase this card's Block by 1.\nExhaust.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Exhaust"
+],
+"enchantment": "Goopy",
+"enchantment_amount": 13
+},
+{
+"index": 3,
+"id": "CARD.ASCENDERS_BANE",
+"name": "Ascender's Bane",
+"cost": 0,
+"base_cost": -1,
+"type": "Curse",
+"upgraded": false,
+"description": "Unplayable.\nEthereal.\nEternal.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Eternal",
+"Unplayable",
+"Ethereal"
+]
+},
+{
+"index": 4,
+"id": "CARD.PANIC_BUTTON",
+"name": "Panic Button",
+"cost": 0,
+"base_cost": 0,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"block": 30,
+"turns": 2
+},
+"description": "Gain 30 Block.\nYou cannot gain Block from cards for 2 turns.\nExhaust.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Exhaust"
+]
+},
+{
+"index": 5,
+"id": "CARD.CLUMSY",
+"name": "Clumsy",
+"cost": 0,
+"base_cost": -1,
+"type": "Curse",
+"upgraded": false,
+"description": "Unplayable.\nEthereal.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Unplayable",
+"Ethereal"
+]
+},
+{
+"index": 6,
+"id": "CARD.REANIMATE",
+"name": "Reanimate",
+"cost": 3,
+"base_cost": 3,
+"type": "Skill",
+"upgraded": true,
+"stats": {
+"summon": 25
+},
+"description": "Summon 25.\nExhaust.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Exhaust"
+]
+},
+{
+"index": 7,
+"id": "CARD.GRAVEBLAST",
+"name": "Graveblast",
+"cost": 1,
+"base_cost": 1,
+"type": "Attack",
+"upgraded": false,
+"stats": {
+"damage": 4
+},
+"description": "Deal 4 damage.\nPut a card from your Discard Pile into your Hand.\nExhaust.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Exhaust"
+]
+},
+{
+"index": 8,
+"id": "CARD.GRAVEBLAST",
+"name": "Graveblast",
+"cost": 1,
+"base_cost": 1,
+"type": "Attack",
+"upgraded": false,
+"stats": {
+"damage": 4
+},
+"description": "Deal 4 damage.\nPut a card from your Discard Pile into your Hand.\nExhaust.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Exhaust"
+]
+},
+{
+"index": 9,
+"id": "CARD.PUTREFY",
+"name": "Putrefy",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": true,
+"stats": {
+"power": 3
+},
+"description": "Apply 3 Weak.\nApply 3 Vulnerable.\nExhaust.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Exhaust"
+]
+},
+{
+"index": 10,
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": true,
+"stats": {
+"block": 8
+},
+"description": "Gain 8 Block.\nPermanently increase this card's Block by 1.\nExhaust.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Exhaust"
+],
+"enchantment": "Goopy",
+"enchantment_amount": 10
+}
+],
+"draw_pile_count": 1,
+"discard_pile_count": 7,
+"exhaust_pile_count": 11,
+"osty": {
+"name": "Osty",
+"hp": 11,
+"max_hp": 35,
+"block": 0,
+"alive": true
+},
+"legal_actions": [
+{
+"action": "play_card",
+"args": {
+"card_index": 0
+}
+},
+{
+"action": "play_card",
+"args": {
+"card_index": 1,
+"target_index": 0
+}
+},
+{
+"action": "play_card",
+"args": {
+"card_index": 2,
+"target_index": 0
+}
+},
+{
+"action": "play_card",
+"args": {
+"card_index": 3,
+"target_index": 0
+}
+},
+{
+"action": "play_card",
+"args": {
+"card_index": 4
+}
+},
+{
+"action": "play_card",
+"args": {
+"card_index": 5,
+"target_index": 0
+}
+},
+{
+"action": "play_card",
+"args": {
+"card_index": 6,
+"target_index": 0
+}
+},
+{
+"action": "end_turn"
+}
+]
+},
+"tracker": {
+"1": {
+"kind": "TestSubject",
+"log": [
+"BITE",
+"SKULL_BASH",
+"BITE",
+"RESPAWN",
+"MULTI_CLAW",
+"MULTI_CLAW",
+"MULTI_CLAW",
+"MULTI_CLAW"
+]
+}
+},
+"native": "1:TEST_SUBJECT:311/313:0:NEMESIS_POWER=1/-,INTANGIBLE_POWER=1/1,DOOM_POWER=9/9:Phase3Lacerate:MultiAttack=11x3"
+},
+"A006:2284": {
+"view": {
+"type": "decision",
+"decision": "combat_play",
+"context": {
+"act": 3,
+"act_name": "Glory",
+"floor": 16,
+"total_floor": 49,
+"room_type": "Boss",
+"boss": {
+"id": "AEONGLASS_BOSS",
+"name": "Aeonglass"
+}
+},
+"round": 9,
+"encounter_id": "TEST_SUBJECT_BOSS",
+"energy": 4,
+"max_energy": 4,
+"hand": [
+{
+"index": 0,
+"id": "CARD.DREDGE",
+"name": "Dredge",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": true,
+"stats": {
+"cards": 3
+},
+"description": "Retain.\nPut 3 cards from your Discard Pile into your Hand.\nExhaust.",
+"will_retain": true,
+"sly_this_turn": false,
+"can_play": true,
+"target_type": "Self",
+"keywords": [
+"Exhaust",
+"Retain"
+]
+},
+{
+"index": 1,
+"id": "CARD.SCOURGE",
+"name": "Scourge",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"doompower": 13,
+"cards": 1
+},
+"description": "Apply 13 Doom.\nDraw 1 card.",
+"will_retain": false,
+"sly_this_turn": false,
+"can_play": true,
+"target_type": "AnyEnemy"
+},
+{
+"index": 2,
+"id": "CARD.BODYGUARD",
+"name": "Bodyguard",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"summon": 5
+},
+"description": "Summon 5.",
+"will_retain": false,
+"sly_this_turn": false,
+"can_play": true,
+"target_type": "Self"
+},
+{
+"index": 3,
+"id": "CARD.DEFY",
+"name": "Defy",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"block": 6,
+"weakpower": 1
+},
+"description": "Ethereal.\nGain 6 Block.\nApply 1 Weak.",
+"will_retain": false,
+"sly_this_turn": false,
+"can_play": true,
+"target_type": "AnyEnemy",
+"keywords": [
+"Ethereal"
+]
+},
+{
+"index": 4,
+"id": "CARD.POKE",
+"name": "Poke",
+"cost": 0,
+"base_cost": 0,
+"type": "Attack",
+"upgraded": false,
+"stats": {
+"ostydamage": 6
+},
+"description": "Osty deals 6 damage.",
+"will_retain": false,
+"sly_this_turn": false,
+"can_play": true,
+"target_type": "AnyEnemy"
+},
+{
+"index": 5,
+"id": "CARD.GRAVE_WARDEN",
+"name": "Grave Warden",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"block": 8,
+"cards": 1
+},
+"description": "Gain 8 Block.\nAdd a Soul into your Draw Pile.",
+"will_retain": false,
+"sly_this_turn": false,
+"can_play": true,
+"target_type": "Self"
+},
+{
+"index": 6,
+"id": "CARD.STRIKE_NECROBINDER",
+"name": "Strike",
+"cost": 1,
+"base_cost": 1,
+"type": "Attack",
+"upgraded": false,
+"stats": {
+"damage": 6
+},
+"description": "Deal 6 damage.",
+"will_retain": false,
+"sly_this_turn": false,
+"can_play": true,
+"target_type": "AnyEnemy"
+}
+],
+"enemies": [
+{
+"index": 0,
+"combat_id": 1,
+"id": "TEST_SUBJECT",
+"name": "Test Subject #C8",
+"hp": 284,
+"max_hp": 313,
+"block": 0,
+"intents": [
+{
+"type": "Attack",
+"damage": 45,
+"hits": 1,
+"base_damage": 45
+}
+],
+"intends_attack": true,
+"powers": [
+{
+"name": "Nemesis",
+"id": "NEMESIS_POWER",
+"description": "At the end of every other turn, gains Intangible 1.",
+"amount": 1,
+"display_amount": 1
+},
+{
+"name": "Doom",
+"id": "DOOM_POWER",
+"description": "At the end of the enemy turn, if Test Subject #C8 has 40 or less HP, it dies.",
+"amount": 40,
+"display_amount": 40
+}
+]
+}
+],
+"player": {
+"name": "The Necrobinder",
+"hp": 45,
+"max_hp": 66,
+"block": 11,
+"gold": 88,
+"potion_slots": 2,
+"relics": [
+{
+"id": "BOUND_PHYLACTERY",
+"name": "Bound Phylactery",
+"description": "At the start of your turn, Summon 1.",
+"vars": {
+"Summon": 1
+},
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "FISHING_ROD",
+"name": "Fishing Rod",
+"description": "Every 3 normal combats, Upgrade a random card in your Deck.",
+"vars": {
+"Combats": 3
+},
+"counter": 2,
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "GAMBLING_CHIP",
+"name": "Gambling Chip",
+"description": "At the start of each combat, discard any number of cards then draw that many.",
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "BELLOWS",
+"name": "Bellows",
+"description": "The first Hand you draw each combat is Upgraded.",
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "ORICHALCUM",
+"name": "Orichalcum",
+"description": "If you end your turn without Block, gain 6 Block.",
+"vars": {
+"Block": 6
+},
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "LUCKY_FYSH",
+"name": "Lucky Fysh",
+"description": "Whenever you add a card to your Deck, gain 15 Gold.",
+"vars": {
+"Gold": 15
+},
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "PAELS_CLAW",
+"name": "Pael's Claw",
+"description": "Upon pickup, Enchant all Defends with Goopy.",
+"vars": {
+"Cards": 3,
+"EnchantmentName": 0
+},
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "RAINBOW_RING",
+"name": "Rainbow Ring",
+"description": "The first time you play an Attack, Skill, and Power each turn, gain 1 Strength and 1 Dexterity.",
+"vars": {
+"StrengthPower": 1,
+"DexterityPower": 1
+},
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "BAG_OF_MARBLES",
+"name": "Bag of Marbles",
+"description": "At the start of each combat, apply 1 Vulnerable to ALL enemies.",
+"vars": {
+"VulnerablePower": 1
+},
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "SPARKLING_ROUGE",
+"name": "Sparkling Rouge",
+"description": "At the start of your 3rd turn, gain 1 Strength and 1 Dexterity.",
+"vars": {
+"StrengthPower": 1,
+"DexterityPower": 1
+},
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "ETERNAL_FEATHER",
+"name": "Eternal Feather",
+"description": "For every 5 cards in your Deck, heal 3 HP whenever you enter a Rest Site.",
+"vars": {
+"Cards": 5,
+"Heal": 3
+},
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "SAI",
+"name": "Sai",
+"description": "At the start of your turn, gain 7 Block.",
+"vars": {
+"Block": 7
+},
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "AKABEKO",
+"name": "Akabeko",
+"description": "At the start of each combat, gain 8 Vigor.",
+"vars": {
+"VigorPower": 8
+},
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "STONE_CALENDAR",
+"name": "Stone Calendar",
+"description": "At the end of turn 7, deal 52 damage to ALL enemies.",
+"vars": {
+"Damage": 52,
+"DamageTurn": 7
+},
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "ODDLY_SMOOTH_STONE",
+"name": "Oddly Smooth Stone",
+"description": "Start each combat with 1 Dexterity.",
+"vars": {
+"DexterityPower": 1
+},
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "FORGOTTEN_SOUL",
+"name": "Forgotten Soul",
+"description": "Whenever you Exhaust a card, deal 1 damage to a random enemy.",
+"vars": {
+"Damage": 1
+},
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+}
+],
+"potions": [],
+"deck_size": 30,
+"deck": [
+{
+"id": "CARD.STRIKE_NECROBINDER",
+"name": "Strike",
+"cost": 1,
+"type": "Attack",
+"upgraded": false,
+"description": "Deal 6 damage.",
+"stats": {
+"damage": 6
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"damage": 9
+},
+"description": "Deal 9 damage."
+}
+},
+{
+"id": "CARD.STRIKE_NECROBINDER",
+"name": "Strike",
+"cost": 1,
+"type": "Attack",
+"upgraded": false,
+"description": "Deal 6 damage.",
+"stats": {
+"damage": 6
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"damage": 9
+},
+"description": "Deal 9 damage."
+}
+},
+{
+"id": "CARD.STRIKE_NECROBINDER",
+"name": "Strike",
+"cost": 1,
+"type": "Attack",
+"upgraded": false,
+"description": "Deal 6 damage.",
+"stats": {
+"damage": 6
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"damage": 9
+},
+"description": "Deal 9 damage."
+}
+},
+{
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"type": "Skill",
+"upgraded": true,
+"description": "Gain 8 Block.\nPermanently increase this card's Block by 1.\nExhaust.",
+"stats": {
+"block": 8
+},
+"keywords": [
+"Exhaust"
+],
+"enchantment": "Goopy",
+"enchantment_amount": 10
+},
+{
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Gain 5 Block.\nPermanently increase this card's Block by 1.\nExhaust.",
+"stats": {
+"block": 5
+},
+"keywords": [
+"Exhaust"
+],
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"block": 8
+},
+"description": "Gain 8 Block.",
+"removed_keywords": [
+"Exhaust"
+]
+},
+"enchantment": "Goopy",
+"enchantment_amount": 13
+},
+{
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"type": "Skill",
+"upgraded": true,
+"description": "Gain 8 Block.\nPermanently increase this card's Block by 1.\nExhaust.",
+"stats": {
+"block": 8
+},
+"keywords": [
+"Exhaust"
+],
+"enchantment": "Goopy",
+"enchantment_amount": 8
+},
+{
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Gain 5 Block.\nPermanently increase this card's Block by 1.\nExhaust.",
+"stats": {
+"block": 5
+},
+"keywords": [
+"Exhaust"
+],
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"block": 8
+},
+"description": "Gain 8 Block.",
+"removed_keywords": [
+"Exhaust"
+]
+},
+"enchantment": "Goopy",
+"enchantment_amount": 13
+},
+{
+"id": "CARD.BODYGUARD",
+"name": "Bodyguard",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Summon 5.",
+"stats": {
+"summon": 5
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"summon": 7
+},
+"description": "Summon 7."
+}
+},
+{
+"id": "CARD.ASCENDERS_BANE",
+"name": "Ascender's Bane",
+"cost": 0,
+"type": "Curse",
+"upgraded": false,
+"description": "Unplayable.\nEthereal.\nEternal.",
+"keywords": [
+"Eternal",
+"Unplayable",
+"Ethereal"
+]
+},
+{
+"id": "CARD.DEFY",
+"name": "Defy",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Ethereal.\nGain 6 Block.\nApply 1 Weak.",
+"stats": {
+"block": 6,
+"weakpower": 1
+},
+"keywords": [
+"Ethereal"
+],
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"block": 9,
+"weakpower": 1
+},
+"description": "Ethereal.\nGain 9 Block.\nApply 1 Weak."
+}
+},
+{
+"id": "CARD.POKE",
+"name": "Poke",
+"cost": 0,
+"type": "Attack",
+"upgraded": false,
+"description": "Osty deals 6 damage.",
+"stats": {
+"ostydamage": 6
+},
+"after_upgrade": {
+"cost": 0,
+"stats": {
+"ostydamage": 9
+},
+"description": "Osty deals 9 damage."
+}
+},
+{
+"id": "CARD.SNAP",
+"name": "Snap",
+"cost": 1,
+"type": "Attack",
+"upgraded": false,
+"description": "Osty deals 7 damage.\nAdd Retain to a card in your Hand.",
+"stats": {
+"ostydamage": 7
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"ostydamage": 10
+},
+"description": "Osty deals 10 damage.\nAdd Retain to a card in your Hand."
+}
+},
+{
+"id": "CARD.GRAVE_WARDEN",
+"name": "Grave Warden",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Gain 8 Block.\nAdd a Soul into your Draw Pile.",
+"stats": {
+"block": 8,
+"cards": 1
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"block": 11,
+"cards": 1
+},
+"description": "Gain 11 Block.\nAdd a Soul into your Draw Pile."
+}
+},
+{
+"id": "CARD.SLEIGHT_OF_FLESH",
+"name": "Sleight of Flesh",
+"cost": 2,
+"type": "Power",
+"upgraded": true,
+"description": "Whenever you apply a debuff to an enemy, they take 13 damage.",
+"stats": {
+"sleightoffleshpower": 13
+}
+},
+{
+"id": "CARD.GRAVEBLAST",
+"name": "Graveblast",
+"cost": 1,
+"type": "Attack",
+"upgraded": false,
+"description": "Deal 4 damage.\nPut a card from your Discard Pile into your Hand.\nExhaust.",
+"stats": {
+"damage": 4
+},
+"keywords": [
+"Exhaust"
+],
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"damage": 6
+},
+"description": "Deal 6 damage.\nPut a card from your Discard Pile into your Hand.",
+"removed_keywords": [
+"Exhaust"
+]
+}
+},
+{
+"id": "CARD.PANIC_BUTTON",
+"name": "Panic Button",
+"cost": 0,
+"type": "Skill",
+"upgraded": false,
+"description": "Gain 30 Block.\nYou cannot gain Block from cards for 2 turns.\nExhaust.",
+"stats": {
+"block": 30,
+"turns": 2
+},
+"keywords": [
+"Exhaust"
+],
+"after_upgrade": {
+"cost": 0,
+"stats": {
+"block": 40,
+"turns": 2
+},
+"description": "Gain 40 Block.\nYou cannot gain Block from cards for 2 turns.\nExhaust."
+}
+},
+{
+"id": "CARD.SCOURGE",
+"name": "Scourge",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Apply 13 Doom.\nDraw 1 card.",
+"stats": {
+"doompower": 13,
+"cards": 1
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"doompower": 16,
+"cards": 2
+},
+"description": "Apply 16 Doom.\nDraw 2 cards."
+}
+},
+{
+"id": "CARD.REANIMATE",
+"name": "Reanimate",
+"cost": 3,
+"type": "Skill",
+"upgraded": true,
+"description": "Summon 25.\nExhaust.",
+"stats": {
+"summon": 25
+},
+"keywords": [
+"Exhaust"
+]
+},
+{
+"id": "CARD.COUNTDOWN",
+"name": "Countdown",
+"cost": 1,
+"type": "Power",
+"upgraded": true,
+"description": "At the start of your turn, apply 9 Doom to a random enemy.",
+"stats": {
+"countdownpower": 9
+}
+},
+{
+"id": "CARD.CLUMSY",
+"name": "Clumsy",
+"cost": 0,
+"type": "Curse",
+"upgraded": false,
+"description": "Unplayable.\nEthereal.",
+"keywords": [
+"Unplayable",
+"Ethereal"
+]
+},
+{
+"id": "CARD.SHROUD",
+"name": "Shroud",
+"cost": 1,
+"type": "Power",
+"upgraded": true,
+"description": "Whenever you apply Doom, gain 4 Block.",
+"stats": {
+"block": 4
+}
+},
+{
+"id": "CARD.INVOKE",
+"name": "Invoke",
+"cost": 1,
+"type": "Skill",
+"upgraded": true,
+"description": "Next turn, Summon 3 and gain [E][E][E].",
+"stats": {
+"summon": 3,
+"energy": 3
+}
+},
+{
+"id": "CARD.SEVERANCE",
+"name": "Severance",
+"cost": 2,
+"type": "Attack",
+"upgraded": false,
+"description": "Deal 13 damage.\nAdd a Soul into your Draw Pile, Hand, and Discard Pile.",
+"stats": {
+"damage": 13
+},
+"after_upgrade": {
+"cost": 2,
+"stats": {
+"damage": 18
+},
+"description": "Deal 18 damage.\nAdd a Soul into your Draw Pile, Hand, and Discard Pile."
+}
+},
+{
+"id": "CARD.PUTREFY",
+"name": "Putrefy",
+"cost": 1,
+"type": "Skill",
+"upgraded": true,
+"description": "Apply 3 Weak.\nApply 3 Vulnerable.\nExhaust.",
+"stats": {
+"power": 3
+},
+"keywords": [
+"Exhaust"
+]
+},
+{
+"id": "CARD.DEMESNE",
+"name": "Demesne",
+"cost": 3,
+"type": "Power",
+"upgraded": false,
+"description": "Ethereal.\nAt the start of your turn, gain [E] and draw 1 additional card.",
+"stats": {
+"energy": 1,
+"cards": 1
+},
+"keywords": [
+"Ethereal"
+],
+"after_upgrade": {
+"cost": 2,
+"stats": {
+"energy": 1,
+"cards": 1
+},
+"description": "Ethereal.\nAt the start of your turn, gain [E] and draw 1 additional card."
+}
+},
+{
+"id": "CARD.NO_ESCAPE",
+"name": "No Escape",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Apply 10 Doom, plus an additional 5 Doom for every 10 Doom already on this enemy.",
+"stats": {
+"doomthreshold": 10,
+"calculationbase": 10,
+"calculationextra": 5,
+"calculateddoom": 10
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"doomthreshold": 10,
+"calculationbase": 15,
+"calculationextra": 5,
+"calculateddoom": 15
+},
+"description": "Apply 15 Doom, plus an additional 5 Doom for every 10 Doom already on this enemy."
+}
+},
+{
+"id": "CARD.MAYHEM",
+"name": "Mayhem",
+"cost": 1,
+"type": "Power",
+"upgraded": true,
+"description": "At the start of your turn, play the top card of your Draw Pile."
+},
+{
+"id": "CARD.COUNTDOWN",
+"name": "Countdown",
+"cost": 1,
+"type": "Power",
+"upgraded": false,
+"description": "At the start of your turn, apply 6 Doom to a random enemy.",
+"stats": {
+"countdownpower": 6
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"countdownpower": 9
+},
+"description": "At the start of your turn, apply 9 Doom to a random enemy."
+}
+},
+{
+"id": "CARD.GRAVEBLAST",
+"name": "Graveblast",
+"cost": 1,
+"type": "Attack",
+"upgraded": false,
+"description": "Deal 4 damage.\nPut a card from your Discard Pile into your Hand.\nExhaust.",
+"stats": {
+"damage": 4
+},
+"keywords": [
+"Exhaust"
+],
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"damage": 6
+},
+"description": "Deal 6 damage.\nPut a card from your Discard Pile into your Hand.",
+"removed_keywords": [
+"Exhaust"
+]
+}
+},
+{
+"id": "CARD.DREDGE",
+"name": "Dredge",
+"cost": 1,
+"type": "Skill",
+"upgraded": true,
+"description": "Retain.\nPut 3 cards from your Discard Pile into your Hand.\nExhaust.",
+"stats": {
+"cards": 3
+},
+"keywords": [
+"Exhaust",
+"Retain"
+]
+}
+],
+"cards_played_this_turn": [
+1,
+0,
+0,
+0,
+0
+],
+"hp_lost_this_turn": false,
+"unblocked_hits_this_combat": 1,
+"cards_exhausted_this_combat": 11,
+"cards_exhausted_this_turn": 0,
+"discards_this_turn": 0,
+"cards_drawn_this_combat": 57,
+"cards_generated_this_combat": 1,
+"card_plays_finished_this_combat": 34,
+"card_block_gains_this_turn": 0,
+"powered_hits_this_turn": [
+{
+"enemy": 0,
+"hits": 1
+}
+],
+"extra_turns_taken_this_combat": 0
+},
+"player_powers": [
+{
+"name": "Dexterity",
+"id": "DEXTERITY_POWER",
+"description": "Increases Block gained from cards by 6.",
+"amount": 6,
+"display_amount": 6
+},
+{
+"name": "Demesne",
+"id": "DEMESNE_POWER",
+"description": "At the start of your turn, gain [E] and draw 1 additional card.",
+"amount": 1,
+"display_amount": 1
+},
+{
+"name": "Countdown",
+"id": "COUNTDOWN_POWER",
+"description": "At the start of your turn, apply 18 Doom to a random enemy.",
+"amount": 18,
+"display_amount": 18
+},
+{
+"name": "Strength",
+"id": "STRENGTH_POWER",
+"description": "Increases attack damage by 5.",
+"amount": 5,
+"display_amount": 5
+},
+{
+"name": "Shroud",
+"id": "SHROUD_POWER",
+"description": "Whenever you apply Doom, gain 4 Block.",
+"amount": 4,
+"display_amount": 4
+},
+{
+"name": "Mayhem",
+"id": "MAYHEM_POWER",
+"description": "At the start of your turn, play the top card of your Draw Pile.",
+"amount": 1,
+"display_amount": 1
+},
+{
+"name": "Sleight of Flesh",
+"id": "SLEIGHT_OF_FLESH_POWER",
+"description": "Whenever you apply a debuff to an enemy, they take 13 damage.",
+"amount": 13,
+"display_amount": 13
+}
+],
+"draw_pile": [
+{
+"id": "CARD.INVOKE",
+"name": "Invoke",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": true,
+"stats": {
+"summon": 3,
+"energy": 3
+},
+"description": "Next turn, Summon 3 and gain [E][E][E].",
+"will_retain": false,
+"sly_this_turn": false
+},
+{
+"id": "CARD.NO_ESCAPE",
+"name": "No Escape",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"doomthreshold": 10,
+"calculationbase": 10,
+"calculationextra": 5,
+"calculateddoom": 10
+},
+"description": "Apply 10 Doom, plus an additional 5 Doom for every 10 Doom already on this enemy.",
+"will_retain": false,
+"sly_this_turn": false
+},
+{
+"id": "CARD.SEVERANCE",
+"name": "Severance",
+"cost": 2,
+"base_cost": 2,
+"type": "Attack",
+"upgraded": false,
+"stats": {
+"damage": 13
+},
+"description": "Deal 13 damage.\nAdd a Soul into your Draw Pile, Hand, and Discard Pile.",
+"will_retain": false,
+"sly_this_turn": false
+},
+{
+"id": "CARD.SNAP",
+"name": "Snap",
+"cost": 1,
+"base_cost": 1,
+"type": "Attack",
+"upgraded": false,
+"stats": {
+"ostydamage": 7
+},
+"description": "Osty deals 7 damage.\nAdd Retain to a card in your Hand.",
+"will_retain": false,
+"sly_this_turn": false
+},
+{
+"id": "CARD.SOUL",
+"name": "Soul",
+"cost": 0,
+"base_cost": 0,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"cards": 2
+},
+"description": "Draw 2 cards.\nExhaust.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Exhaust"
+]
+},
+{
+"id": "CARD.STRIKE_NECROBINDER",
+"name": "Strike",
+"cost": 1,
+"base_cost": 1,
+"type": "Attack",
+"upgraded": true,
+"stats": {
+"damage": 9
+},
+"description": "Deal 9 damage.",
+"will_retain": false,
+"sly_this_turn": false
+}
+],
+"discard_pile": [
+{
+"index": 0,
+"id": "CARD.STRIKE_NECROBINDER",
+"name": "Strike",
+"cost": 1,
+"base_cost": 1,
+"type": "Attack",
+"upgraded": false,
+"stats": {
+"damage": 6
+},
+"description": "Deal 6 damage.",
+"will_retain": false,
+"sly_this_turn": false
+}
+],
+"exhaust_pile": [
+{
+"index": 0,
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": true,
+"stats": {
+"block": 8
+},
+"description": "Gain 8 Block.\nPermanently increase this card's Block by 1.\nExhaust.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Exhaust"
+],
+"enchantment": "Goopy",
+"enchantment_amount": 8
+},
+{
+"index": 1,
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"block": 5
+},
+"description": "Gain 5 Block.\nPermanently increase this card's Block by 1.\nExhaust.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Exhaust"
+],
+"enchantment": "Goopy",
+"enchantment_amount": 13
+},
+{
+"index": 2,
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"block": 5
+},
+"description": "Gain 5 Block.\nPermanently increase this card's Block by 1.\nExhaust.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Exhaust"
+],
+"enchantment": "Goopy",
+"enchantment_amount": 13
+},
+{
+"index": 3,
+"id": "CARD.ASCENDERS_BANE",
+"name": "Ascender's Bane",
+"cost": 0,
+"base_cost": -1,
+"type": "Curse",
+"upgraded": false,
+"description": "Unplayable.\nEthereal.\nEternal.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Eternal",
+"Unplayable",
+"Ethereal"
+]
+},
+{
+"index": 4,
+"id": "CARD.PANIC_BUTTON",
+"name": "Panic Button",
+"cost": 0,
+"base_cost": 0,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"block": 30,
+"turns": 2
+},
+"description": "Gain 30 Block.\nYou cannot gain Block from cards for 2 turns.\nExhaust.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Exhaust"
+]
+},
+{
+"index": 5,
+"id": "CARD.CLUMSY",
+"name": "Clumsy",
+"cost": 0,
+"base_cost": -1,
+"type": "Curse",
+"upgraded": false,
+"description": "Unplayable.\nEthereal.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Unplayable",
+"Ethereal"
+]
+},
+{
+"index": 6,
+"id": "CARD.REANIMATE",
+"name": "Reanimate",
+"cost": 3,
+"base_cost": 3,
+"type": "Skill",
+"upgraded": true,
+"stats": {
+"summon": 25
+},
+"description": "Summon 25.\nExhaust.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Exhaust"
+]
+},
+{
+"index": 7,
+"id": "CARD.GRAVEBLAST",
+"name": "Graveblast",
+"cost": 1,
+"base_cost": 1,
+"type": "Attack",
+"upgraded": false,
+"stats": {
+"damage": 4
+},
+"description": "Deal 4 damage.\nPut a card from your Discard Pile into your Hand.\nExhaust.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Exhaust"
+]
+},
+{
+"index": 8,
+"id": "CARD.GRAVEBLAST",
+"name": "Graveblast",
+"cost": 1,
+"base_cost": 1,
+"type": "Attack",
+"upgraded": false,
+"stats": {
+"damage": 4
+},
+"description": "Deal 4 damage.\nPut a card from your Discard Pile into your Hand.\nExhaust.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Exhaust"
+]
+},
+{
+"index": 9,
+"id": "CARD.PUTREFY",
+"name": "Putrefy",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": true,
+"stats": {
+"power": 3
+},
+"description": "Apply 3 Weak.\nApply 3 Vulnerable.\nExhaust.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Exhaust"
+]
+},
+{
+"index": 10,
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": true,
+"stats": {
+"block": 8
+},
+"description": "Gain 8 Block.\nPermanently increase this card's Block by 1.\nExhaust.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Exhaust"
+],
+"enchantment": "Goopy",
+"enchantment_amount": 10
+}
+],
+"draw_pile_count": 6,
+"discard_pile_count": 1,
+"exhaust_pile_count": 11,
+"osty": {
+"name": "Osty",
+"hp": 12,
+"max_hp": 36,
+"block": 0,
+"alive": true
+},
+"legal_actions": [
+{
+"action": "play_card",
+"args": {
+"card_index": 0
+}
+},
+{
+"action": "play_card",
+"args": {
+"card_index": 1,
+"target_index": 0
+}
+},
+{
+"action": "play_card",
+"args": {
+"card_index": 2
+}
+},
+{
+"action": "play_card",
+"args": {
+"card_index": 3,
+"target_index": 0
+}
+},
+{
+"action": "play_card",
+"args": {
+"card_index": 4,
+"target_index": 0
+}
+},
+{
+"action": "play_card",
+"args": {
+"card_index": 5
+}
+},
+{
+"action": "play_card",
+"args": {
+"card_index": 6,
+"target_index": 0
+}
+},
+{
+"action": "end_turn"
+}
+]
+},
+"tracker": {
+"1": {
+"kind": "TestSubject",
+"log": [
+"BITE",
+"SKULL_BASH",
+"BITE",
+"RESPAWN",
+"MULTI_CLAW",
+"MULTI_CLAW",
+"MULTI_CLAW",
+"MULTI_CLAW",
+"MULTI_CLAW"
+]
+}
+},
+"native": "1:TEST_SUBJECT:284/313:0:NEMESIS_POWER=1/-,DOOM_POWER=40/40:BigPounce:Attack=45x1"
+},
+"A019:400": {
+"view": {
+"type": "decision",
+"decision": "combat_play",
+"context": {
+"act": 1,
+"act_name": "Underdocks",
+"floor": 12,
+"total_floor": 12,
+"room_type": "Monster",
+"boss": {
+"id": "WATERFALL_GIANT_BOSS",
+"name": "Waterfall Giant"
+}
+},
+"round": 2,
+"encounter_id": "CORPSE_SLUGS_NORMAL",
+"energy": 0,
+"max_energy": 4,
+"hand": [
+{
+"index": 0,
+"id": "CARD.BODYGUARD",
+"name": "Bodyguard",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"summon": 5
+},
+"description": "Summon 5.",
+"will_retain": false,
+"sly_this_turn": false,
+"can_play": false,
+"target_type": "Self"
+},
+{
+"index": 1,
+"id": "CARD.HIGH_FIVE",
+"name": "High Five",
+"cost": 2,
+"base_cost": 2,
+"type": "Attack",
+"upgraded": false,
+"stats": {
+"ostydamage": 11,
+"vulnerablepower": 2
+},
+"description": "Osty deals 11 damage\nand applies 2 Vulnerable\nto ALL enemies.",
+"will_retain": false,
+"sly_this_turn": false,
+"can_play": false,
+"target_type": "AllEnemies",
+"enchantment": "Sharp",
+"enchantment_amount": 2
+},
+{
+"index": 2,
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": true,
+"stats": {
+"block": 8
+},
+"description": "Gain 8 Block.",
+"will_retain": false,
+"sly_this_turn": false,
+"can_play": false,
+"target_type": "Self"
+}
+],
+"enemies": [
+{
+"index": 0,
+"combat_id": 1,
+"id": "CORPSE_SLUG",
+"name": "Corpse Slug",
+"hp": 28,
+"max_hp": 28,
+"block": 0,
+"intents": [
+{
+"type": "Stun"
+}
+],
+"intends_attack": false,
+"powers": [
+{
+"name": "Ravenous",
+"id": "RAVENOUS_POWER",
+"description": "When an enemy dies, Corpse Slug immediately eats it, becoming Stunned and gaining 5 Strength.",
+"amount": 5,
+"display_amount": 5
+},
+{
+"name": "Strength",
+"id": "STRENGTH_POWER",
+"description": "Increases attack damage by 5.",
+"amount": 5,
+"display_amount": 5
+}
+]
+},
+{
+"index": 1,
+"combat_id": 3,
+"id": "CORPSE_SLUG",
+"name": "Corpse Slug",
+"hp": 27,
+"max_hp": 27,
+"block": 0,
+"intents": [
+{
+"type": "Stun"
+}
+],
+"intends_attack": false,
+"powers": [
+{
+"name": "Ravenous",
+"id": "RAVENOUS_POWER",
+"description": "When an enemy dies, Corpse Slug immediately eats it, becoming Stunned and gaining 5 Strength.",
+"amount": 5,
+"display_amount": 5
+},
+{
+"name": "Strength",
+"id": "STRENGTH_POWER",
+"description": "Increases attack damage by 5.",
+"amount": 5,
+"display_amount": 5
+}
+]
+}
+],
+"removed_enemies": [
+{
+"combat_id": 2,
+"id": "CORPSE_SLUG",
+"name": "Corpse Slug",
+"hp": 0,
+"max_hp": 29,
+"block": 0,
+"is_dead": true,
+"intents": [
+{
+"type": "Attack",
+"damage": 3,
+"hits": 2,
+"base_damage": 3
+}
+]
+}
+],
+"player": {
+"name": "The Necrobinder",
+"hp": 39,
+"max_hp": 66,
+"block": 0,
+"gold": 91,
+"potion_slots": 2,
+"relics": [
+{
+"id": "BOUND_PHYLACTERY",
+"name": "Bound Phylactery",
+"description": "At the start of your turn, Summon 1.",
+"vars": {
+"Summon": 1
+},
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "FISHING_ROD",
+"name": "Fishing Rod",
+"description": "Every 3 normal combats, Upgrade a random card in your Deck.",
+"vars": {
+"Combats": 3
+},
+"counter": 0,
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "WHETSTONE",
+"name": "Whetstone",
+"description": "Upon pickup, Upgrade 2 random Attacks.",
+"vars": {
+"Cards": 2
+},
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "WHITE_BEAST_STATUE",
+"name": "White Beast Statue",
+"description": "Potions always appear in combat rewards.",
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+}
+],
+"potions": [
+{
+"index": 0,
+"slot": 0,
+"entry": "LIQUID_BRONZE",
+"name": "Liquid Bronze",
+"description": "Gain 3 Thorns.",
+"vars": {
+"ThornsPower": 3
+},
+"target_type": "AnyPlayer"
+}
+],
+"deck_size": 17,
+"deck": [
+{
+"id": "CARD.STRIKE_NECROBINDER",
+"name": "Strike",
+"cost": 1,
+"type": "Attack",
+"upgraded": true,
+"description": "Deal 9 damage.",
+"stats": {
+"damage": 9
+}
+},
+{
+"id": "CARD.STRIKE_NECROBINDER",
+"name": "Strike",
+"cost": 1,
+"type": "Attack",
+"upgraded": false,
+"description": "Deal 6 damage.",
+"stats": {
+"damage": 6
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"damage": 9
+},
+"description": "Deal 9 damage."
+}
+},
+{
+"id": "CARD.STRIKE_NECROBINDER",
+"name": "Strike",
+"cost": 1,
+"type": "Attack",
+"upgraded": false,
+"description": "Deal 6 damage.",
+"stats": {
+"damage": 6
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"damage": 9
+},
+"description": "Deal 9 damage."
+}
+},
+{
+"id": "CARD.STRIKE_NECROBINDER",
+"name": "Strike",
+"cost": 1,
+"type": "Attack",
+"upgraded": true,
+"description": "Deal 9 damage.",
+"stats": {
+"damage": 9
+}
+},
+{
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"type": "Skill",
+"upgraded": true,
+"description": "Gain 8 Block.",
+"stats": {
+"block": 8
+}
+},
+{
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Gain 5 Block.",
+"stats": {
+"block": 5
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"block": 8
+},
+"description": "Gain 8 Block."
+}
+},
+{
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Gain 5 Block.",
+"stats": {
+"block": 5
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"block": 8
+},
+"description": "Gain 8 Block."
+}
+},
+{
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Gain 5 Block.",
+"stats": {
+"block": 5
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"block": 8
+},
+"description": "Gain 8 Block."
+}
+},
+{
+"id": "CARD.BODYGUARD",
+"name": "Bodyguard",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Summon 5.",
+"stats": {
+"summon": 5
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"summon": 7
+},
+"description": "Summon 7."
+}
+},
+{
+"id": "CARD.UNLEASH",
+"name": "Unleash",
+"cost": 1,
+"type": "Attack",
+"upgraded": false,
+"description": "Osty deals 6 damage.\nDeals additional damage equal to Osty's current HP.",
+"stats": {
+"calculationbase": 6,
+"extradamage": 1,
+"calculateddamage": 6
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"calculationbase": 9,
+"extradamage": 1,
+"calculateddamage": 9
+},
+"description": "Osty deals 9 damage.\nDeals additional damage equal to Osty's current HP."
+}
+},
+{
+"id": "CARD.ASCENDERS_BANE",
+"name": "Ascender's Bane",
+"cost": 0,
+"type": "Curse",
+"upgraded": false,
+"description": "Unplayable.\nEthereal.\nEternal.",
+"keywords": [
+"Eternal",
+"Unplayable",
+"Ethereal"
+]
+},
+{
+"id": "CARD.HIGH_FIVE",
+"name": "High Five",
+"cost": 2,
+"type": "Attack",
+"upgraded": false,
+"description": "Osty deals 11 damage\nand applies 2 Vulnerable\nto ALL enemies.",
+"stats": {
+"ostydamage": 11,
+"vulnerablepower": 2
+},
+"after_upgrade": {
+"cost": 2,
+"stats": {
+"ostydamage": 13,
+"vulnerablepower": 3
+},
+"description": "Osty deals 13 damage\nand applies 3 Vulnerable\nto ALL enemies."
+},
+"enchantment": "Sharp",
+"enchantment_amount": 2
+},
+{
+"id": "CARD.ENFEEBLING_TOUCH",
+"name": "Enfeebling Touch",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Ethereal.\nEnemy loses 8 Strength this turn.",
+"stats": {
+"strengthloss": 8
+},
+"keywords": [
+"Ethereal"
+],
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"strengthloss": 11
+},
+"description": "Ethereal.\nEnemy loses 11 Strength this turn."
+}
+},
+{
+"id": "CARD.AFTERLIFE",
+"name": "Afterlife",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Summon 6.\nExhaust.",
+"stats": {
+"summon": 6
+},
+"keywords": [
+"Exhaust"
+],
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"summon": 9
+},
+"description": "Summon 9.\nExhaust."
+}
+},
+{
+"id": "CARD.FRIENDSHIP",
+"name": "Friendship",
+"cost": 1,
+"type": "Power",
+"upgraded": false,
+"description": "Lose 2 Strength.\nGain [E] at the start of each turn.",
+"stats": {
+"strengthpower": 2,
+"energy": 1
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"strengthpower": 1,
+"energy": 1
+},
+"description": "Lose 1 Strength.\nGain [E] at the start of each turn."
+}
+},
+{
+"id": "CARD.DIRGE",
+"name": "Dirge",
+"cost": 0,
+"type": "Skill",
+"upgraded": true,
+"description": "Summon 4 X times.\nAdd X Souls+ into your Draw Pile.\nExhaust.",
+"stats": {
+"summon": 4
+},
+"keywords": [
+"Exhaust"
+]
+},
+{
+"id": "CARD.REAP",
+"name": "Reap",
+"cost": 3,
+"type": "Attack",
+"upgraded": false,
+"description": "Retain.\nDeal 27 damage.",
+"stats": {
+"damage": 27
+},
+"keywords": [
+"Retain"
+],
+"after_upgrade": {
+"cost": 3,
+"stats": {
+"damage": 33
+},
+"description": "Retain.\nDeal 33 damage."
+}
+}
+],
+"cards_played_this_turn": [
+1,
+1,
+0,
+0,
+0
+],
+"hp_lost_this_turn": false,
+"unblocked_hits_this_combat": 3,
+"cards_exhausted_this_combat": 2,
+"cards_exhausted_this_turn": 1,
+"discards_this_turn": 0,
+"cards_drawn_this_combat": 10,
+"cards_generated_this_combat": 1,
+"card_plays_finished_this_combat": 5,
+"card_block_gains_this_turn": 0,
+"powered_hits_this_turn": [],
+"extra_turns_taken_this_combat": 0
+},
+"player_powers": [
+{
+"name": "Strength",
+"id": "STRENGTH_POWER",
+"description": "Decreases attack damage by 2.",
+"amount": -2,
+"display_amount": -2
+},
+{
+"name": "Friendship",
+"id": "FRIENDSHIP_POWER",
+"description": "Gain [E] at the start of each turn.",
+"amount": 1,
+"display_amount": 1
+},
+{
+"name": "Frail",
+"id": "FRAIL_POWER",
+"description": "Gain 25% less Block from cards for 2 turns.",
+"amount": 2,
+"display_amount": 2
+}
+],
+"draw_pile": [
+{
+"id": "CARD.AFTERLIFE",
+"name": "Afterlife",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"summon": 6
+},
+"description": "Summon 6.\nExhaust.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Exhaust"
+]
+},
+{
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"block": 5
+},
+"description": "Gain 5 Block.",
+"will_retain": false,
+"sly_this_turn": false
+},
+{
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"block": 5
+},
+"description": "Gain 5 Block.",
+"will_retain": false,
+"sly_this_turn": false
+},
+{
+"id": "CARD.ENFEEBLING_TOUCH",
+"name": "Enfeebling Touch",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"strengthloss": 8
+},
+"description": "Ethereal.\nEnemy loses 8 Strength this turn.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Ethereal"
+]
+},
+{
+"id": "CARD.SOUL",
+"name": "Soul",
+"cost": 0,
+"base_cost": 0,
+"type": "Skill",
+"upgraded": true,
+"stats": {
+"cards": 3
+},
+"description": "Draw 3 cards.\nExhaust.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Exhaust"
+]
+},
+{
+"id": "CARD.STRIKE_NECROBINDER",
+"name": "Strike",
+"cost": 1,
+"base_cost": 1,
+"type": "Attack",
+"upgraded": false,
+"stats": {
+"damage": 6
+},
+"description": "Deal 6 damage.",
+"will_retain": false,
+"sly_this_turn": false
+},
+{
+"id": "CARD.STRIKE_NECROBINDER",
+"name": "Strike",
+"cost": 1,
+"base_cost": 1,
+"type": "Attack",
+"upgraded": true,
+"stats": {
+"damage": 9
+},
+"description": "Deal 9 damage.",
+"will_retain": false,
+"sly_this_turn": false
+},
+{
+"id": "CARD.UNLEASH",
+"name": "Unleash",
+"cost": 1,
+"base_cost": 1,
+"type": "Attack",
+"upgraded": false,
+"stats": {
+"calculationbase": 6,
+"extradamage": 1,
+"calculateddamage": 6
+},
+"description": "Osty deals 6 damage.\nDeals additional damage equal to Osty's current HP.",
+"will_retain": false,
+"sly_this_turn": false
+}
+],
+"discard_pile": [
+{
+"index": 0,
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"block": 5
+},
+"description": "Gain 5 Block.",
+"will_retain": false,
+"sly_this_turn": false
+},
+{
+"index": 1,
+"id": "CARD.STRIKE_NECROBINDER",
+"name": "Strike",
+"cost": 1,
+"base_cost": 1,
+"type": "Attack",
+"upgraded": true,
+"stats": {
+"damage": 9
+},
+"description": "Deal 9 damage.",
+"will_retain": false,
+"sly_this_turn": false
+},
+{
+"index": 2,
+"id": "CARD.STRIKE_NECROBINDER",
+"name": "Strike",
+"cost": 1,
+"base_cost": 1,
+"type": "Attack",
+"upgraded": false,
+"stats": {
+"damage": 6
+},
+"description": "Deal 6 damage.",
+"will_retain": false,
+"sly_this_turn": false
+},
+{
+"index": 3,
+"id": "CARD.REAP",
+"name": "Reap",
+"cost": 3,
+"base_cost": 3,
+"type": "Attack",
+"upgraded": false,
+"stats": {
+"damage": 27
+},
+"description": "Retain.\nDeal 27 damage.",
+"will_retain": true,
+"sly_this_turn": false,
+"keywords": [
+"Retain"
+]
+}
+],
+"exhaust_pile": [
+{
+"index": 0,
+"id": "CARD.ASCENDERS_BANE",
+"name": "Ascender's Bane",
+"cost": 0,
+"base_cost": -1,
+"type": "Curse",
+"upgraded": false,
+"description": "Unplayable.\nEthereal.\nEternal.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Eternal",
+"Unplayable",
+"Ethereal"
+]
+},
+{
+"index": 1,
+"id": "CARD.DIRGE",
+"name": "Dirge",
+"cost": 1,
+"base_cost": -1,
+"type": "Skill",
+"upgraded": true,
+"stats": {
+"summon": 4
+},
+"description": "Summon 4 X times.\nAdd X Souls+ into your Draw Pile.\nExhaust.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Exhaust"
+]
+}
+],
+"draw_pile_count": 8,
+"discard_pile_count": 4,
+"exhaust_pile_count": 2,
+"osty": {
+"name": "Osty",
+"hp": 5,
+"max_hp": 5,
+"block": 0,
+"alive": true
+},
+"legal_actions": [
+{
+"action": "end_turn"
+},
+{
+"action": "use_potion",
+"args": {
+"potion_index": 0
+}
+},
+{
+"action": "discard_potion",
+"args": {
+"potion_index": 0
+}
+}
+]
+},
+"tracker": {
+"1": {
+"kind": "CorpseSlug",
+"log": [
+"GLOMP",
+"STUNNED"
+]
+},
+"2": {
+"kind": "CorpseSlug",
+"log": [
+"GOOP",
+"WHIP_SLAP"
+]
+},
+"3": {
+"kind": "CorpseSlug",
+"log": [
+"WHIP_SLAP",
+"STUNNED"
+]
+}
+},
+"native": "1:CORPSE_SLUG:28/28:0:RAVENOUS_POWER=5/5,STRENGTH_POWER=5/5:Stunned:Stun;2:CORPSE_SLUG:27/27:0:RAVENOUS_POWER=5/5,STRENGTH_POWER=5/5:Stunned:Stun"
+},
+"A019:403": {
+"view": {
+"type": "decision",
+"decision": "combat_play",
+"context": {
+"act": 1,
+"act_name": "Underdocks",
+"floor": 12,
+"total_floor": 12,
+"room_type": "Monster",
+"boss": {
+"id": "WATERFALL_GIANT_BOSS",
+"name": "Waterfall Giant"
+}
+},
+"round": 3,
+"encounter_id": "CORPSE_SLUGS_NORMAL",
+"energy": 4,
+"max_energy": 4,
+"hand": [
+{
+"index": 0,
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"block": 5
+},
+"description": "Gain 5 Block.",
+"will_retain": false,
+"sly_this_turn": false,
+"can_play": true,
+"target_type": "Self"
+},
+{
+"index": 1,
+"id": "CARD.UNLEASH",
+"name": "Unleash",
+"cost": 1,
+"base_cost": 1,
+"type": "Attack",
+"upgraded": false,
+"stats": {
+"calculationbase": 6,
+"extradamage": 1,
+"calculateddamage": 6
+},
+"description": "Osty deals 6 damage.\nDeals additional damage equal to Osty's current HP.",
+"will_retain": false,
+"sly_this_turn": false,
+"can_play": true,
+"target_type": "AnyEnemy"
+},
+{
+"index": 2,
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"block": 5
+},
+"description": "Gain 5 Block.",
+"will_retain": false,
+"sly_this_turn": false,
+"can_play": true,
+"target_type": "Self"
+},
+{
+"index": 3,
+"id": "CARD.STRIKE_NECROBINDER",
+"name": "Strike",
+"cost": 1,
+"base_cost": 1,
+"type": "Attack",
+"upgraded": true,
+"stats": {
+"damage": 9
+},
+"description": "Deal 9 damage.",
+"will_retain": false,
+"sly_this_turn": false,
+"can_play": true,
+"target_type": "AnyEnemy"
+},
+{
+"index": 4,
+"id": "CARD.STRIKE_NECROBINDER",
+"name": "Strike",
+"cost": 1,
+"base_cost": 1,
+"type": "Attack",
+"upgraded": false,
+"stats": {
+"damage": 6
+},
+"description": "Deal 6 damage.",
+"will_retain": false,
+"sly_this_turn": false,
+"can_play": true,
+"target_type": "AnyEnemy"
+}
+],
+"enemies": [
+{
+"index": 0,
+"combat_id": 1,
+"id": "CORPSE_SLUG",
+"name": "Corpse Slug",
+"hp": 28,
+"max_hp": 28,
+"block": 0,
+"intents": [
+{
+"type": "Debuff"
+}
+],
+"intends_attack": false,
+"powers": [
+{
+"name": "Ravenous",
+"id": "RAVENOUS_POWER",
+"description": "When an enemy dies, Corpse Slug immediately eats it, becoming Stunned and gaining 5 Strength.",
+"amount": 5,
+"display_amount": 5
+},
+{
+"name": "Strength",
+"id": "STRENGTH_POWER",
+"description": "Increases attack damage by 5.",
+"amount": 5,
+"display_amount": 5
+}
+]
+},
+{
+"index": 1,
+"combat_id": 3,
+"id": "CORPSE_SLUG",
+"name": "Corpse Slug",
+"hp": 27,
+"max_hp": 27,
+"block": 0,
+"intents": [
+{
+"type": "Attack",
+"damage": 14,
+"hits": 1,
+"base_damage": 9
+}
+],
+"intends_attack": true,
+"powers": [
+{
+"name": "Ravenous",
+"id": "RAVENOUS_POWER",
+"description": "When an enemy dies, Corpse Slug immediately eats it, becoming Stunned and gaining 5 Strength.",
+"amount": 5,
+"display_amount": 5
+},
+{
+"name": "Strength",
+"id": "STRENGTH_POWER",
+"description": "Increases attack damage by 5.",
+"amount": 5,
+"display_amount": 5
+}
+]
+}
+],
+"removed_enemies": [
+{
+"combat_id": 2,
+"id": "CORPSE_SLUG",
+"name": "Corpse Slug",
+"hp": 0,
+"max_hp": 29,
+"block": 0,
+"is_dead": true,
+"intents": [
+{
+"type": "Attack",
+"damage": 3,
+"hits": 2,
+"base_damage": 3
+}
+]
+}
+],
+"player": {
+"name": "The Necrobinder",
+"hp": 39,
+"max_hp": 66,
+"block": 0,
+"gold": 91,
+"potion_slots": 2,
+"relics": [
+{
+"id": "BOUND_PHYLACTERY",
+"name": "Bound Phylactery",
+"description": "At the start of your turn, Summon 1.",
+"vars": {
+"Summon": 1
+},
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "FISHING_ROD",
+"name": "Fishing Rod",
+"description": "Every 3 normal combats, Upgrade a random card in your Deck.",
+"vars": {
+"Combats": 3
+},
+"counter": 0,
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "WHETSTONE",
+"name": "Whetstone",
+"description": "Upon pickup, Upgrade 2 random Attacks.",
+"vars": {
+"Cards": 2
+},
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "WHITE_BEAST_STATUE",
+"name": "White Beast Statue",
+"description": "Potions always appear in combat rewards.",
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+}
+],
+"potions": [
+{
+"index": 0,
+"slot": 0,
+"entry": "LIQUID_BRONZE",
+"name": "Liquid Bronze",
+"description": "Gain 3 Thorns.",
+"vars": {
+"ThornsPower": 3
+},
+"target_type": "AnyPlayer"
+}
+],
+"deck_size": 17,
+"deck": [
+{
+"id": "CARD.STRIKE_NECROBINDER",
+"name": "Strike",
+"cost": 1,
+"type": "Attack",
+"upgraded": true,
+"description": "Deal 9 damage.",
+"stats": {
+"damage": 9
+}
+},
+{
+"id": "CARD.STRIKE_NECROBINDER",
+"name": "Strike",
+"cost": 1,
+"type": "Attack",
+"upgraded": false,
+"description": "Deal 6 damage.",
+"stats": {
+"damage": 6
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"damage": 9
+},
+"description": "Deal 9 damage."
+}
+},
+{
+"id": "CARD.STRIKE_NECROBINDER",
+"name": "Strike",
+"cost": 1,
+"type": "Attack",
+"upgraded": false,
+"description": "Deal 6 damage.",
+"stats": {
+"damage": 6
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"damage": 9
+},
+"description": "Deal 9 damage."
+}
+},
+{
+"id": "CARD.STRIKE_NECROBINDER",
+"name": "Strike",
+"cost": 1,
+"type": "Attack",
+"upgraded": true,
+"description": "Deal 9 damage.",
+"stats": {
+"damage": 9
+}
+},
+{
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"type": "Skill",
+"upgraded": true,
+"description": "Gain 8 Block.",
+"stats": {
+"block": 8
+}
+},
+{
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Gain 5 Block.",
+"stats": {
+"block": 5
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"block": 8
+},
+"description": "Gain 8 Block."
+}
+},
+{
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Gain 5 Block.",
+"stats": {
+"block": 5
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"block": 8
+},
+"description": "Gain 8 Block."
+}
+},
+{
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Gain 5 Block.",
+"stats": {
+"block": 5
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"block": 8
+},
+"description": "Gain 8 Block."
+}
+},
+{
+"id": "CARD.BODYGUARD",
+"name": "Bodyguard",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Summon 5.",
+"stats": {
+"summon": 5
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"summon": 7
+},
+"description": "Summon 7."
+}
+},
+{
+"id": "CARD.UNLEASH",
+"name": "Unleash",
+"cost": 1,
+"type": "Attack",
+"upgraded": false,
+"description": "Osty deals 6 damage.\nDeals additional damage equal to Osty's current HP.",
+"stats": {
+"calculationbase": 6,
+"extradamage": 1,
+"calculateddamage": 6
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"calculationbase": 9,
+"extradamage": 1,
+"calculateddamage": 9
+},
+"description": "Osty deals 9 damage.\nDeals additional damage equal to Osty's current HP."
+}
+},
+{
+"id": "CARD.ASCENDERS_BANE",
+"name": "Ascender's Bane",
+"cost": 0,
+"type": "Curse",
+"upgraded": false,
+"description": "Unplayable.\nEthereal.\nEternal.",
+"keywords": [
+"Eternal",
+"Unplayable",
+"Ethereal"
+]
+},
+{
+"id": "CARD.HIGH_FIVE",
+"name": "High Five",
+"cost": 2,
+"type": "Attack",
+"upgraded": false,
+"description": "Osty deals 11 damage\nand applies 2 Vulnerable\nto ALL enemies.",
+"stats": {
+"ostydamage": 11,
+"vulnerablepower": 2
+},
+"after_upgrade": {
+"cost": 2,
+"stats": {
+"ostydamage": 13,
+"vulnerablepower": 3
+},
+"description": "Osty deals 13 damage\nand applies 3 Vulnerable\nto ALL enemies."
+},
+"enchantment": "Sharp",
+"enchantment_amount": 2
+},
+{
+"id": "CARD.ENFEEBLING_TOUCH",
+"name": "Enfeebling Touch",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Ethereal.\nEnemy loses 8 Strength this turn.",
+"stats": {
+"strengthloss": 8
+},
+"keywords": [
+"Ethereal"
+],
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"strengthloss": 11
+},
+"description": "Ethereal.\nEnemy loses 11 Strength this turn."
+}
+},
+{
+"id": "CARD.AFTERLIFE",
+"name": "Afterlife",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Summon 6.\nExhaust.",
+"stats": {
+"summon": 6
+},
+"keywords": [
+"Exhaust"
+],
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"summon": 9
+},
+"description": "Summon 9.\nExhaust."
+}
+},
+{
+"id": "CARD.FRIENDSHIP",
+"name": "Friendship",
+"cost": 1,
+"type": "Power",
+"upgraded": false,
+"description": "Lose 2 Strength.\nGain [E] at the start of each turn.",
+"stats": {
+"strengthpower": 2,
+"energy": 1
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"strengthpower": 1,
+"energy": 1
+},
+"description": "Lose 1 Strength.\nGain [E] at the start of each turn."
+}
+},
+{
+"id": "CARD.DIRGE",
+"name": "Dirge",
+"cost": 0,
+"type": "Skill",
+"upgraded": true,
+"description": "Summon 4 X times.\nAdd X Souls+ into your Draw Pile.\nExhaust.",
+"stats": {
+"summon": 4
+},
+"keywords": [
+"Exhaust"
+]
+},
+{
+"id": "CARD.REAP",
+"name": "Reap",
+"cost": 3,
+"type": "Attack",
+"upgraded": false,
+"description": "Retain.\nDeal 27 damage.",
+"stats": {
+"damage": 27
+},
+"keywords": [
+"Retain"
+],
+"after_upgrade": {
+"cost": 3,
+"stats": {
+"damage": 33
+},
+"description": "Retain.\nDeal 33 damage."
+}
+}
+],
+"cards_played_this_turn": [
+0,
+0,
+0,
+0,
+0
+],
+"hp_lost_this_turn": false,
+"unblocked_hits_this_combat": 3,
+"cards_exhausted_this_combat": 2,
+"cards_exhausted_this_turn": 0,
+"discards_this_turn": 0,
+"cards_drawn_this_combat": 15,
+"cards_generated_this_combat": 1,
+"card_plays_finished_this_combat": 5,
+"card_block_gains_this_turn": 0,
+"powered_hits_this_turn": [],
+"extra_turns_taken_this_combat": 0
+},
+"player_powers": [
+{
+"name": "Strength",
+"id": "STRENGTH_POWER",
+"description": "Decreases attack damage by 2.",
+"amount": -2,
+"display_amount": -2
+},
+{
+"name": "Friendship",
+"id": "FRIENDSHIP_POWER",
+"description": "Gain [E] at the start of each turn.",
+"amount": 1,
+"display_amount": 1
+},
+{
+"name": "Frail",
+"id": "FRAIL_POWER",
+"description": "Gain 25% less Block from cards for 1 turn.",
+"amount": 1,
+"display_amount": 1
+}
+],
+"draw_pile": [
+{
+"id": "CARD.AFTERLIFE",
+"name": "Afterlife",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"summon": 6
+},
+"description": "Summon 6.\nExhaust.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Exhaust"
+]
+},
+{
+"id": "CARD.ENFEEBLING_TOUCH",
+"name": "Enfeebling Touch",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"strengthloss": 8
+},
+"description": "Ethereal.\nEnemy loses 8 Strength this turn.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Ethereal"
+]
+},
+{
+"id": "CARD.SOUL",
+"name": "Soul",
+"cost": 0,
+"base_cost": 0,
+"type": "Skill",
+"upgraded": true,
+"stats": {
+"cards": 3
+},
+"description": "Draw 3 cards.\nExhaust.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Exhaust"
+]
+}
+],
+"discard_pile": [
+{
+"index": 0,
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"block": 5
+},
+"description": "Gain 5 Block.",
+"will_retain": false,
+"sly_this_turn": false
+},
+{
+"index": 1,
+"id": "CARD.STRIKE_NECROBINDER",
+"name": "Strike",
+"cost": 1,
+"base_cost": 1,
+"type": "Attack",
+"upgraded": true,
+"stats": {
+"damage": 9
+},
+"description": "Deal 9 damage.",
+"will_retain": false,
+"sly_this_turn": false
+},
+{
+"index": 2,
+"id": "CARD.STRIKE_NECROBINDER",
+"name": "Strike",
+"cost": 1,
+"base_cost": 1,
+"type": "Attack",
+"upgraded": false,
+"stats": {
+"damage": 6
+},
+"description": "Deal 6 damage.",
+"will_retain": false,
+"sly_this_turn": false
+},
+{
+"index": 3,
+"id": "CARD.REAP",
+"name": "Reap",
+"cost": 3,
+"base_cost": 3,
+"type": "Attack",
+"upgraded": false,
+"stats": {
+"damage": 27
+},
+"description": "Retain.\nDeal 27 damage.",
+"will_retain": true,
+"sly_this_turn": false,
+"keywords": [
+"Retain"
+]
+},
+{
+"index": 4,
+"id": "CARD.BODYGUARD",
+"name": "Bodyguard",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"summon": 5
+},
+"description": "Summon 5.",
+"will_retain": false,
+"sly_this_turn": false
+},
+{
+"index": 5,
+"id": "CARD.HIGH_FIVE",
+"name": "High Five",
+"cost": 2,
+"base_cost": 2,
+"type": "Attack",
+"upgraded": false,
+"stats": {
+"ostydamage": 11,
+"vulnerablepower": 2
+},
+"description": "Osty deals 11 damage\nand applies 2 Vulnerable\nto ALL enemies.",
+"will_retain": false,
+"sly_this_turn": false,
+"enchantment": "Sharp",
+"enchantment_amount": 2
+},
+{
+"index": 6,
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": true,
+"stats": {
+"block": 8
+},
+"description": "Gain 8 Block.",
+"will_retain": false,
+"sly_this_turn": false
+}
+],
+"exhaust_pile": [
+{
+"index": 0,
+"id": "CARD.ASCENDERS_BANE",
+"name": "Ascender's Bane",
+"cost": 0,
+"base_cost": -1,
+"type": "Curse",
+"upgraded": false,
+"description": "Unplayable.\nEthereal.\nEternal.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Eternal",
+"Unplayable",
+"Ethereal"
+]
+},
+{
+"index": 1,
+"id": "CARD.DIRGE",
+"name": "Dirge",
+"cost": 1,
+"base_cost": -1,
+"type": "Skill",
+"upgraded": true,
+"stats": {
+"summon": 4
+},
+"description": "Summon 4 X times.\nAdd X Souls+ into your Draw Pile.\nExhaust.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Exhaust"
+]
+}
+],
+"draw_pile_count": 3,
+"discard_pile_count": 7,
+"exhaust_pile_count": 2,
+"osty": {
+"name": "Osty",
+"hp": 6,
+"max_hp": 6,
+"block": 0,
+"alive": true
+},
+"legal_actions": [
+{
+"action": "play_card",
+"args": {
+"card_index": 0
+}
+},
+{
+"action": "play_card",
+"args": {
+"card_index": 1,
+"target_index": 0
+}
+},
+{
+"action": "play_card",
+"args": {
+"card_index": 1,
+"target_index": 1
+}
+},
+{
+"action": "play_card",
+"args": {
+"card_index": 2
+}
+},
+{
+"action": "play_card",
+"args": {
+"card_index": 3,
+"target_index": 0
+}
+},
+{
+"action": "play_card",
+"args": {
+"card_index": 3,
+"target_index": 1
+}
+},
+{
+"action": "play_card",
+"args": {
+"card_index": 4,
+"target_index": 0
+}
+},
+{
+"action": "play_card",
+"args": {
+"card_index": 4,
+"target_index": 1
+}
+},
+{
+"action": "end_turn"
+},
+{
+"action": "use_potion",
+"args": {
+"potion_index": 0
+}
+},
+{
+"action": "discard_potion",
+"args": {
+"potion_index": 0
+}
+}
+]
+},
+"tracker": {
+"1": {
+"kind": "CorpseSlug",
+"log": [
+"GLOMP",
+"STUNNED",
+"GOOP"
+]
+},
+"2": {
+"kind": "CorpseSlug",
+"log": [
+"GOOP",
+"WHIP_SLAP"
+]
+},
+"3": {
+"kind": "CorpseSlug",
+"log": [
+"WHIP_SLAP",
+"STUNNED",
+"WHIP_SLAP"
+]
+}
+},
+"native": "1:CORPSE_SLUG:28/28:0:RAVENOUS_POWER=5/5,STRENGTH_POWER=5/5:Goop:Debuff;2:CORPSE_SLUG:27/27:0:RAVENOUS_POWER=5/5,STRENGTH_POWER=5/5:Glomp:Attack=14x1"
+},
+"A018:473": {
+"view": {
+"type": "decision",
+"decision": "combat_play",
+"context": {
+"act": 1,
+"act_name": "Underdocks",
+"floor": 15,
+"total_floor": 15,
+"room_type": "Monster",
+"boss": {
+"id": "LAGAVULIN_MATRIARCH_BOSS",
+"name": "Lagavulin Matriarch"
+}
+},
+"round": 4,
+"encounter_id": "CORPSE_SLUGS_NORMAL",
+"energy": 3,
+"max_energy": 3,
+"hand": [
+{
+"index": 0,
+"id": "CARD.UNLEASH",
+"name": "Unleash",
+"cost": 1,
+"base_cost": 1,
+"type": "Attack",
+"upgraded": false,
+"stats": {
+"calculationbase": 6,
+"extradamage": 1,
+"calculateddamage": 6
+},
+"description": "Osty deals 6 damage.\nDeals additional damage equal to Osty's current HP.",
+"will_retain": false,
+"sly_this_turn": false,
+"can_play": true,
+"target_type": "AnyEnemy"
+},
+{
+"index": 1,
+"id": "CARD.REAP",
+"name": "Reap",
+"cost": 3,
+"base_cost": 3,
+"type": "Attack",
+"upgraded": false,
+"stats": {
+"damage": 27
+},
+"description": "Retain.\nDeal 27 damage.",
+"will_retain": true,
+"sly_this_turn": false,
+"can_play": true,
+"target_type": "AnyEnemy",
+"keywords": [
+"Retain"
+]
+},
+{
+"index": 2,
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"block": 5
+},
+"description": "Gain 5 Block.",
+"will_retain": false,
+"sly_this_turn": false,
+"can_play": true,
+"target_type": "Self"
+},
+{
+"index": 3,
+"id": "CARD.STRIKE_NECROBINDER",
+"name": "Strike",
+"cost": 1,
+"base_cost": 1,
+"type": "Attack",
+"upgraded": false,
+"stats": {
+"damage": 6
+},
+"description": "Deal 6 damage.",
+"will_retain": false,
+"sly_this_turn": false,
+"can_play": true,
+"target_type": "AnyEnemy"
+},
+{
+"index": 4,
+"id": "CARD.DEFY",
+"name": "Defy",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"block": 6,
+"weakpower": 1
+},
+"description": "Ethereal.\nGain 6 Block.\nApply 1 Weak.",
+"will_retain": false,
+"sly_this_turn": false,
+"can_play": true,
+"target_type": "AnyEnemy",
+"keywords": [
+"Ethereal"
+]
+}
+],
+"enemies": [
+{
+"index": 0,
+"combat_id": 2,
+"id": "CORPSE_SLUG",
+"name": "Corpse Slug",
+"hp": 23,
+"max_hp": 29,
+"block": 0,
+"intents": [
+{
+"type": "Attack",
+"damage": 8,
+"hits": 2,
+"base_damage": 3
+}
+],
+"intends_attack": true,
+"powers": [
+{
+"name": "Ravenous",
+"id": "RAVENOUS_POWER",
+"description": "When an enemy dies, Corpse Slug immediately eats it, becoming Stunned and gaining 5 Strength.",
+"amount": 5,
+"display_amount": 5
+},
+{
+"name": "Strength",
+"id": "STRENGTH_POWER",
+"description": "Increases attack damage by 5.",
+"amount": 5,
+"display_amount": 5
+}
+]
+},
+{
+"index": 1,
+"combat_id": 3,
+"id": "CORPSE_SLUG",
+"name": "Corpse Slug",
+"hp": 22,
+"max_hp": 28,
+"block": 0,
+"intents": [
+{
+"type": "Attack",
+"damage": 14,
+"hits": 1,
+"base_damage": 9
+}
+],
+"intends_attack": true,
+"powers": [
+{
+"name": "Ravenous",
+"id": "RAVENOUS_POWER",
+"description": "When an enemy dies, Corpse Slug immediately eats it, becoming Stunned and gaining 5 Strength.",
+"amount": 5,
+"display_amount": 5
+},
+{
+"name": "Strength",
+"id": "STRENGTH_POWER",
+"description": "Increases attack damage by 5.",
+"amount": 5,
+"display_amount": 5
+}
+]
+}
+],
+"removed_enemies": [
+{
+"combat_id": 1,
+"id": "CORPSE_SLUG",
+"name": "Corpse Slug",
+"hp": 0,
+"max_hp": 27,
+"block": 0,
+"is_dead": true,
+"intents": [
+{
+"type": "Debuff"
+}
+]
+}
+],
+"player": {
+"name": "The Necrobinder",
+"hp": 37,
+"max_hp": 66,
+"block": 10,
+"gold": 91,
+"potion_slots": 2,
+"relics": [
+{
+"id": "BOUND_PHYLACTERY",
+"name": "Bound Phylactery",
+"description": "At the start of your turn, Summon 1.",
+"vars": {
+"Summon": 1
+},
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "SCROLL_BOXES",
+"name": "Scroll Boxes",
+"description": "Upon pickup, choose 1 of 2 packs of cards to add to your Deck.",
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "CAPTAINS_WHEEL",
+"name": "Captain's Wheel",
+"description": "At the start of your 3rd turn, gain 18 Block.",
+"vars": {
+"Block": 18
+},
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "PARRYING_SHIELD",
+"name": "Parrying Shield",
+"description": "If you end a turn with at least 10 Block, deal 6 damage to a random enemy.",
+"vars": {
+"Block": 10,
+"Damage": 6
+},
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+},
+{
+"id": "STURDY_CLAMP",
+"name": "Sturdy Clamp",
+"description": "Up to 10 Block persists across turns.",
+"vars": {
+"Block": 10
+},
+"is_wax": false,
+"is_melted": false,
+"status": "normal"
+}
+],
+"potions": [
+{
+"index": 0,
+"slot": 0,
+"entry": "GIGANTIFICATION_POTION",
+"name": "Gigantification Potion",
+"description": "The next Attack you play deals triple damage.",
+"vars": {
+"GigantificationPower": 1
+},
+"target_type": "AnyPlayer"
+},
+{
+"index": 1,
+"slot": 1,
+"entry": "SPEED_POTION",
+"name": "Speed Potion",
+"description": "Gain 5 Dexterity. At the end of your turn, lose 5 Dexterity.",
+"vars": {
+"DexterityPower": 5
+},
+"target_type": "AnyPlayer"
+}
+],
+"deck_size": 19,
+"deck": [
+{
+"id": "CARD.STRIKE_NECROBINDER",
+"name": "Strike",
+"cost": 1,
+"type": "Attack",
+"upgraded": false,
+"description": "Deal 6 damage.",
+"stats": {
+"damage": 6
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"damage": 9
+},
+"description": "Deal 9 damage."
+}
+},
+{
+"id": "CARD.STRIKE_NECROBINDER",
+"name": "Strike",
+"cost": 1,
+"type": "Attack",
+"upgraded": false,
+"description": "Deal 6 damage.",
+"stats": {
+"damage": 6
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"damage": 9
+},
+"description": "Deal 9 damage."
+}
+},
+{
+"id": "CARD.STRIKE_NECROBINDER",
+"name": "Strike",
+"cost": 1,
+"type": "Attack",
+"upgraded": false,
+"description": "Deal 6 damage.",
+"stats": {
+"damage": 6
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"damage": 9
+},
+"description": "Deal 9 damage."
+}
+},
+{
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Gain 5 Block.",
+"stats": {
+"block": 5
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"block": 8
+},
+"description": "Gain 8 Block."
+}
+},
+{
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Gain 5 Block.",
+"stats": {
+"block": 5
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"block": 8
+},
+"description": "Gain 8 Block."
+}
+},
+{
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"type": "Skill",
+"upgraded": true,
+"description": "Gain 8 Block.",
+"stats": {
+"block": 8
+}
+},
+{
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Gain 5 Block.",
+"stats": {
+"block": 5
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"block": 8
+},
+"description": "Gain 8 Block."
+}
+},
+{
+"id": "CARD.BODYGUARD",
+"name": "Bodyguard",
+"cost": 1,
+"type": "Skill",
+"upgraded": true,
+"description": "Summon 7.",
+"stats": {
+"summon": 7
+}
+},
+{
+"id": "CARD.UNLEASH",
+"name": "Unleash",
+"cost": 1,
+"type": "Attack",
+"upgraded": false,
+"description": "Osty deals 6 damage.\nDeals additional damage equal to Osty's current HP.",
+"stats": {
+"calculationbase": 6,
+"extradamage": 1,
+"calculateddamage": 6
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"calculationbase": 9,
+"extradamage": 1,
+"calculateddamage": 9
+},
+"description": "Osty deals 9 damage.\nDeals additional damage equal to Osty's current HP."
+}
+},
+{
+"id": "CARD.ASCENDERS_BANE",
+"name": "Ascender's Bane",
+"cost": 0,
+"type": "Curse",
+"upgraded": false,
+"description": "Unplayable.\nEthereal.\nEternal.",
+"keywords": [
+"Eternal",
+"Unplayable",
+"Ethereal"
+]
+},
+{
+"id": "CARD.PULL_AGGRO",
+"name": "Pull Aggro",
+"cost": 2,
+"type": "Skill",
+"upgraded": true,
+"description": "Summon 5.\nGain 9 Block.",
+"stats": {
+"summon": 5,
+"block": 9
+}
+},
+{
+"id": "CARD.BLIGHT_STRIKE",
+"name": "Blight Strike",
+"cost": 1,
+"type": "Attack",
+"upgraded": false,
+"description": "Deal 8 damage.\nApply Doom equal to damage dealt.",
+"stats": {
+"damage": 8
+},
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"damage": 10
+},
+"description": "Deal 10 damage.\nApply Doom equal to damage dealt."
+}
+},
+{
+"id": "CARD.FETCH",
+"name": "Fetch",
+"cost": 0,
+"type": "Attack",
+"upgraded": false,
+"description": "Osty deals 3 damage.\nIf this is the first time this card has been played this turn, draw 1 card.",
+"stats": {
+"ostydamage": 3,
+"cards": 1
+},
+"after_upgrade": {
+"cost": 0,
+"stats": {
+"ostydamage": 6,
+"cards": 1
+},
+"description": "Osty deals 6 damage.\nIf this is the first time this card has been played this turn, draw 1 card."
+}
+},
+{
+"id": "CARD.DEFY",
+"name": "Defy",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Ethereal.\nGain 6 Block.\nApply 1 Weak.",
+"stats": {
+"block": 6,
+"weakpower": 1
+},
+"keywords": [
+"Ethereal"
+],
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"block": 9,
+"weakpower": 1
+},
+"description": "Ethereal.\nGain 9 Block.\nApply 1 Weak."
+}
+},
+{
+"id": "CARD.DEFY",
+"name": "Defy",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Ethereal.\nGain 6 Block.\nApply 1 Weak.",
+"stats": {
+"block": 6,
+"weakpower": 1
+},
+"keywords": [
+"Ethereal"
+],
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"block": 9,
+"weakpower": 1
+},
+"description": "Ethereal.\nGain 9 Block.\nApply 1 Weak."
+}
+},
+{
+"id": "CARD.LETHALITY",
+"name": "Lethality",
+"cost": 1,
+"type": "Power",
+"upgraded": true,
+"description": "Ethereal.\nThe first Attack each turn deals 75% additional damage.",
+"stats": {
+"lethalitypower": 75
+},
+"keywords": [
+"Ethereal"
+]
+},
+{
+"id": "CARD.RIGHT_HAND_HAND",
+"name": "Right Hand Hand",
+"cost": 0,
+"type": "Attack",
+"upgraded": true,
+"description": "Osty deals 6 damage.\nWhenever you play a card that costs [E][E] or more, return this to your Hand from the Discard Pile.",
+"stats": {
+"ostydamage": 6,
+"energy": 2
+}
+},
+{
+"id": "CARD.PUTREFY",
+"name": "Putrefy",
+"cost": 1,
+"type": "Skill",
+"upgraded": false,
+"description": "Apply 2 Weak.\nApply 2 Vulnerable.\nExhaust.",
+"stats": {
+"power": 2
+},
+"keywords": [
+"Exhaust"
+],
+"after_upgrade": {
+"cost": 1,
+"stats": {
+"power": 3
+},
+"description": "Apply 3 Weak.\nApply 3 Vulnerable.\nExhaust."
+}
+},
+{
+"id": "CARD.REAP",
+"name": "Reap",
+"cost": 3,
+"type": "Attack",
+"upgraded": false,
+"description": "Retain.\nDeal 27 damage.",
+"stats": {
+"damage": 27
+},
+"keywords": [
+"Retain"
+],
+"after_upgrade": {
+"cost": 3,
+"stats": {
+"damage": 33
+},
+"description": "Retain.\nDeal 33 damage."
+}
+}
+],
+"cards_played_this_turn": [
+0,
+0,
+0,
+0,
+0
+],
+"hp_lost_this_turn": false,
+"unblocked_hits_this_combat": 1,
+"cards_exhausted_this_combat": 2,
+"cards_exhausted_this_turn": 0,
+"discards_this_turn": 0,
+"cards_drawn_this_combat": 21,
+"cards_generated_this_combat": 0,
+"card_plays_finished_this_combat": 10,
+"card_block_gains_this_turn": 0,
+"powered_hits_this_turn": [],
+"extra_turns_taken_this_combat": 0
+},
+"player_powers": [
+{
+"name": "Lethality",
+"id": "LETHALITY_POWER",
+"description": "The first Attack each turn deals 75% additional damage.",
+"amount": 75,
+"display_amount": 75
+},
+{
+"name": "Frail",
+"id": "FRAIL_POWER",
+"description": "Gain 25% less Block from cards for 2 turns.",
+"amount": 2,
+"display_amount": 2
+}
+],
+"draw_pile": [
+{
+"id": "CARD.BLIGHT_STRIKE",
+"name": "Blight Strike",
+"cost": 1,
+"base_cost": 1,
+"type": "Attack",
+"upgraded": false,
+"stats": {
+"damage": 8
+},
+"description": "Deal 8 damage.\nApply Doom equal to damage dealt.",
+"will_retain": false,
+"sly_this_turn": false
+},
+{
+"id": "CARD.BODYGUARD",
+"name": "Bodyguard",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": true,
+"stats": {
+"summon": 7
+},
+"description": "Summon 7.",
+"will_retain": false,
+"sly_this_turn": false
+},
+{
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"block": 5
+},
+"description": "Gain 5 Block.",
+"will_retain": false,
+"sly_this_turn": false
+},
+{
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"block": 5
+},
+"description": "Gain 5 Block.",
+"will_retain": false,
+"sly_this_turn": false
+},
+{
+"id": "CARD.DEFEND_NECROBINDER",
+"name": "Defend",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": true,
+"stats": {
+"block": 8
+},
+"description": "Gain 8 Block.",
+"will_retain": false,
+"sly_this_turn": false
+},
+{
+"id": "CARD.FETCH",
+"name": "Fetch",
+"cost": 0,
+"base_cost": 0,
+"type": "Attack",
+"upgraded": false,
+"stats": {
+"ostydamage": 3,
+"cards": 1
+},
+"description": "Osty deals 3 damage.\nIf this is the first time this card has been played this turn, draw 1 card.",
+"will_retain": false,
+"sly_this_turn": false
+},
+{
+"id": "CARD.PULL_AGGRO",
+"name": "Pull Aggro",
+"cost": 2,
+"base_cost": 2,
+"type": "Skill",
+"upgraded": true,
+"stats": {
+"summon": 5,
+"block": 9
+},
+"description": "Summon 5.\nGain 9 Block.",
+"will_retain": false,
+"sly_this_turn": false
+},
+{
+"id": "CARD.PUTREFY",
+"name": "Putrefy",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"power": 2
+},
+"description": "Apply 2 Weak.\nApply 2 Vulnerable.\nExhaust.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Exhaust"
+]
+},
+{
+"id": "CARD.RIGHT_HAND_HAND",
+"name": "Right Hand Hand",
+"cost": 0,
+"base_cost": 0,
+"type": "Attack",
+"upgraded": true,
+"stats": {
+"ostydamage": 6,
+"energy": 2
+},
+"description": "Osty deals 6 damage.\nWhenever you play a card that costs [E][E] or more, return this to your Hand from the Discard Pile.",
+"will_retain": false,
+"sly_this_turn": false
+},
+{
+"id": "CARD.STRIKE_NECROBINDER",
+"name": "Strike",
+"cost": 1,
+"base_cost": 1,
+"type": "Attack",
+"upgraded": false,
+"stats": {
+"damage": 6
+},
+"description": "Deal 6 damage.",
+"will_retain": false,
+"sly_this_turn": false
+},
+{
+"id": "CARD.STRIKE_NECROBINDER",
+"name": "Strike",
+"cost": 1,
+"base_cost": 1,
+"type": "Attack",
+"upgraded": false,
+"stats": {
+"damage": 6
+},
+"description": "Deal 6 damage.",
+"will_retain": false,
+"sly_this_turn": false
+}
+],
+"discard_pile": [],
+"exhaust_pile": [
+{
+"index": 0,
+"id": "CARD.ASCENDERS_BANE",
+"name": "Ascender's Bane",
+"cost": 0,
+"base_cost": -1,
+"type": "Curse",
+"upgraded": false,
+"description": "Unplayable.\nEthereal.\nEternal.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Eternal",
+"Unplayable",
+"Ethereal"
+]
+},
+{
+"index": 1,
+"id": "CARD.DEFY",
+"name": "Defy",
+"cost": 1,
+"base_cost": 1,
+"type": "Skill",
+"upgraded": false,
+"stats": {
+"block": 6,
+"weakpower": 1
+},
+"description": "Ethereal.\nGain 6 Block.\nApply 1 Weak.",
+"will_retain": false,
+"sly_this_turn": false,
+"keywords": [
+"Ethereal"
+]
+}
+],
+"draw_pile_count": 11,
+"discard_pile_count": 0,
+"exhaust_pile_count": 2,
+"osty": {
+"name": "Osty",
+"hp": 13,
+"max_hp": 15,
+"block": 0,
+"alive": true
+},
+"legal_actions": [
+{
+"action": "play_card",
+"args": {
+"card_index": 0,
+"target_index": 0
+}
+},
+{
+"action": "play_card",
+"args": {
+"card_index": 0,
+"target_index": 1
+}
+},
+{
+"action": "play_card",
+"args": {
+"card_index": 1,
+"target_index": 0
+}
+},
+{
+"action": "play_card",
+"args": {
+"card_index": 1,
+"target_index": 1
+}
+},
+{
+"action": "play_card",
+"args": {
+"card_index": 2
+}
+},
+{
+"action": "play_card",
+"args": {
+"card_index": 3,
+"target_index": 0
+}
+},
+{
+"action": "play_card",
+"args": {
+"card_index": 3,
+"target_index": 1
+}
+},
+{
+"action": "play_card",
+"args": {
+"card_index": 4,
+"target_index": 0
+}
+},
+{
+"action": "play_card",
+"args": {
+"card_index": 4,
+"target_index": 1
+}
+},
+{
+"action": "end_turn"
+},
+{
+"action": "use_potion",
+"args": {
+"potion_index": 0
+}
+},
+{
+"action": "use_potion",
+"args": {
+"potion_index": 1
+}
+},
+{
+"action": "discard_potion",
+"args": {
+"potion_index": 0
+}
+},
+{
+"action": "discard_potion",
+"args": {
+"potion_index": 1
+}
+}
+]
+},
+"tracker": {
+"1": {
+"kind": "CorpseSlug",
+"log": [
+"WHIP_SLAP",
+"GLOMP",
+"GOOP"
+]
+},
+"2": {
+"kind": "CorpseSlug",
+"log": [
+"GLOMP",
+"GOOP",
+"WHIP_SLAP",
+"GLOMP"
+]
+},
+"3": {
+"kind": "CorpseSlug",
+"log": [
+"GOOP",
+"WHIP_SLAP",
+"GLOMP",
+"GLOMP"
+]
+}
+},
+"native": "1:CORPSE_SLUG:23/29:0:RAVENOUS_POWER=5/5,STRENGTH_POWER=5/5:WhipSlap:MultiAttack=8x2;2:CORPSE_SLUG:22/28:0:RAVENOUS_POWER=5/5,STRENGTH_POWER=5/5:Glomp:Attack=14x1"
+}
+}

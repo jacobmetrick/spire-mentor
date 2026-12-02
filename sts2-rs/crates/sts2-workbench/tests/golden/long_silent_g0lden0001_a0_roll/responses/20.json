@@ -1,10 +1,10 @@
 {
  "details": [
-  "Play Defend",
-  "You Block 5→10"
+  "Play Strike",
+  "Fuzzy Wurm Crawler HP 10→4 (−6)"
  ],
  "error": null,
- "label": "Play Defend",
+ "label": "Play Strike → Fuzzy Wurm Crawler",
  "step": {
   "action_label": "",
   "assets_base": "https://assets.test",
@@ -166,9 +166,28 @@
      "target_type": "None",
      "type": "Skill",
      "upgraded": false
+    },
+    {
+     "base_cost": 1,
+     "can_play": false,
+     "color": "green",
+     "cost": 1,
+     "description": "Deal 6 damage.",
+     "description_rich": "Deal 6 damage.",
+     "id": "STRIKE_SILENT",
+     "image": "https://assets.test/card_atlas/silent/strike_silent.png",
+     "index": -1,
+     "name": "Strike",
+     "rarity": "Basic",
+     "stats": {
+      "damage": 6
+     },
+     "target_type": "None",
+     "type": "Attack",
+     "upgraded": false
     }
    ],
-   "discard_pile_count": 7,
+   "discard_pile_count": 8,
    "draw_pile": [
     {
      "base_cost": 1,
@@ -232,7 +251,7 @@
    "enemies": [
     {
      "block": 0,
-     "hp": 16,
+     "hp": 4,
      "image": "https://assets.test/monsters/fuzzy_wurm_crawler.png",
      "index": 0,
      "intents": [
@@ -276,7 +295,7 @@
      "uid": 2
     }
    ],
-   "energy": 1,
+   "energy": 0,
    "energy_image": "https://assets.test/sprite_fonts/silent_energy_icon.png",
    "exhaust_pile": [],
    "exhaust_pile_count": 0,
@@ -284,7 +303,7 @@
    "hand": [
     {
      "base_cost": 1,
-     "can_play": true,
+     "can_play": false,
      "color": "green",
      "cost": 1,
      "damage_preview": {
@@ -300,13 +319,14 @@
      "stats": {
       "damage": 6
      },
-     "target_type": "AnyEnemy",
+     "target_type": "None",
      "type": "Attack",
+     "unplayable_reason": "cost",
      "upgraded": false
     },
     {
      "base_cost": 1,
-     "can_play": true,
+     "can_play": false,
      "color": "green",
      "cost": 1,
      "damage_preview": {
@@ -322,30 +342,9 @@
      "stats": {
       "damage": 6
      },
-     "target_type": "AnyEnemy",
+     "target_type": "None",
      "type": "Attack",
-     "upgraded": false
-    },
-    {
-     "base_cost": 1,
-     "can_play": true,
-     "color": "green",
-     "cost": 1,
-     "damage_preview": {
-      "0": 6
-     },
-     "description": "Deal 6 damage.",
-     "description_rich": "Deal 6 damage.",
-     "id": "STRIKE_SILENT",
-     "image": "https://assets.test/card_atlas/silent/strike_silent.png",
-     "index": 2,
-     "name": "Strike",
-     "rarity": "Basic",
-     "stats": {
-      "damage": 6
-     },
-     "target_type": "AnyEnemy",
-     "type": "Attack",
+     "unplayable_reason": "cost",
      "upgraded": false
     }
    ],

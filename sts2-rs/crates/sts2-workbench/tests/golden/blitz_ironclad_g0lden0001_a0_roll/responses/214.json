@@ -1,0 +1,1030 @@
+{
+ "action_label": "",
+ "assets_base": "https://assets.test",
+ "chosen_action": null,
+ "decision": "combat_play",
+ "idx": 0,
+ "meta": {
+  "act": 2,
+  "act_name": "Hive",
+  "bg_col": 3,
+  "bg_row": 1,
+  "bg_seed": "11180935036767329045",
+  "floor": 10,
+  "step_no": 0,
+  "turn": 2
+ },
+ "pv": null,
+ "scores": [],
+ "source": "live",
+ "state": {
+  "act": 2,
+  "act1": "overgrowth",
+  "act_name": "Hive",
+  "ascension": 0,
+  "bg_col": 3,
+  "bg_row": 1,
+  "bg_seed": "11180935036767329045",
+  "decision": "combat_play",
+  "discard_pile": [
+   {
+    "base_cost": 1,
+    "can_play": false,
+    "color": "red",
+    "cost": 1,
+    "description": "Gain 11 Block.\nGain another 11 Block if you have Exhausted a card this turn.",
+    "description_rich": "Gain 11 [gold]Block[/gold].\nGain another 11 [gold]Block[/gold] if you have [gold]Exhausted[/gold] a card this turn.",
+    "id": "EVIL_EYE",
+    "image": "https://assets.test/card_atlas/ironclad/evil_eye.png",
+    "index": -1,
+    "name": "Evil Eye",
+    "rarity": "Uncommon",
+    "stats": {
+     "block": 11
+    },
+    "target_type": "None",
+    "type": "Skill",
+    "upgraded": true
+   },
+   {
+    "base_cost": 0,
+    "can_play": false,
+    "color": "red",
+    "cost": 0,
+    "description": "Deal 8 damage.\nAdd a copy of this card into your Discard Pile.",
+    "description_rich": "Deal 8 damage.\nAdd a copy of this card into your [gold]Discard Pile[/gold].",
+    "id": "ANGER",
+    "image": "https://assets.test/card_atlas/ironclad/anger.png",
+    "index": -1,
+    "name": "Anger",
+    "rarity": "Common",
+    "stats": {
+     "damage": 8
+    },
+    "target_type": "None",
+    "type": "Attack",
+    "upgraded": true
+   },
+   {
+    "base_cost": 0,
+    "can_play": false,
+    "color": "red",
+    "cost": 0,
+    "description": "Deal 8 damage.\nAdd a copy of this card into your Discard Pile.",
+    "description_rich": "Deal 8 damage.\nAdd a copy of this card into your [gold]Discard Pile[/gold].",
+    "id": "ANGER",
+    "image": "https://assets.test/card_atlas/ironclad/anger.png",
+    "index": -1,
+    "name": "Anger",
+    "rarity": "Common",
+    "stats": {
+     "damage": 8
+    },
+    "target_type": "None",
+    "type": "Attack",
+    "upgraded": true
+   },
+   {
+    "base_cost": 1,
+    "can_play": false,
+    "color": "red",
+    "cost": 1,
+    "description": "Deal 7 damage X times.",
+    "description_rich": "Deal 7 damage X times.",
+    "id": "TWIN_STRIKE",
+    "image": "https://assets.test/card_atlas/ironclad/twin_strike.png",
+    "index": -1,
+    "name": "Twin Strike",
+    "rarity": "Common",
+    "stats": {
+     "damage": 7
+    },
+    "target_type": "None",
+    "type": "Attack",
+    "upgraded": true
+   },
+   {
+    "base_cost": 1,
+    "can_play": false,
+    "color": "red",
+    "cost": 1,
+    "description": "Gain 8 Block.",
+    "description_rich": "Gain 8 [gold]Block[/gold].",
+    "id": "DEFEND_IRONCLAD",
+    "image": "https://assets.test/card_atlas/ironclad/defend_ironclad.png",
+    "index": -1,
+    "name": "Defend",
+    "rarity": "Basic",
+    "stats": {
+     "block": 8
+    },
+    "target_type": "None",
+    "type": "Skill",
+    "upgraded": true
+   },
+   {
+    "base_cost": 1,
+    "can_play": false,
+    "color": "red",
+    "cost": 1,
+    "description": "Gain 8 Block.",
+    "description_rich": "Gain 8 [gold]Block[/gold].",
+    "id": "DEFEND_IRONCLAD",
+    "image": "https://assets.test/card_atlas/ironclad/defend_ironclad.png",
+    "index": -1,
+    "name": "Defend",
+    "rarity": "Basic",
+    "stats": {
+     "block": 8
+    },
+    "target_type": "None",
+    "type": "Skill",
+    "upgraded": true
+   },
+   {
+    "base_cost": 1,
+    "can_play": false,
+    "color": "red",
+    "cost": 1,
+    "description": "Gain 5 Block.\nUpgrade ALL cards in your Hand.",
+    "description_rich": "Gain 5 [gold]Block[/gold].\n[gold]Upgrade[/gold] ALL cards in your [gold]Hand[/gold].",
+    "id": "ARMAMENTS",
+    "image": "https://assets.test/card_atlas/ironclad/armaments.png",
+    "index": -1,
+    "name": "Armaments",
+    "rarity": "Common",
+    "stats": {
+     "block": 5
+    },
+    "target_type": "None",
+    "type": "Skill",
+    "upgraded": true
+   }
+  ],
+  "discard_pile_count": 7,
+  "draw_pile": [
+   {
+    "base_cost": 2,
+    "can_play": false,
+    "color": "red",
+    "cost": 2,
+    "description": "Deal 8 damage.\nApply 2 Vulnerable.",
+    "description_rich": "Deal 8 damage.\nApply 2 [gold]Vulnerable[/gold].",
+    "id": "BASH",
+    "image": "https://assets.test/card_atlas/ironclad/bash.png",
+    "index": -1,
+    "name": "Bash",
+    "rarity": "Basic",
+    "stats": {
+     "damage": 8
+    },
+    "target_type": "None",
+    "type": "Attack",
+    "upgraded": false
+   },
+   {
+    "base_cost": 1,
+    "calculated_value": 2,
+    "can_play": false,
+    "color": "red",
+    "cost": 1,
+    "description": "Deal damage equal to your Block.\n(Deals 2 damage)",
+    "description_rich": "Deal damage equal to your [gold]Block[/gold].\n(Deals 2 damage)",
+    "id": "BODY_SLAM",
+    "image": "https://assets.test/card_atlas/ironclad/body_slam.png",
+    "index": -1,
+    "name": "Body Slam",
+    "rarity": "Common",
+    "stats": {},
+    "target_type": "None",
+    "type": "Attack",
+    "upgraded": false
+   },
+   {
+    "base_cost": 1,
+    "calculated_value": 2,
+    "can_play": false,
+    "color": "red",
+    "cost": 1,
+    "description": "Deal damage equal to your Block.\n(Deals 2 damage)",
+    "description_rich": "Deal damage equal to your [gold]Block[/gold].\n(Deals 2 damage)",
+    "id": "BODY_SLAM",
+    "image": "https://assets.test/card_atlas/ironclad/body_slam.png",
+    "index": -1,
+    "name": "Body Slam",
+    "rarity": "Common",
+    "stats": {},
+    "target_type": "None",
+    "type": "Attack",
+    "upgraded": false
+   },
+   {
+    "base_cost": 1,
+    "can_play": false,
+    "color": "red",
+    "cost": 1,
+    "description": "Gain 5 Block.",
+    "description_rich": "Gain 5 [gold]Block[/gold].",
+    "id": "DEFEND_IRONCLAD",
+    "image": "https://assets.test/card_atlas/ironclad/defend_ironclad.png",
+    "index": -1,
+    "name": "Defend",
+    "rarity": "Basic",
+    "stats": {
+     "block": 5
+    },
+    "target_type": "None",
+    "type": "Skill",
+    "upgraded": false
+   },
+   {
+    "base_cost": 1,
+    "can_play": false,
+    "color": "red",
+    "cost": 1,
+    "description": "Gain 5 Block.",
+    "description_rich": "Gain 5 [gold]Block[/gold].",
+    "id": "DEFEND_IRONCLAD",
+    "image": "https://assets.test/card_atlas/ironclad/defend_ironclad.png",
+    "index": -1,
+    "name": "Defend",
+    "rarity": "Basic",
+    "stats": {
+     "block": 5
+    },
+    "target_type": "None",
+    "type": "Skill",
+    "upgraded": false
+   },
+   {
+    "base_cost": 1,
+    "can_play": false,
+    "color": "red",
+    "cost": 1,
+    "description": "Deal 10 damage.\nDouble the enemy's Vulnerable.\nExhaust.",
+    "description_rich": "Deal 10 damage.\nDouble the enemy's [gold]Vulnerable[/gold].\n[gold]Exhaust[/gold].",
+    "id": "MOLTEN_FIST",
+    "image": "https://assets.test/card_atlas/ironclad/molten_fist.png",
+    "index": -1,
+    "name": "Molten Fist",
+    "rarity": "Common",
+    "stats": {
+     "damage": 10
+    },
+    "target_type": "None",
+    "type": "Attack",
+    "upgraded": false
+   },
+   {
+    "base_cost": 0,
+    "can_play": false,
+    "color": "red",
+    "cost": 0,
+    "description": "If you have 3 or more cards in your Exhaust Pile,\ndeal 18 damage to ALL enemies.",
+    "description_rich": "If you have 3 or more cards in your [gold]Exhaust Pile[/gold],\ndeal 18 damage to ALL enemies.",
+    "id": "PACTS_END",
+    "image": "https://assets.test/card_atlas/ironclad/pacts_end.png",
+    "index": -1,
+    "name": "Pact's End",
+    "rarity": "Rare",
+    "stats": {
+     "damage": 18
+    },
+    "target_type": "None",
+    "type": "Attack",
+    "upgraded": false
+   },
+   {
+    "base_cost": 1,
+    "can_play": false,
+    "color": "red",
+    "cost": 1,
+    "description": "Deal 6 damage.",
+    "description_rich": "Deal 6 damage.",
+    "id": "STRIKE_IRONCLAD",
+    "image": "https://assets.test/card_atlas/ironclad/strike_ironclad.png",
+    "index": -1,
+    "name": "Strike",
+    "rarity": "Basic",
+    "stats": {
+     "damage": 6
+    },
+    "target_type": "None",
+    "type": "Attack",
+    "upgraded": false
+   },
+   {
+    "base_cost": 1,
+    "can_play": false,
+    "color": "red",
+    "cost": 1,
+    "description": "Deal 6 damage.",
+    "description_rich": "Deal 6 damage.",
+    "id": "STRIKE_IRONCLAD",
+    "image": "https://assets.test/card_atlas/ironclad/strike_ironclad.png",
+    "index": -1,
+    "name": "Strike",
+    "rarity": "Basic",
+    "stats": {
+     "damage": 6
+    },
+    "target_type": "None",
+    "type": "Attack",
+    "upgraded": false
+   },
+   {
+    "base_cost": 1,
+    "can_play": false,
+    "color": "red",
+    "cost": 1,
+    "description": "Deal 9 damage.",
+    "description_rich": "Deal 9 damage.",
+    "id": "STRIKE_IRONCLAD",
+    "image": "https://assets.test/card_atlas/ironclad/strike_ironclad.png",
+    "index": -1,
+    "name": "Strike",
+    "rarity": "Basic",
+    "stats": {
+     "damage": 9
+    },
+    "target_type": "None",
+    "type": "Attack",
+    "upgraded": true
+   },
+   {
+    "base_cost": 1,
+    "can_play": false,
+    "color": "red",
+    "cost": 1,
+    "description": "Gain 6 Block.\nApply 1 Vulnerable.",
+    "description_rich": "Gain 6 [gold]Block[/gold].\nApply 1 [gold]Vulnerable[/gold].",
+    "id": "TAUNT",
+    "image": "https://assets.test/card_atlas/ironclad/taunt.png",
+    "index": -1,
+    "name": "Taunt",
+    "rarity": "Common",
+    "stats": {
+     "block": 6
+    },
+    "target_type": "None",
+    "type": "Skill",
+    "upgraded": false
+   },
+   {
+    "base_cost": 1,
+    "can_play": false,
+    "color": "red",
+    "cost": 1,
+    "description": "Gain 6 Block.\nApply 1 Vulnerable.",
+    "description_rich": "Gain 6 [gold]Block[/gold].\nApply 1 [gold]Vulnerable[/gold].",
+    "id": "TAUNT",
+    "image": "https://assets.test/card_atlas/ironclad/taunt.png",
+    "index": -1,
+    "name": "Taunt",
+    "rarity": "Common",
+    "stats": {
+     "block": 6
+    },
+    "target_type": "None",
+    "type": "Skill",
+    "upgraded": false
+   },
+   {
+    "base_cost": 1,
+    "can_play": false,
+    "color": "red",
+    "cost": 1,
+    "description": "Gain 7 Block.\nExhaust 1 card at random.",
+    "description_rich": "Gain 7 [gold]Block[/gold].\n[gold]Exhaust[/gold] 1 card at random.",
+    "id": "TRUE_GRIT",
+    "image": "https://assets.test/card_atlas/ironclad/true_grit.png",
+    "index": -1,
+    "name": "True Grit",
+    "rarity": "Common",
+    "stats": {
+     "block": 7
+    },
+    "target_type": "None",
+    "type": "Skill",
+    "upgraded": false
+   }
+  ],
+  "draw_pile_count": 13,
+  "enemies": [
+   {
+    "block": 0,
+    "hp": 28,
+    "hue_jitter": 0.0265,
+    "image": "https://assets.test/monsters/exoskeleton.png",
+    "index": 0,
+    "intents": [
+     {
+      "damage": 8,
+      "intent_image": "https://assets.test/intent_atlas/attack/intent_attack_2.png",
+      "type": "Attack"
+     }
+    ],
+    "kind": "Exoskeleton",
+    "max_hp": 28,
+    "move_state": "MANDIBLE",
+    "name": "Exoskeleton",
+    "powers": [
+     {
+      "amount": 9,
+      "display_amount": 9,
+      "id": "HARD_TO_KILL",
+      "image": "https://assets.test/power_atlas/hard_to_kill_power.png",
+      "image_big": "https://assets.test/power_big/hard_to_kill_power.png",
+      "name": "Hard To Kill"
+     }
+    ],
+    "rig": "https://assets.test/monster_rigs/exoskeleton/exoskeleton",
+    "rig_arrow_x": 0.0,
+    "rig_arrow_y": -98.0,
+    "rig_bounds_h": 168.0,
+    "rig_bounds_w": 172.0,
+    "rig_scale": 0.12,
+    "size_jitter": 1.126,
+    "uid": 2
+   },
+   {
+    "block": 0,
+    "hp": 27,
+    "hue_jitter": 0.0358,
+    "image": "https://assets.test/monsters/exoskeleton.png",
+    "index": 2,
+    "intents": [
+     {
+      "base_damage": 8,
+      "damage": 10,
+      "intent_image": "https://assets.test/intent_atlas/attack/intent_attack_3.png",
+      "modifiers": [
+       {
+        "add": 2,
+        "image": "https://assets.test/power_atlas/strength_power.png",
+        "kind": "power",
+        "name": "STRENGTH",
+        "side": "enemy",
+        "title": "Strength"
+       }
+      ],
+      "type": "Attack"
+     }
+    ],
+    "kind": "Exoskeleton",
+    "max_hp": 27,
+    "move_state": "MANDIBLE",
+    "name": "Exoskeleton",
+    "powers": [
+     {
+      "amount": 9,
+      "display_amount": 9,
+      "id": "HARD_TO_KILL",
+      "image": "https://assets.test/power_atlas/hard_to_kill_power.png",
+      "image_big": "https://assets.test/power_big/hard_to_kill_power.png",
+      "name": "Hard To Kill"
+     },
+     {
+      "amount": 2,
+      "display_amount": 2,
+      "id": "STRENGTH",
+      "image": "https://assets.test/power_atlas/strength_power.png",
+      "image_big": "https://assets.test/power_big/strength_power.png",
+      "name": "Strength"
+     }
+    ],
+    "rig": "https://assets.test/monster_rigs/exoskeleton/exoskeleton",
+    "rig_arrow_x": 0.0,
+    "rig_arrow_y": -98.0,
+    "rig_bounds_h": 168.0,
+    "rig_bounds_w": 172.0,
+    "rig_scale": 0.12,
+    "size_jitter": 1.063,
+    "uid": 4
+   }
+  ],
+  "energy": 3,
+  "energy_image": "https://assets.test/sprite_fonts/ironclad_energy_icon.png",
+  "exhaust_pile": [],
+  "exhaust_pile_count": 0,
+  "floor": 10,
+  "game_mode": "blitz",
+  "game_version": "v0.113.0",
+  "hand": [
+   {
+    "base_cost": 0,
+    "calculated_value": 6,
+    "can_play": true,
+    "color": "red",
+    "cost": 0,
+    "damage_preview": {
+     "0": 6,
+     "2": 6
+    },
+    "description": "Deal 6 damage.\nDeals 2 additional damage for each Vulnerable on the enemy.",
+    "description_rich": "Deal 6 damage.\nDeals 2 additional damage for each [gold]Vulnerable[/gold] on the enemy.",
+    "id": "BULLY",
+    "image": "https://assets.test/card_atlas/ironclad/bully.png",
+    "index": 0,
+    "name": "Bully",
+    "rarity": "Uncommon",
+    "stats": {
+     "damage": 4
+    },
+    "target_type": "AnyEnemy",
+    "type": "Attack",
+    "upgraded": false
+   },
+   {
+    "base_cost": 1,
+    "can_play": true,
+    "color": "red",
+    "cost": 1,
+    "damage_preview": {
+     "0": 9,
+     "2": 9
+    },
+    "description": "Lose 1 HP.\nDeal 9 damage to ALL enemies.",
+    "description_rich": "Lose 1 HP.\nDeal 9 damage to ALL enemies.",
+    "id": "BREAKTHROUGH",
+    "image": "https://assets.test/card_atlas/ironclad/breakthrough.png",
+    "index": 1,
+    "name": "Breakthrough",
+    "rarity": "Common",
+    "stats": {
+     "damage": 9
+    },
+    "target_type": "None",
+    "type": "Attack",
+    "upgraded": false
+   },
+   {
+    "base_cost": 1,
+    "can_play": true,
+    "color": "red",
+    "cost": 1,
+    "damage_preview": {
+     "0": 8,
+     "2": 8
+    },
+    "description": "Deal 6 damage.",
+    "description_rich": "Deal 6 damage.",
+    "id": "STRIKE_IRONCLAD",
+    "image": "https://assets.test/card_atlas/ironclad/strike_ironclad.png",
+    "index": 2,
+    "name": "Strike",
+    "rarity": "Basic",
+    "stats": {
+     "damage": 6
+    },
+    "target_type": "AnyEnemy",
+    "type": "Attack",
+    "upgraded": false
+   },
+   {
+    "base_cost": 1,
+    "can_play": true,
+    "color": "red",
+    "cost": 1,
+    "damage_preview": {
+     "0": 9,
+     "2": 9
+    },
+    "description": "Deal 9 damage.",
+    "description_rich": "Deal 9 damage.",
+    "id": "STRIKE_IRONCLAD",
+    "image": "https://assets.test/card_atlas/ironclad/strike_ironclad.png",
+    "index": 3,
+    "name": "Strike",
+    "rarity": "Basic",
+    "stats": {
+     "damage": 9
+    },
+    "target_type": "AnyEnemy",
+    "type": "Attack",
+    "upgraded": true
+   },
+   {
+    "base_cost": 1,
+    "can_play": true,
+    "color": "red",
+    "cost": 1,
+    "description": "Whenever a card is Exhausted, gain 3 Block.",
+    "description_rich": "Whenever a card is [gold]Exhausted[/gold], gain 3 [gold]Block[/gold].",
+    "id": "FEEL_NO_PAIN",
+    "image": "https://assets.test/card_atlas/ironclad/feel_no_pain.png",
+    "index": 4,
+    "name": "Feel No Pain",
+    "rarity": "Uncommon",
+    "stats": {},
+    "target_type": "None",
+    "type": "Power",
+    "upgraded": false
+   }
+  ],
+  "max_energy": 3,
+  "options": [],
+  "player": {
+   "block": 0,
+   "deck": [
+    {
+     "color": "red",
+     "cost": 1,
+     "description": "Deal 9 damage.",
+     "description_rich": "Deal 9 damage.",
+     "id": "STRIKE_IRONCLAD",
+     "image": "https://assets.test/card_atlas/ironclad/strike_ironclad.png",
+     "index": 0,
+     "name": "Strike",
+     "rarity": "Basic",
+     "type": "Attack",
+     "upgraded": true
+    },
+    {
+     "color": "red",
+     "cost": 1,
+     "description": "Deal 9 damage.",
+     "description_rich": "Deal 9 damage.",
+     "id": "STRIKE_IRONCLAD",
+     "image": "https://assets.test/card_atlas/ironclad/strike_ironclad.png",
+     "index": 1,
+     "name": "Strike",
+     "rarity": "Basic",
+     "type": "Attack",
+     "upgraded": true
+    },
+    {
+     "color": "red",
+     "cost": 1,
+     "description": "Deal 6 damage.",
+     "description_rich": "Deal 6 damage.",
+     "id": "STRIKE_IRONCLAD",
+     "image": "https://assets.test/card_atlas/ironclad/strike_ironclad.png",
+     "index": 2,
+     "name": "Strike",
+     "rarity": "Basic",
+     "type": "Attack",
+     "upgraded": false
+    },
+    {
+     "color": "red",
+     "cost": 1,
+     "description": "Deal 6 damage.",
+     "description_rich": "Deal 6 damage.",
+     "id": "STRIKE_IRONCLAD",
+     "image": "https://assets.test/card_atlas/ironclad/strike_ironclad.png",
+     "index": 3,
+     "name": "Strike",
+     "rarity": "Basic",
+     "type": "Attack",
+     "upgraded": false
+    },
+    {
+     "color": "red",
+     "cost": 1,
+     "description": "Deal 6 damage.",
+     "description_rich": "Deal 6 damage.",
+     "id": "STRIKE_IRONCLAD",
+     "image": "https://assets.test/card_atlas/ironclad/strike_ironclad.png",
+     "index": 4,
+     "name": "Strike",
+     "rarity": "Basic",
+     "type": "Attack",
+     "upgraded": false
+    },
+    {
+     "color": "red",
+     "cost": 1,
+     "description": "Gain 5 Block.",
+     "description_rich": "Gain 5 Block.",
+     "id": "DEFEND_IRONCLAD",
+     "image": "https://assets.test/card_atlas/ironclad/defend_ironclad.png",
+     "index": 5,
+     "name": "Defend",
+     "rarity": "Basic",
+     "type": "Skill",
+     "upgraded": false
+    },
+    {
+     "color": "red",
+     "cost": 1,
+     "description": "Gain 5 Block.",
+     "description_rich": "Gain 5 Block.",
+     "id": "DEFEND_IRONCLAD",
+     "image": "https://assets.test/card_atlas/ironclad/defend_ironclad.png",
+     "index": 6,
+     "name": "Defend",
+     "rarity": "Basic",
+     "type": "Skill",
+     "upgraded": false
+    },
+    {
+     "color": "red",
+     "cost": 1,
+     "description": "Gain 5 Block.",
+     "description_rich": "Gain 5 Block.",
+     "id": "DEFEND_IRONCLAD",
+     "image": "https://assets.test/card_atlas/ironclad/defend_ironclad.png",
+     "index": 7,
+     "name": "Defend",
+     "rarity": "Basic",
+     "type": "Skill",
+     "upgraded": false
+    },
+    {
+     "color": "red",
+     "cost": 1,
+     "description": "Gain 5 Block.",
+     "description_rich": "Gain 5 Block.",
+     "id": "DEFEND_IRONCLAD",
+     "image": "https://assets.test/card_atlas/ironclad/defend_ironclad.png",
+     "index": 8,
+     "name": "Defend",
+     "rarity": "Basic",
+     "type": "Skill",
+     "upgraded": false
+    },
+    {
+     "color": "red",
+     "cost": 2,
+     "description": "Deal 8 damage.\nApply 2 Vulnerable.",
+     "description_rich": "Deal 8 damage.\nApply 2 Vulnerable.",
+     "id": "BASH",
+     "image": "https://assets.test/card_atlas/ironclad/bash.png",
+     "index": 9,
+     "name": "Bash",
+     "rarity": "Basic",
+     "type": "Attack",
+     "upgraded": false
+    },
+    {
+     "color": "red",
+     "cost": 1,
+     "description": "Deal 10 damage.\nDouble the enemy's Vulnerable.\nExhaust.",
+     "description_rich": "Deal 10 damage.\nDouble the enemy's Vulnerable.\n[gold]Exhaust[/gold].",
+     "id": "MOLTEN_FIST",
+     "image": "https://assets.test/card_atlas/ironclad/molten_fist.png",
+     "index": 10,
+     "name": "Molten Fist",
+     "rarity": "Common",
+     "type": "Attack",
+     "upgraded": false
+    },
+    {
+     "color": "red",
+     "cost": 1,
+     "description": "Gain 6 Block.\nApply 1 Vulnerable.",
+     "description_rich": "Gain 6 Block.\nApply 1 Vulnerable.",
+     "id": "TAUNT",
+     "image": "https://assets.test/card_atlas/ironclad/taunt.png",
+     "index": 11,
+     "name": "Taunt",
+     "rarity": "Common",
+     "type": "Skill",
+     "upgraded": false
+    },
+    {
+     "color": "red",
+     "cost": 1,
+     "description": "Deal 5 damage X times.",
+     "description_rich": "Deal 5 damage X times.",
+     "id": "TWIN_STRIKE",
+     "image": "https://assets.test/card_atlas/ironclad/twin_strike.png",
+     "index": 12,
+     "name": "Twin Strike",
+     "rarity": "Common",
+     "type": "Attack",
+     "upgraded": false
+    },
+    {
+     "color": "red",
+     "cost": 0,
+     "description": "Deal 6 damage.\nAdd a copy of this card into your Discard Pile.",
+     "description_rich": "Deal 6 damage.\nAdd a copy of this card into your Discard Pile.",
+     "id": "ANGER",
+     "image": "https://assets.test/card_atlas/ironclad/anger.png",
+     "index": 13,
+     "name": "Anger",
+     "rarity": "Common",
+     "type": "Attack",
+     "upgraded": false
+    },
+    {
+     "color": "red",
+     "cost": 1,
+     "description": "Lose 1 HP.\nDeal 9 damage to ALL enemies.",
+     "description_rich": "Lose 1 HP.\nDeal 9 damage to ALL enemies.",
+     "id": "BREAKTHROUGH",
+     "image": "https://assets.test/card_atlas/ironclad/breakthrough.png",
+     "index": 14,
+     "name": "Breakthrough",
+     "rarity": "Common",
+     "type": "Attack",
+     "upgraded": false
+    },
+    {
+     "color": "red",
+     "cost": 1,
+     "description": "Gain 6 Block.\nApply 1 Vulnerable.",
+     "description_rich": "Gain 6 Block.\nApply 1 Vulnerable.",
+     "enchantment": "STEADY",
+     "enchantment_amount": 1,
+     "id": "TAUNT",
+     "image": "https://assets.test/card_atlas/ironclad/taunt.png",
+     "index": 15,
+     "name": "Taunt",
+     "rarity": "Common",
+     "type": "Skill",
+     "upgraded": false
+    },
+    {
+     "color": "red",
+     "cost": 1,
+     "description": "Deal damage equal to your Block.",
+     "description_rich": "Deal damage equal to your [gold]Block[/gold].",
+     "id": "BODY_SLAM",
+     "image": "https://assets.test/card_atlas/ironclad/body_slam.png",
+     "index": 16,
+     "name": "Body Slam",
+     "rarity": "Common",
+     "type": "Attack",
+     "upgraded": false
+    },
+    {
+     "color": "red",
+     "cost": 1,
+     "description": "Gain 5 Block.\nUpgrade a card in your Hand.",
+     "description_rich": "Gain 5 Block.\nUpgrade a card in your Hand.",
+     "id": "ARMAMENTS",
+     "image": "https://assets.test/card_atlas/ironclad/armaments.png",
+     "index": 17,
+     "name": "Armaments",
+     "rarity": "Common",
+     "type": "Skill",
+     "upgraded": false
+    },
+    {
+     "color": "red",
+     "cost": 1,
+     "description": "Whenever a card is Exhausted, gain 3 Block.",
+     "description_rich": "Whenever a card is Exhausted, gain 3 Block.",
+     "id": "FEEL_NO_PAIN",
+     "image": "https://assets.test/card_atlas/ironclad/feel_no_pain.png",
+     "index": 18,
+     "name": "Feel No Pain",
+     "rarity": "Uncommon",
+     "type": "Power",
+     "upgraded": false
+    },
+    {
+     "color": "red",
+     "cost": 0,
+     "description": "If you have 3 or more cards in your Exhaust Pile,\ndeal 18 damage to ALL enemies.",
+     "description_rich": "If you have 3 or more cards in your Exhaust Pile,\ndeal 18 damage to ALL enemies.",
+     "id": "PACTS_END",
+     "image": "https://assets.test/card_atlas/ironclad/pacts_end.png",
+     "index": 19,
+     "name": "Pact's End",
+     "rarity": "Rare",
+     "type": "Attack",
+     "upgraded": false
+    },
+    {
+     "color": "red",
+     "cost": 1,
+     "description": "Deal damage equal to your Block.",
+     "description_rich": "Deal damage equal to your [gold]Block[/gold].",
+     "id": "BODY_SLAM",
+     "image": "https://assets.test/card_atlas/ironclad/body_slam.png",
+     "index": 20,
+     "name": "Body Slam",
+     "rarity": "Common",
+     "type": "Attack",
+     "upgraded": false
+    },
+    {
+     "color": "red",
+     "cost": 1,
+     "description": "Gain 7 Block.\nExhaust 1 card at random.",
+     "description_rich": "Gain 7 Block.\nExhaust 1 card at random.",
+     "id": "TRUE_GRIT",
+     "image": "https://assets.test/card_atlas/ironclad/true_grit.png",
+     "index": 21,
+     "name": "True Grit",
+     "rarity": "Common",
+     "type": "Skill",
+     "upgraded": false
+    },
+    {
+     "color": "red",
+     "cost": 0,
+     "description": "Deal 4 damage.\nDeals 2 additional damage for each Vulnerable on the enemy.",
+     "description_rich": "Deal 4 damage.\nDeals 2 additional damage for each Vulnerable on the enemy.",
+     "id": "BULLY",
+     "image": "https://assets.test/card_atlas/ironclad/bully.png",
+     "index": 22,
+     "name": "Bully",
+     "rarity": "Uncommon",
+     "type": "Attack",
+     "upgraded": false
+    },
+    {
+     "color": "red",
+     "cost": 1,
+     "description": "Gain 8 Block.\nGain another 8 Block if you have Exhausted a card this turn.",
+     "description_rich": "Gain 8 Block.\nGain another 8 Block if you have Exhausted a card this turn.",
+     "id": "EVIL_EYE",
+     "image": "https://assets.test/card_atlas/ironclad/evil_eye.png",
+     "index": 23,
+     "name": "Evil Eye",
+     "rarity": "Uncommon",
+     "type": "Skill",
+     "upgraded": false
+    },
+    {
+     "color": "red",
+     "cost": 2,
+     "description": "Whenever a card is Exhausted,\ndraw 1 card.",
+     "description_rich": "Whenever a card is [gold]Exhausted[/gold],\ndraw 1 card.",
+     "id": "DARK_EMBRACE",
+     "image": "https://assets.test/card_atlas/ironclad/dark_embrace.png",
+     "index": 24,
+     "name": "Dark Embrace",
+     "rarity": "Rare",
+     "type": "Power",
+     "upgraded": false
+    }
+   ],
+   "gold": 99,
+   "hp": 80,
+   "image": "https://assets.test/v0.113.0/character_sprites/ironclad.png",
+   "max_hp": 80,
+   "name": "Ironclad",
+   "potion_slots": 5,
+   "potions": [],
+   "relics": [
+    {
+     "description": "At the end of combat, heal 6 HP.",
+     "id": "BURNING_BLOOD",
+     "image": "https://assets.test/relic_atlas/burning_blood.png",
+     "name": "Burning Blood"
+    },
+    {
+     "description": "The first Hand you draw each combat is Upgraded.",
+     "id": "BELLOWS",
+     "image": "https://assets.test/relic_atlas/bellows.png",
+     "name": "Bellows"
+    },
+    {
+     "description": "Every 3 turns, gain 1 Energy.",
+     "id": "HAPPY_FLOWER",
+     "image": "https://assets.test/relic_atlas/happy_flower.png",
+     "name": "Happy Flower"
+    },
+    {
+     "description": "Upon pickup, gain 2 potion slots.",
+     "id": "POTION_BELT",
+     "image": "https://assets.test/relic_atlas/potion_belt.png",
+     "name": "Potion Belt"
+    },
+    {
+     "description": "At the start of each combat, draw 2 additional cards.",
+     "id": "BAG_OF_PREPARATION",
+     "image": "https://assets.test/relic_atlas/bag_of_preparation.png",
+     "name": "Bag of Preparation"
+    },
+    {
+     "description": "Upon pickup, obtain 2 Common cards, 2 Uncommon cards, and 1 Rare card.",
+     "id": "GLASS_EYE",
+     "image": "https://assets.test/relic_atlas/glass_eye.png",
+     "name": "Glass Eye"
+    }
+   ],
+   "rig": "https://assets.test/v0.113.0/character_rigs/ironclad/ironclad",
+   "rig_arrow_x": 4.0,
+   "rig_arrow_y": -168.0,
+   "rig_bounds_h": 278.0,
+   "rig_bounds_w": 242.0,
+   "rig_scale": 0.28
+  },
+  "player_powers": [
+   {
+    "amount": 2,
+    "display_amount": 2,
+    "id": "STRENGTH",
+    "image": "https://assets.test/power_atlas/strength_power.png",
+    "image_big": "https://assets.test/power_big/strength_power.png",
+    "name": "Strength"
+   },
+   {
+    "amount": 1,
+    "display_amount": 1,
+    "id": "DARK_EMBRACE",
+    "image": "https://assets.test/power_atlas/dark_embrace_power.png",
+    "image_big": "https://assets.test/power_big/dark_embrace_power.png",
+    "name": "Dark Embrace"
+   }
+  ],
+  "round": 2
+ }
+}

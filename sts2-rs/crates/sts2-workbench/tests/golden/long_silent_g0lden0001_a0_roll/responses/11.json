@@ -1,10 +1,11 @@
 {
  "details": [
-  "Play Strike",
-  "Fuzzy Wurm Crawler HP 31→25 (−6)"
+  "Play Neutralize",
+  "Fuzzy Wurm Crawler HP 19→16 (−3)",
+  "Fuzzy Wurm Crawler +1 Weak"
  ],
  "error": null,
- "label": "Play Strike → Fuzzy Wurm Crawler",
+ "label": "Play Neutralize → Fuzzy Wurm Crawler",
  "step": {
   "action_label": "",
   "assets_base": "https://assets.test",
@@ -191,25 +192,6 @@
      "can_play": false,
      "color": "green",
      "cost": 1,
-     "description": "Gain 8 Block.\nDiscard 1 card.",
-     "description_rich": "Gain 8 [gold]Block[/gold].\nDiscard 1 card.",
-     "id": "SURVIVOR",
-     "image": "https://assets.test/card_atlas/silent/survivor.png",
-     "index": -1,
-     "name": "Survivor",
-     "rarity": "Basic",
-     "stats": {
-      "block": 8
-     },
-     "target_type": "None",
-     "type": "Skill",
-     "upgraded": false
-    },
-    {
-     "base_cost": 1,
-     "can_play": false,
-     "color": "green",
-     "cost": 1,
      "description": "Deal 6 damage.",
      "description_rich": "Deal 6 damage.",
      "id": "STRIKE_SILENT",
@@ -238,6 +220,25 @@
      "rarity": "Basic",
      "stats": {
       "damage": 6
+     },
+     "target_type": "None",
+     "type": "Attack",
+     "upgraded": false
+    },
+    {
+     "base_cost": 0,
+     "can_play": false,
+     "color": "green",
+     "cost": 0,
+     "description": "Deal 3 damage.\nApply 1 Weak.",
+     "description_rich": "Deal 3 damage.\nApply 1 [gold]Weak[/gold].",
+     "id": "NEUTRALIZE",
+     "image": "https://assets.test/card_atlas/silent/neutralize.png",
+     "index": -1,
+     "name": "Neutralize",
+     "rarity": "Basic",
+     "stats": {
+      "damage": 3
      },
      "target_type": "None",
      "type": "Attack",
@@ -270,12 +271,11 @@
    "enemies": [
     {
      "block": 0,
-     "hp": 25,
+     "hp": 16,
      "image": "https://assets.test/monsters/fuzzy_wurm_crawler.png",
      "index": 0,
      "intents": [
       {
-       "damage": 7,
        "intent_image": "https://assets.test/intent_atlas/intent_buff.png",
        "type": "Buff"
       }
@@ -284,7 +284,16 @@
      "max_hp": 57,
      "move_state": "INHALE",
      "name": "Fuzzy Wurm Crawler",
-     "powers": [],
+     "powers": [
+      {
+       "amount": 1,
+       "display_amount": 1,
+       "id": "WEAK",
+       "image": "https://assets.test/power_atlas/weak_power.png",
+       "image_big": "https://assets.test/power_big/weak_power.png",
+       "name": "Weak"
+      }
+     ],
      "rig": "https://assets.test/monster_rigs/fuzzy_wurm_crawler/fuzzy_wurm_crawler",
      "rig_arrow_x": 0.0,
      "rig_arrow_y": -80.0,
@@ -301,32 +310,30 @@
    "floor": 2,
    "hand": [
     {
-     "base_cost": 0,
-     "can_play": true,
+     "base_cost": 1,
+     "can_play": false,
      "color": "green",
-     "cost": 0,
-     "damage_preview": {
-      "0": 3
-     },
-     "description": "Deal 3 damage.\nApply 1 Weak.",
-     "description_rich": "Deal 3 damage.\nApply 1 [gold]Weak[/gold].",
-     "id": "NEUTRALIZE",
-     "image": "https://assets.test/card_atlas/silent/neutralize.png",
+     "cost": 1,
+     "description": "Gain 8 Block.\nDiscard 1 card.",
+     "description_rich": "Gain 8 [gold]Block[/gold].\nDiscard 1 card.",
+     "id": "SURVIVOR",
+     "image": "https://assets.test/card_atlas/silent/survivor.png",
      "index": 0,
-     "name": "Neutralize",
+     "name": "Survivor",
      "rarity": "Basic",
      "stats": {
-      "damage": 3
+      "block": 8
      },
-     "target_type": "AnyEnemy",
-     "type": "Attack",
+     "target_type": "None",
+     "type": "Skill",
+     "unplayable_reason": "cost",
      "upgraded": false
     }
    ],
    "max_energy": 3,
    "options": [],
    "player": {
-    "block": 8,
+    "block": 0,
     "deck": [
      {
       "color": "green",

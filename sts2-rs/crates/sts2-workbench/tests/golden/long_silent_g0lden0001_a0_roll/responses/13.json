@@ -1,16 +1,15 @@
 {
  "details": [
-  "You Block 8→0",
-  "Fuzzy Wurm Crawler +7 Strength",
-  "Fuzzy Wurm Crawler −Weak"
+  "Play Survivor",
+  "You Block 0→8"
  ],
  "error": null,
- "label": "End turn",
+ "label": "Play Survivor",
  "step": {
   "action_label": "",
   "assets_base": "https://assets.test",
   "chosen_action": null,
-  "decision": "combat_play",
+  "decision": "card_select",
   "idx": 0,
   "meta": {
    "act": 1,
@@ -20,7 +19,7 @@
    "bg_seed": 1772253313,
    "floor": 2,
    "step_no": 0,
-   "turn": 3
+   "turn": null
   },
   "pv": null,
   "scores": [],
@@ -33,183 +32,78 @@
    "bg_col": 2,
    "bg_row": 1,
    "bg_seed": 1772253313,
-   "decision": "combat_play",
-   "discard_pile": [],
-   "discard_pile_count": 0,
-   "draw_pile": [
+   "can_skip": false,
+   "cards": [
     {
-     "base_cost": 1,
-     "can_play": false,
      "color": "green",
      "cost": 1,
      "description": "Gain 5 Block.",
-     "description_rich": "Gain 5 [gold]Block[/gold].",
+     "description_rich": "Gain 5 Block.",
      "id": "DEFEND_SILENT",
      "image": "https://assets.test/card_atlas/silent/defend_silent.png",
-     "index": -1,
+     "index": 0,
      "name": "Defend",
      "rarity": "Basic",
-     "stats": {
-      "block": 5
-     },
-     "target_type": "None",
      "type": "Skill",
      "upgraded": false
     },
     {
-     "base_cost": 1,
-     "can_play": false,
-     "color": "green",
-     "cost": 1,
-     "description": "Gain 5 Block.",
-     "description_rich": "Gain 5 [gold]Block[/gold].",
-     "id": "DEFEND_SILENT",
-     "image": "https://assets.test/card_atlas/silent/defend_silent.png",
-     "index": -1,
-     "name": "Defend",
-     "rarity": "Basic",
-     "stats": {
-      "block": 5
-     },
-     "target_type": "None",
-     "type": "Skill",
-     "upgraded": false
-    },
-    {
-     "base_cost": 1,
-     "can_play": false,
-     "color": "green",
-     "cost": 1,
-     "description": "Gain 5 Block.",
-     "description_rich": "Gain 5 [gold]Block[/gold].",
-     "id": "DEFEND_SILENT",
-     "image": "https://assets.test/card_atlas/silent/defend_silent.png",
-     "index": -1,
-     "name": "Defend",
-     "rarity": "Basic",
-     "stats": {
-      "block": 5
-     },
-     "target_type": "None",
-     "type": "Skill",
-     "upgraded": false
-    },
-    {
-     "base_cost": 0,
-     "can_play": false,
-     "color": "green",
-     "cost": 0,
-     "description": "Deal 3 damage.\nApply 1 Weak.",
-     "description_rich": "Deal 3 damage.\nApply 1 [gold]Weak[/gold].",
-     "id": "NEUTRALIZE",
-     "image": "https://assets.test/card_atlas/silent/neutralize.png",
-     "index": -1,
-     "name": "Neutralize",
-     "rarity": "Basic",
-     "stats": {
-      "damage": 3
-     },
-     "target_type": "None",
-     "type": "Attack",
-     "upgraded": false
-    },
-    {
-     "base_cost": 1,
-     "can_play": false,
      "color": "green",
      "cost": 1,
      "description": "Deal 6 damage.",
      "description_rich": "Deal 6 damage.",
      "id": "STRIKE_SILENT",
      "image": "https://assets.test/card_atlas/silent/strike_silent.png",
-     "index": -1,
+     "index": 1,
      "name": "Strike",
      "rarity": "Basic",
-     "stats": {
-      "damage": 6
-     },
-     "target_type": "None",
      "type": "Attack",
      "upgraded": false
     },
     {
-     "base_cost": 1,
-     "can_play": false,
+     "color": "green",
+     "cost": 1,
+     "description": "Gain 5 Block.",
+     "description_rich": "Gain 5 Block.",
+     "id": "DEFEND_SILENT",
+     "image": "https://assets.test/card_atlas/silent/defend_silent.png",
+     "index": 2,
+     "name": "Defend",
+     "rarity": "Basic",
+     "type": "Skill",
+     "upgraded": false
+    },
+    {
      "color": "green",
      "cost": 1,
      "description": "Deal 6 damage.",
      "description_rich": "Deal 6 damage.",
      "id": "STRIKE_SILENT",
      "image": "https://assets.test/card_atlas/silent/strike_silent.png",
-     "index": -1,
+     "index": 3,
      "name": "Strike",
      "rarity": "Basic",
-     "stats": {
-      "damage": 6
-     },
-     "target_type": "None",
-     "type": "Attack",
-     "upgraded": false
-    },
-    {
-     "base_cost": 1,
-     "can_play": false,
-     "color": "green",
-     "cost": 1,
-     "description": "Deal 6 damage.",
-     "description_rich": "Deal 6 damage.",
-     "id": "STRIKE_SILENT",
-     "image": "https://assets.test/card_atlas/silent/strike_silent.png",
-     "index": -1,
-     "name": "Strike",
-     "rarity": "Basic",
-     "stats": {
-      "damage": 6
-     },
-     "target_type": "None",
-     "type": "Attack",
-     "upgraded": false
-    },
-    {
-     "base_cost": 1,
-     "can_play": false,
-     "color": "colorless",
-     "cost": 1,
-     "description": "Deal 14 damage.",
-     "description_rich": "Deal 14 damage.",
-     "id": "ULTIMATE_STRIKE",
-     "image": "https://assets.test/card_atlas/colorless/ultimate_strike.png",
-     "index": -1,
-     "name": "Ultimate Strike",
-     "rarity": "Uncommon",
-     "stats": {
-      "damage": 14
-     },
-     "target_type": "None",
      "type": "Attack",
      "upgraded": false
     }
    ],
-   "draw_pile_count": 8,
+   "context": "discard_from_hand",
+   "decision": "card_select",
    "enemies": [
     {
      "block": 0,
-     "hp": 22,
-     "image": "https://assets.test/monsters/fuzzy_wurm_crawler.png",
+     "hp": 16,
      "index": 0,
      "intents": [
       {
        "base_damage": 4,
        "damage": 11,
-       "intent_image": "https://assets.test/intent_atlas/attack/intent_attack_3.png",
        "modifiers": [
         {
          "add": 7,
-         "image": "https://assets.test/power_atlas/strength_power.png",
          "kind": "power",
          "name": "STRENGTH",
-         "side": "enemy",
-         "title": "Strength"
+         "side": "enemy"
         }
        ],
        "type": "Attack"
@@ -224,132 +118,51 @@
        "amount": 7,
        "display_amount": 7,
        "id": "STRENGTH",
-       "image": "https://assets.test/power_atlas/strength_power.png",
-       "image_big": "https://assets.test/power_big/strength_power.png",
        "name": "Strength"
       }
      ],
-     "rig": "https://assets.test/monster_rigs/fuzzy_wurm_crawler/fuzzy_wurm_crawler",
-     "rig_arrow_x": 0.0,
-     "rig_arrow_y": -80.0,
-     "rig_bounds_h": 166.0,
-     "rig_bounds_w": 272.0,
-     "rig_scale": 0.35,
      "uid": 2
     }
    ],
-   "energy": 3,
-   "energy_image": "https://assets.test/sprite_fonts/silent_energy_icon.png",
-   "exhaust_pile": [],
-   "exhaust_pile_count": 0,
    "floor": 2,
-   "hand": [
+   "max_select": 1,
+   "min_select": 1,
+   "options": [
     {
-     "base_cost": 1,
-     "can_play": true,
-     "color": "green",
-     "cost": 1,
-     "description": "Gain 5 Block.",
-     "description_rich": "Gain 5 [gold]Block[/gold].",
-     "id": "DEFEND_SILENT",
-     "image": "https://assets.test/card_atlas/silent/defend_silent.png",
-     "index": 0,
-     "name": "Defend",
-     "rarity": "Basic",
-     "stats": {
-      "block": 5
+     "action": "select_cards",
+     "args": {
+      "indices": "0"
      },
-     "target_type": "None",
-     "type": "Skill",
-     "upgraded": false
+     "enabled": true,
+     "label": "DEFEND_SILENT.title"
     },
     {
-     "base_cost": 1,
-     "can_play": true,
-     "color": "green",
-     "cost": 1,
-     "damage_preview": {
-      "0": 6
+     "action": "select_cards",
+     "args": {
+      "indices": "1"
      },
-     "description": "Deal 6 damage.",
-     "description_rich": "Deal 6 damage.",
-     "id": "STRIKE_SILENT",
-     "image": "https://assets.test/card_atlas/silent/strike_silent.png",
-     "index": 1,
-     "name": "Strike",
-     "rarity": "Basic",
-     "stats": {
-      "damage": 6
-     },
-     "target_type": "AnyEnemy",
-     "type": "Attack",
-     "upgraded": false
+     "enabled": true,
+     "label": "STRIKE_SILENT.title"
     },
     {
-     "base_cost": 1,
-     "can_play": true,
-     "color": "green",
-     "cost": 1,
-     "description": "Gain 5 Block.",
-     "description_rich": "Gain 5 [gold]Block[/gold].",
-     "id": "DEFEND_SILENT",
-     "image": "https://assets.test/card_atlas/silent/defend_silent.png",
-     "index": 2,
-     "name": "Defend",
-     "rarity": "Basic",
-     "stats": {
-      "block": 5
+     "action": "select_cards",
+     "args": {
+      "indices": "2"
      },
-     "target_type": "None",
-     "type": "Skill",
-     "upgraded": false
+     "enabled": true,
+     "label": "DEFEND_SILENT.title"
     },
     {
-     "base_cost": 1,
-     "can_play": true,
-     "color": "green",
-     "cost": 1,
-     "damage_preview": {
-      "0": 6
+     "action": "select_cards",
+     "args": {
+      "indices": "3"
      },
-     "description": "Deal 6 damage.",
-     "description_rich": "Deal 6 damage.",
-     "id": "STRIKE_SILENT",
-     "image": "https://assets.test/card_atlas/silent/strike_silent.png",
-     "index": 3,
-     "name": "Strike",
-     "rarity": "Basic",
-     "stats": {
-      "damage": 6
-     },
-     "target_type": "AnyEnemy",
-     "type": "Attack",
-     "upgraded": false
-    },
-    {
-     "base_cost": 1,
-     "can_play": true,
-     "color": "green",
-     "cost": 1,
-     "description": "Gain 8 Block.\nDiscard 1 card.",
-     "description_rich": "Gain 8 [gold]Block[/gold].\nDiscard 1 card.",
-     "id": "SURVIVOR",
-     "image": "https://assets.test/card_atlas/silent/survivor.png",
-     "index": 4,
-     "name": "Survivor",
-     "rarity": "Basic",
-     "stats": {
-      "block": 8
-     },
-     "target_type": "None",
-     "type": "Skill",
-     "upgraded": false
+     "enabled": true,
+     "label": "STRIKE_SILENT.title"
     }
    ],
-   "max_energy": 3,
-   "options": [],
    "player": {
-    "block": 0,
+    "block": 8,
     "deck": [
      {
       "color": "green",
@@ -523,7 +336,6 @@
     ],
     "gold": 99,
     "hp": 70,
-    "image": "https://assets.test/character_sprites/silent.png",
     "max_hp": 70,
     "name": "Silent",
     "potion_slots": 3,
@@ -541,16 +353,9 @@
       "image": "https://assets.test/relic_atlas/lead_paperweight.png",
       "name": "Lead Paperweight"
      }
-    ],
-    "rig": "https://assets.test/character_rigs/silent/silent",
-    "rig_arrow_x": 0.0,
-    "rig_arrow_y": -146.0,
-    "rig_bounds_h": 244.0,
-    "rig_bounds_w": 244.0,
-    "rig_scale": 0.29
+    ]
    },
-   "player_powers": [],
-   "round": 3
+   "player_powers": []
   }
  }
 }

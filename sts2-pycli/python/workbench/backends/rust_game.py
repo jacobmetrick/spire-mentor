@@ -2835,9 +2835,15 @@ def _intent(wire: dict[str, Any]) -> dict[str, Any]:
     was already in the 12 and nothing on the screen said so. Forwarded
     verbatim from the engine (``hooks::damage_modifier_breakdown``) — never
     re-derived here, which is the same discipline ``damage`` itself follows.
+
+    Only an attack carries ``damage``, as on the C# backend (the host writes
+    it for an ``AttackIntent`` only; DeathBlow is one). A Buff's or Debuff's
+    ``amount`` is the power amount: as ``damage`` the board drew it under the
+    buff icon and the coach read it as "attack 2" (GH #1210, Soul Fysh's Fade).
     """
-    out: dict[str, Any] = {"type": wire.get("kind", "Unknown")}
-    base = wire.get("amount")
+    kind = wire.get("kind", "Unknown")
+    out: dict[str, Any] = {"type": kind}
+    base = wire.get("amount") if kind in ("Attack", "DeathBlow") else None
     if base is not None:
         # `effective_amount` is absent on producers predating it; fall back to
         # the base rather than dropping the telegraph entirely.

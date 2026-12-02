@@ -1,7 +1,10 @@
 {
- "details": [],
+ "details": [
+  "Play Strike",
+  "Fuzzy Wurm Crawler HP 31→25 (−6)"
+ ],
  "error": null,
- "label": "Select Strike",
+ "label": "Play Strike → Fuzzy Wurm Crawler",
  "step": {
   "action_label": "",
   "assets_base": "https://assets.test",
@@ -188,18 +191,18 @@
      "can_play": false,
      "color": "green",
      "cost": 1,
-     "description": "Gain 8 Block.\nDiscard 1 card.",
-     "description_rich": "Gain 8 [gold]Block[/gold].\nDiscard 1 card.",
-     "id": "SURVIVOR",
-     "image": "https://assets.test/card_atlas/silent/survivor.png",
+     "description": "Deal 6 damage.",
+     "description_rich": "Deal 6 damage.",
+     "id": "STRIKE_SILENT",
+     "image": "https://assets.test/card_atlas/silent/strike_silent.png",
      "index": -1,
-     "name": "Survivor",
+     "name": "Strike",
      "rarity": "Basic",
      "stats": {
-      "block": 8
+      "damage": 6
      },
      "target_type": "None",
-     "type": "Skill",
+     "type": "Attack",
      "upgraded": false
     }
    ],
@@ -229,12 +232,11 @@
    "enemies": [
     {
      "block": 0,
-     "hp": 37,
+     "hp": 25,
      "image": "https://assets.test/monsters/fuzzy_wurm_crawler.png",
      "index": 0,
      "intents": [
       {
-       "damage": 7,
        "intent_image": "https://assets.test/intent_atlas/intent_buff.png",
        "type": "Buff"
       }
@@ -253,7 +255,7 @@
      "uid": 2
     }
    ],
-   "energy": 2,
+   "energy": 1,
    "energy_image": "https://assets.test/sprite_fonts/silent_energy_icon.png",
    "exhaust_pile": [],
    "exhaust_pile_count": 0,
@@ -286,21 +288,18 @@
      "can_play": true,
      "color": "green",
      "cost": 1,
-     "damage_preview": {
-      "0": 6
-     },
-     "description": "Deal 6 damage.",
-     "description_rich": "Deal 6 damage.",
-     "id": "STRIKE_SILENT",
-     "image": "https://assets.test/card_atlas/silent/strike_silent.png",
+     "description": "Gain 8 Block.\nDiscard 1 card.",
+     "description_rich": "Gain 8 [gold]Block[/gold].\nDiscard 1 card.",
+     "id": "SURVIVOR",
+     "image": "https://assets.test/card_atlas/silent/survivor.png",
      "index": 1,
-     "name": "Strike",
+     "name": "Survivor",
      "rarity": "Basic",
      "stats": {
-      "damage": 6
+      "block": 8
      },
-     "target_type": "AnyEnemy",
-     "type": "Attack",
+     "target_type": "None",
+     "type": "Skill",
      "upgraded": false
     },
     {
@@ -329,7 +328,7 @@
    "max_energy": 3,
    "options": [],
    "player": {
-    "block": 8,
+    "block": 0,
     "deck": [
      {
       "color": "green",

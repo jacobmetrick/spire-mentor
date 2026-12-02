@@ -97,9 +97,13 @@ function PriceTag({
     </>
   );
   if (onClick || disabled != null) {
+    // The leather tag is clip-pathed, and a clip path clips hit testing too,
+    // so the tag is a span inside a bare button: the button's touch hit pad
+    // (`.gs-shop-pricebtn::after`) reaches 44 real px at any shop zoom
+    // without growing the tag (GH #1644).
     return (
-      <button className={cls} onClick={onClick} disabled={disabled} aria-label={ariaLabel}>
-        {body}
+      <button className="gs-shop-pricebtn" onClick={onClick} disabled={disabled} aria-label={ariaLabel}>
+        <span className={cls}>{body}</span>
       </button>
     );
   }

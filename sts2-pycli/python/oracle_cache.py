@@ -16,9 +16,14 @@ starts the real process, re-sends the prefix to bring it to the same state
 (checking each reply against the one served from the cache), and runs on
 for real from there. A session that never misses never starts C# at all.
 
-**What is not cached.** A command naming a file (``path``: ``load_save``,
-``write_continue_save``) ends caching for the session, since its reply or its
-side effect lives outside the request. A session whose process raised (EOF,
+**Commands naming a file** (GH #2020). ``write_continue_save {path}`` is keyed
+with the path left out, and its entry holds the file it wrote: a hit writes
+those bytes to the requested path and puts that path back into the reply.
+``load_save {path}`` is keyed on the sha256 of the file's bytes, not on the
+path. A load of a file that is not there, a save that failed, and any other
+command naming a file end caching for the session.
+
+**What is not cached.** A session whose process raised (EOF,
 a reply timeout, bad JSON) or whose stderr counted a world error is not
 written at all, so nothing a crash or a timing-dependent fault produced is
 ever served. A session built with ``watch_stderr`` or ``forward_stderr`` runs
@@ -38,6 +43,7 @@ namespace.
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import os
@@ -184,6 +190,36 @@ def encode_reply(reply: Any) -> bytes:
     return json.dumps(reply, separators=(",", ":"), ensure_ascii=False).encode()
 
 
+_WRITE_SAVE = "write_continue_save"
+_LOAD_SAVE = "load_save"
+#: What stands in for a command's ``path`` in its key and in a stored reply.
+_PATH_SLOT = "<path>"
+
+
+def _keyed(cmd: dict[str, Any]) -> dict[str, Any] | None:
+    """``cmd`` as its key sees it, or None when it cannot be keyed.
+
+    A command without a ``path`` is its own key. ``write_continue_save`` is
+    keyed without its path: where the save goes does not change what is saved.
+    ``load_save`` is keyed on what the file holds (a ``json`` load reads no
+    file). A missing file, or any other command naming a file, cannot be keyed.
+    """
+    if "path" not in cmd:
+        return cmd
+    name = cmd.get("cmd")
+    if name == _WRITE_SAVE:
+        return {**cmd, "path": _PATH_SLOT}
+    if name == _LOAD_SAVE:
+        if cmd.get("json") is not None:
+            return {**cmd, "path": _PATH_SLOT}
+        try:
+            data = Path(cmd["path"]).read_bytes()
+        except (OSError, TypeError):
+            return None
+        return {**cmd, "path": _PATH_SLOT, "path_sha256": hashlib.sha256(data).hexdigest()}
+    return None
+
+
 class Store:
     """One namespace's entries: an SQLite file shared by every process."""
 
@@ -299,6 +335,37 @@ def store_for(ns: str) -> Store:
 # ── Session ──────────────────────────────────────────────────────────────────
 
 
+def _pack_save(reply: dict[str, Any], path: str) -> dict[str, Any] | None:
+    """A ``write_continue_save`` reply as stored: the reply with its path taken
+    out, and the file the oracle wrote. None for a failed save (its message may
+    name the path) or a file that cannot be read back."""
+    if reply.get("type") != "save_result" or reply.get("success") is not True:
+        return None
+    if reply.get("path") != path:
+        return None
+    try:
+        data = Path(path).read_bytes()
+    except OSError:
+        return None
+    return {"reply": {**reply, "path": _PATH_SLOT}, "file": base64.b64encode(data).decode()}
+
+
+def _unpack_save(stored: Any, path: str) -> dict[str, Any] | None:
+    """:func:`_pack_save` undone for ``path``: the file written there, and the
+    reply naming it. None for an entry that is not one, or a failed write."""
+    if not isinstance(stored, dict) or not isinstance(stored.get("reply"), dict):
+        return None
+    try:
+        data = base64.b64decode(stored["file"], validate=True)
+        target = Path(path)
+        if target.parent != Path():
+            target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
+    except (KeyError, TypeError, ValueError, OSError):
+        return None
+    return {**stored["reply"], "path": path}
+
+
 class OracleCacheStale(RuntimeError):
     """A cached reply differs from what the real process answers to the same prefix.
 
@@ -325,19 +392,26 @@ class Session:
         #: False once a step could not be keyed or recorded; later steps are neither.
         self.live = True
         self.poisoned = False
+        #: The command the chain last moved past (what `record` stores a reply to).
+        self._cmd: dict[str, Any] = {}
 
     def advance(self, cmd: dict[str, Any]) -> bytes | None:
         """Move the chain past ``cmd``; its key, or None once the session left the cache."""
         if not self.live:
             return None
-        if "path" in cmd:
+        keyed = _keyed(cmd)
+        if keyed is None:
             self.live = False
             return None
-        self._key = hashlib.sha256(self._key + canon(cmd).encode()).digest()
+        self._cmd = cmd
+        self._key = hashlib.sha256(self._key + canon(keyed).encode()).digest()
         return self._key
 
     def lookup(self, key: bytes, cmd: dict[str, Any]) -> Any | None:
-        """The cached reply to ``cmd`` (a fresh object), or None on a miss."""
+        """The cached reply to ``cmd`` (a fresh object), or None on a miss.
+
+        A ``write_continue_save`` hit writes the stored file to ``cmd``'s path
+        first, as the oracle would have."""
         raw = self.store.get(key)
         if raw is None:
             return None
@@ -345,6 +419,11 @@ class Session:
             reply = json.loads(raw)
         except ValueError:
             return None
+        if cmd.get("cmd") == _WRITE_SAVE and "path" in cmd:
+            reply = _unpack_save(reply, cmd["path"])
+            if reply is None:
+                return None
+            raw = encode_reply(reply)
         self.served.append((cmd, key, hashlib.sha256(raw).digest()))
         return reply
 
@@ -354,6 +433,13 @@ class Session:
         if not isinstance(reply, dict):
             self.live = False
             return
+        cmd = self._cmd
+        if cmd.get("cmd") == _WRITE_SAVE and "path" in cmd:
+            packed = _pack_save(reply, cmd["path"])
+            if packed is None:
+                self.live = False
+                return
+            reply = packed
         self._pending.append((key, pack(encode_reply(reply))))
 
     def poison(self) -> None:

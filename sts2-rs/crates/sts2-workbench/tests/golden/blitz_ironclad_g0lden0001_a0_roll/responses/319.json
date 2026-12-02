@@ -1,0 +1,87 @@
+{
+ "assumptions": {
+  "energy": 3,
+  "hand": 5,
+  "samples": 200
+ },
+ "block": {
+  "per_turn": 12.0,
+  "scaling_cards": [
+   "Feel No Pain"
+  ]
+ },
+ "composition": {
+  "by_rarity": {
+   "Basic": 10,
+   "Common": 12,
+   "Rare": 2,
+   "Uncommon": 4
+  },
+  "by_type": {
+   "Attack": 15,
+   "Power": 2,
+   "Skill": 11
+  },
+  "dead_cards": 0,
+  "energy_curve": {
+   "0": 3,
+   "1": 23,
+   "2": 2
+  },
+  "unupgraded_basics": 8
+ },
+ "damage": {
+  "aoe_attacks": [
+   "Breakthrough",
+   "Pact's End"
+  ],
+  "attack_count": 15,
+  "per_turn": 25.6,
+  "scaling_cards": [
+   "Bash",
+   "Molten Fist",
+   "Body Slam",
+   "Body Slam",
+   "Bully",
+   "Dismantle"
+  ],
+  "single_target": 20.5,
+  "vs_group": 30.6
+ },
+ "deck_size": 28,
+ "lenses": {
+  "boss": 38.1,
+  "hallway": 41.7,
+  "scaling": 36.1
+ },
+ "scores": {
+  "block": 45.2,
+  "damage": 47.2,
+  "velocity": 21.5,
+  "volume": 35.8
+ },
+ "velocity": {
+  "bottleneck": "energy",
+  "cards_per_turn": 3.4,
+  "dilution": 0.54,
+  "draw_limited_turns": 0.0,
+  "energy_limited_turns": 6.9,
+  "engine_cards": 7,
+  "extra_per_turn": 0.1,
+  "tags": {
+   "cost_reduction": 1,
+   "draw": 1,
+   "exhaust_synergy": 6
+  }
+ },
+ "warnings": [
+  {
+   "severity": "info",
+   "text": "Low velocity — few draw/energy cards; you'll often draw the wrong hand."
+  },
+  {
+   "severity": "info",
+   "text": "Energy-limited — cards stranded in hand; more energy helps, more draw won't."
+  }
+ ]
+}

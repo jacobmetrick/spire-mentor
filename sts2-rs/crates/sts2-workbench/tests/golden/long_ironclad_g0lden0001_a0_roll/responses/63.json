@@ -5,57 +5,60 @@
   "samples": 200
  },
  "block": {
-  "per_turn": 9.9,
+  "per_turn": 9.3,
   "scaling_cards": []
  },
  "composition": {
   "by_rarity": {
    "Basic": 10,
    "Common": 3,
+   "Quest": 1,
    "Uncommon": 1
   },
   "by_type": {
    "Attack": 7,
+   "Quest": 1,
    "Skill": 7
   },
   "dead_cards": 0,
   "energy_curve": {
    "0": 1,
    "1": 12,
-   "2": 1
+   "2": 1,
+   "X": 1
   },
   "unupgraded_basics": 10
  },
  "damage": {
   "aoe_attacks": [],
   "attack_count": 7,
-  "per_turn": 17.2,
+  "per_turn": 16.1,
   "scaling_cards": [
    "Bash"
   ],
-  "single_target": 17.1,
-  "vs_group": 17.3
+  "single_target": 16.1,
+  "vs_group": 16.1
  },
- "deck_size": 14,
+ "deck_size": 15,
  "lenses": {
-  "boss": 37.1,
-  "hallway": 36.2,
-  "scaling": 37.5
+  "boss": 33.5,
+  "hallway": 33.4,
+  "scaling": 33.5
  },
  "scores": {
-  "block": 39.1,
-  "damage": 34.9,
-  "velocity": 37.3,
-  "volume": 37.1
+  "block": 37.2,
+  "damage": 33.2,
+  "velocity": 30.0,
+  "volume": 33.3
  },
  "velocity": {
   "bottleneck": "energy",
-  "cards_per_turn": 3.6,
+  "cards_per_turn": 3.4,
   "dilution": 1.0,
-  "draw_limited_turns": 1.7,
-  "energy_limited_turns": 4.4,
+  "draw_limited_turns": 1.9,
+  "energy_limited_turns": 4.5,
   "engine_cards": 2,
-  "extra_per_turn": 0.5,
+  "extra_per_turn": 0.4,
   "tags": {
    "energy": 1,
    "exhaust_synergy": 1

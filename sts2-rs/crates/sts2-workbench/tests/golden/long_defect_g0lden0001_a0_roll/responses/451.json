@@ -1,372 +1,87 @@
 {
- "action_label": "",
- "assets_base": "https://assets.test",
- "chosen_action": null,
- "combat_log": [],
- "decision": "game_over",
- "idx": 377,
- "legal_actions": [],
- "meta": {
-  "act": 2,
-  "act_name": "Hive",
-  "advice": null,
-  "bg_col": null,
-  "bg_row": null,
-  "bg_seed": null,
-  "floor": 21,
-  "step_no": 378,
-  "turn": null
+ "assumptions": {
+  "energy": 3,
+  "hand": 5,
+  "samples": 200
  },
- "pv": null,
- "scores": [],
- "source": "log",
- "state": {
-  "act": 2,
-  "act1": "overgrowth",
-  "act_name": "Hive",
-  "ascension": 0,
-  "bg_col": 1,
-  "bg_row": 3,
-  "bg_seed": 1772253313,
-  "decision": "game_over",
-  "floor": 21,
-  "player": {
-   "block": 0,
-   "deck": [
-    {
-     "color": "blue",
-     "cost": 1,
-     "description": "Deal 9 damage.",
-     "description_rich": "Deal 9 damage.",
-     "id": "STRIKE_DEFECT",
-     "image": "https://assets.test/card_atlas/defect/strike_defect.png",
-     "index": 0,
-     "name": "Strike",
-     "rarity": "Basic",
-     "type": "Attack",
-     "upgraded": true
-    },
-    {
-     "color": "blue",
-     "cost": 1,
-     "description": "Deal 6 damage.",
-     "description_rich": "Deal 6 damage.",
-     "id": "STRIKE_DEFECT",
-     "image": "https://assets.test/card_atlas/defect/strike_defect.png",
-     "index": 1,
-     "name": "Strike",
-     "rarity": "Basic",
-     "type": "Attack",
-     "upgraded": false
-    },
-    {
-     "color": "blue",
-     "cost": 1,
-     "description": "Deal 6 damage.",
-     "description_rich": "Deal 6 damage.",
-     "id": "STRIKE_DEFECT",
-     "image": "https://assets.test/card_atlas/defect/strike_defect.png",
-     "index": 2,
-     "name": "Strike",
-     "rarity": "Basic",
-     "type": "Attack",
-     "upgraded": false
-    },
-    {
-     "color": "blue",
-     "cost": 1,
-     "description": "Gain 5 Block.",
-     "description_rich": "Gain 5 Block.",
-     "id": "DEFEND_DEFECT",
-     "image": "https://assets.test/card_atlas/defect/defend_defect.png",
-     "index": 3,
-     "name": "Defend",
-     "rarity": "Basic",
-     "type": "Skill",
-     "upgraded": false
-    },
-    {
-     "color": "blue",
-     "cost": 1,
-     "description": "Gain 5 Block.",
-     "description_rich": "Gain 5 Block.",
-     "id": "DEFEND_DEFECT",
-     "image": "https://assets.test/card_atlas/defect/defend_defect.png",
-     "index": 4,
-     "name": "Defend",
-     "rarity": "Basic",
-     "type": "Skill",
-     "upgraded": false
-    },
-    {
-     "color": "blue",
-     "cost": 1,
-     "description": "Gain 5 Block.",
-     "description_rich": "Gain 5 Block.",
-     "id": "DEFEND_DEFECT",
-     "image": "https://assets.test/card_atlas/defect/defend_defect.png",
-     "index": 5,
-     "name": "Defend",
-     "rarity": "Basic",
-     "type": "Skill",
-     "upgraded": false
-    },
-    {
-     "color": "blue",
-     "cost": 1,
-     "description": "Gain 5 Block.",
-     "description_rich": "Gain 5 Block.",
-     "id": "DEFEND_DEFECT",
-     "image": "https://assets.test/card_atlas/defect/defend_defect.png",
-     "index": 6,
-     "name": "Defend",
-     "rarity": "Basic",
-     "type": "Skill",
-     "upgraded": false
-    },
-    {
-     "color": "blue",
-     "cost": 1,
-     "description": "Channel 1 Lightning.",
-     "description_rich": "[gold]Channel[/gold] 1 [gold]Lightning[/gold].",
-     "id": "ZAP",
-     "image": "https://assets.test/card_atlas/defect/zap.png",
-     "index": 7,
-     "name": "Zap",
-     "rarity": "Basic",
-     "type": "Skill",
-     "upgraded": false
-    },
-    {
-     "color": "blue",
-     "cost": 1,
-     "description": "Evoke your rightmost Orb twice.",
-     "description_rich": "[gold]Evoke[/gold] your rightmost Orb twice.",
-     "id": "DUALCAST",
-     "image": "https://assets.test/card_atlas/defect/dualcast.png",
-     "index": 8,
-     "name": "Dualcast",
-     "rarity": "Basic",
-     "type": "Skill",
-     "upgraded": false
-    },
-    {
-     "color": "blue",
-     "cost": 0,
-     "description": "Gain 6 Block.\nAdd a Dazed into your Discard Pile.",
-     "description_rich": "Gain 6 Block.\nAdd a Dazed into your Discard Pile.",
-     "id": "BOOST_AWAY",
-     "image": "https://assets.test/card_atlas/defect/boost_away.png",
-     "index": 9,
-     "name": "Boost Away",
-     "rarity": "Common",
-     "type": "Skill",
-     "upgraded": false
-    },
-    {
-     "color": "blue",
-     "cost": 0,
-     "description": "Gain Energy.\nAdd a Void into your Discard Pile.",
-     "description_rich": "Gain Energy.\nAdd a [gold]Void[/gold] into your [gold]Discard Pile[/gold].",
-     "id": "TURBO",
-     "image": "https://assets.test/card_atlas/defect/turbo.png",
-     "index": 10,
-     "name": "TURBO",
-     "rarity": "Common",
-     "type": "Skill",
-     "upgraded": false
-    },
-    {
-     "color": "blue",
-     "cost": 1,
-     "description": "Deal 6 damage to ALL enemies.\nDraw 1 card.",
-     "description_rich": "Deal 6 damage to ALL enemies.\nDraw 1 card.",
-     "id": "SWEEPING_BEAM",
-     "image": "https://assets.test/card_atlas/defect/sweeping_beam.png",
-     "index": 11,
-     "name": "Sweeping Beam",
-     "rarity": "Common",
-     "type": "Attack",
-     "upgraded": false
-    },
-    {
-     "color": "quest",
-     "cost": "X",
-     "description": "Unplayable.\nMarks a site of 600 extra Gold in the next Act.",
-     "description_rich": "[gold]Unplayable[/gold].\nMarks a site of 600 extra Gold in the next Act.",
-     "id": "SPOILS_MAP",
-     "image": "https://assets.test/card_atlas/quest/spoils_map.png",
-     "index": 12,
-     "name": "Spoils Map",
-     "rarity": "Quest",
-     "type": "Quest",
-     "upgraded": false
-    },
-    {
-     "color": "blue",
-     "cost": 0,
-     "description": "Deal 3 damage.\nIf the enemy intends to attack, apply 1 Weak.",
-     "description_rich": "Deal 3 damage.\nIf the enemy intends to attack, apply 1 Weak.",
-     "id": "GO_FOR_THE_EYES",
-     "image": "https://assets.test/card_atlas/defect/go_for_the_eyes.png",
-     "index": 13,
-     "name": "Go for the Eyes",
-     "rarity": "Common",
-     "type": "Attack",
-     "upgraded": false
-    },
-    {
-     "color": "blue",
-     "cost": 0,
-     "description": "Deal 3 damage.\nIf the enemy intends to attack, apply 1 Weak.",
-     "description_rich": "Deal 3 damage.\nIf the enemy intends to attack, apply 1 Weak.",
-     "id": "GO_FOR_THE_EYES",
-     "image": "https://assets.test/card_atlas/defect/go_for_the_eyes.png",
-     "index": 14,
-     "name": "Go for the Eyes",
-     "rarity": "Common",
-     "type": "Attack",
-     "upgraded": false
-    },
-    {
-     "color": "blue",
-     "cost": 1,
-     "description": "Deal 6 damage.\nChannel 1 Frost.",
-     "description_rich": "Deal 6 damage.\nChannel 1 Frost.",
-     "id": "COLD_SNAP",
-     "image": "https://assets.test/card_atlas/defect/cold_snap.png",
-     "index": 15,
-     "name": "Cold Snap",
-     "rarity": "Common",
-     "type": "Attack",
-     "upgraded": false
-    },
-    {
-     "color": "blue",
-     "cost": 1,
-     "description": "Gain 6 Block.\nTransform all Status cards in your Hand into Fuel.",
-     "description_rich": "Gain 6 Block.\nTransform all Status cards in your Hand into Fuel.",
-     "id": "COMPACT",
-     "image": "https://assets.test/card_atlas/defect/beta/compact.png",
-     "index": 16,
-     "name": "Compact",
-     "rarity": "Uncommon",
-     "type": "Skill",
-     "upgraded": false
-    },
-    {
-     "color": "blue",
-     "cost": 0,
-     "description": "Deal 3 damage.\nApply 1 Vulnerable.",
-     "description_rich": "Deal 3 damage.\nApply 1 Vulnerable.",
-     "id": "BEAM_CELL",
-     "image": "https://assets.test/card_atlas/defect/beam_cell.png",
-     "index": 17,
-     "name": "Beam Cell",
-     "rarity": "Common",
-     "type": "Attack",
-     "upgraded": false
-    },
-    {
-     "color": "blue",
-     "cost": 1,
-     "description": "Gain 9 Block.",
-     "description_rich": "Gain 9 Block.",
-     "id": "LEAP",
-     "image": "https://assets.test/card_atlas/defect/leap.png",
-     "index": 18,
-     "name": "Leap",
-     "rarity": "Common",
-     "type": "Skill",
-     "upgraded": false
-    },
-    {
-     "color": "blue",
-     "cost": 1,
-     "description": "At the start of your turn, draw 1 additional card.",
-     "description_rich": "At the start of your turn, draw 1 additional card.",
-     "id": "MACHINE_LEARNING",
-     "image": "https://assets.test/card_atlas/defect/machine_learning.png",
-     "index": 19,
-     "name": "Machine Learning",
-     "rarity": "Rare",
-     "type": "Power",
-     "upgraded": false
-    },
-    {
-     "color": "blue",
-     "cost": 2,
-     "description": "Deal 13 damage.\nDraw 1 card.\nWhenever you create a Status, reduce this card's cost to 0 Energy until played.",
-     "description_rich": "Deal 13 damage.\nDraw 1 card.\nWhenever you create a Status, reduce this card's cost to 0 Energy until played.",
-     "id": "ROCKET_PUNCH",
-     "image": "https://assets.test/card_atlas/defect/rocket_punch.png",
-     "index": 20,
-     "name": "Rocket Punch",
-     "rarity": "Uncommon",
-     "type": "Attack",
-     "upgraded": false
-    },
-    {
-     "color": "colorless",
-     "cost": 1,
-     "description": "Deal 14 damage.",
-     "description_rich": "Deal 14 damage.",
-     "id": "ULTIMATE_STRIKE",
-     "image": "https://assets.test/card_atlas/colorless/ultimate_strike.png",
-     "index": 21,
-     "name": "Ultimate Strike",
-     "rarity": "Uncommon",
-     "type": "Attack",
-     "upgraded": false
-    },
-    {
-     "color": "blue",
-     "cost": 2,
-     "description": "Deal 13 damage.\nDraw 1 card.\nWhenever you create a Status, reduce this card's cost to 0 Energy until played.",
-     "description_rich": "Deal 13 damage.\nDraw 1 card.\nWhenever you create a Status, reduce this card's cost to 0 Energy until played.",
-     "id": "ROCKET_PUNCH",
-     "image": "https://assets.test/card_atlas/defect/rocket_punch.png",
-     "index": 22,
-     "name": "Rocket Punch",
-     "rarity": "Uncommon",
-     "type": "Attack",
-     "upgraded": false
-    }
-   ],
-   "gold": 296,
-   "hp": 0,
-   "max_hp": 75,
-   "name": "Defect",
-   "potion_slots": 3,
-   "potions": [],
-   "relics": [
-    {
-     "description": "At the start of each combat, Channel 1 Lightning.",
-     "id": "CRACKED_CORE",
-     "image": "https://assets.test/relic_atlas/cracked_core.png",
-     "name": "Cracked Core"
-    },
-    {
-     "description": "Upon pickup, choose 1 of 2 Colorless cards to add to your Deck.",
-     "id": "LEAD_PAPERWEIGHT",
-     "image": "https://assets.test/relic_atlas/lead_paperweight.png",
-     "name": "Lead Paperweight"
-    },
-    {
-     "description": "The first time you lose HP each combat, draw 3 cards.",
-     "id": "CENTENNIAL_PUZZLE",
-     "image": "https://assets.test/relic_atlas/centennial_puzzle.png",
-     "name": "Centennial Puzzle"
-    },
-    {
-     "description": "Gain an additional 1 Energy at the start of your 3rd turn, and every turn after that.",
-     "id": "PAELS_FLESH",
-     "image": "https://assets.test/relic_atlas/paels_flesh.png",
-     "name": "Pael's Flesh"
-    }
-   ]
+ "block": {
+  "per_turn": 8.3,
+  "scaling_cards": []
+ },
+ "composition": {
+  "by_rarity": {
+   "Basic": 9,
+   "Common": 8,
+   "Quest": 1,
+   "Rare": 1,
+   "Uncommon": 4
   },
-  "victory": false
+  "by_type": {
+   "Attack": 11,
+   "Power": 1,
+   "Quest": 1,
+   "Skill": 10
+  },
+  "dead_cards": 0,
+  "energy_curve": {
+   "0": 5,
+   "1": 15,
+   "2": 2,
+   "X": 1
+  },
+  "unupgraded_basics": 8
  },
- "wpa": null
+ "damage": {
+  "aoe_attacks": [
+   "Sweeping Beam"
+  ],
+  "attack_count": 11,
+  "per_turn": 19.4,
+  "scaling_cards": [
+   "Zap",
+   "Rocket Punch",
+   "Rocket Punch"
+  ],
+  "single_target": 17.8,
+  "vs_group": 21.0
+ },
+ "deck_size": 23,
+ "lenses": {
+  "boss": 32.2,
+  "hallway": 34.6,
+  "scaling": 30.9
+ },
+ "scores": {
+  "block": 34.0,
+  "damage": 38.4,
+  "velocity": 24.0,
+  "volume": 31.5
+ },
+ "velocity": {
+  "bottleneck": "energy",
+  "cards_per_turn": 4.0,
+  "dilution": 0.65,
+  "draw_limited_turns": 1.3,
+  "energy_limited_turns": 4.6,
+  "engine_cards": 5,
+  "extra_per_turn": 0.4,
+  "tags": {
+   "draw": 4,
+   "energy": 1
+  }
+ },
+ "warnings": [
+  {
+   "severity": "warn",
+   "text": "Thin on block and no block engine — big hits will land in Act 2+."
+  },
+  {
+   "severity": "info",
+   "text": "Low velocity — few draw/energy cards; you'll often draw the wrong hand."
+  },
+  {
+   "severity": "info",
+   "text": "Energy-limited — cards stranded in hand; more energy helps, more draw won't."
+  }
+ ]
 }

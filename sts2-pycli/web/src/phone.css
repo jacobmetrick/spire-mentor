@@ -465,9 +465,7 @@
  * Every tap target is 44x44 real px; the visual design is kept and only the
  * hit box grows. Guarded by e2e/phone-screens.spec.ts. */
 @media (hover: none) and (max-width: 480px), (hover: none) and (max-height: 520px) {
-  /* The leather tag is clip-pathed, so a pseudo-element hit pad would be
-     clipped away: the tag itself grows. The card above it buys too. */
-  .gs-shop-pricetag { min-height: 44px; min-width: 44px; justify-content: center; }
+  /* (The shop's price tags: a hit pad in skins/shop.css, at every zoom.) */
   .gs-treasure-dismiss { min-height: 44px; min-width: 44px; }
   /* The plate art stays; the button around it is padded up to the floor. */
   .gs-cardreward-skip { min-height: 44px; padding: 4px 0; }

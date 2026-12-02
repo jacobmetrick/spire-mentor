@@ -1672,48 +1672,6 @@
      "actor": "The Ironclad",
      "actor_side": "player",
      "actor_uid": null,
-     "amount": 5,
-     "kind": "block",
-     "noun": "Block",
-     "round": 3,
-     "side": "player",
-     "source": "Defend",
-     "source_card": "DEFEND_IRONCLAD",
-     "source_kind": "card",
-     "source_monster": null,
-     "source_move_id": null,
-     "source_upgraded": false,
-     "target": null,
-     "target_side": null,
-     "target_uid": null,
-     "text": "The Ironclad gained 5 Block.",
-     "verb": "gained"
-    }
-   ],
-   "decision": "combat_play",
-   "details": [
-    "Play Defend",
-    "You Block 0→5"
-   ],
-   "error": false,
-   "floor": 5,
-   "id": 39,
-   "idx": 39,
-   "label": "Play Defend",
-   "parent_id": 38,
-   "turn": 3,
-   "value": null
-  },
-  {
-   "act": 1,
-   "child_ids": [
-    41
-   ],
-   "combat_log": [
-    {
-     "actor": "The Ironclad",
-     "actor_side": "player",
-     "actor_uid": null,
      "amount": 3,
      "blocked": 5,
      "hp_after": 14,
@@ -1764,9 +1722,53 @@
    ],
    "error": false,
    "floor": 5,
+   "id": 39,
+   "idx": 39,
+   "label": "Play Bash → Nibbit",
+   "parent_id": 38,
+   "turn": 3,
+   "value": null
+  },
+  {
+   "act": 1,
+   "child_ids": [
+    41
+   ],
+   "combat_log": [
+    {
+     "actor": "The Ironclad",
+     "actor_side": "player",
+     "actor_uid": null,
+     "amount": 9,
+     "blocked": 0,
+     "hp_after": 5,
+     "kind": "damage",
+     "noun": null,
+     "round": 3,
+     "side": "player",
+     "source": "Strike",
+     "source_card": "STRIKE_IRONCLAD",
+     "source_kind": "card",
+     "source_monster": null,
+     "source_move_id": null,
+     "source_upgraded": false,
+     "target": "Nibbit",
+     "target_side": "enemy",
+     "target_uid": 2,
+     "text": "The Ironclad dealt 9 damage to Nibbit using Strike.",
+     "verb": "dealt"
+    }
+   ],
+   "decision": "combat_play",
+   "details": [
+    "Play Strike",
+    "Nibbit HP 14→5 (−9)"
+   ],
+   "error": false,
+   "floor": 5,
    "id": 40,
    "idx": 40,
-   "label": "Play Bash → Nibbit",
+   "label": "Play Strike → Nibbit",
    "parent_id": 39,
    "turn": 3,
    "value": null

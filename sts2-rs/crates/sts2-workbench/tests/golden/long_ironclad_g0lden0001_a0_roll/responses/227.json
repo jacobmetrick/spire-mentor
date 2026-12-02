@@ -1,0 +1,79 @@
+{
+ "assumptions": {
+  "energy": 3,
+  "hand": 5,
+  "samples": 200
+ },
+ "block": {
+  "per_turn": 12.0,
+  "scaling_cards": []
+ },
+ "composition": {
+  "by_rarity": {
+   "Basic": 9,
+   "Common": 7,
+   "Quest": 1,
+   "Uncommon": 2
+  },
+  "by_type": {
+   "Attack": 9,
+   "Quest": 1,
+   "Skill": 9
+  },
+  "dead_cards": 0,
+  "energy_curve": {
+   "0": 1,
+   "1": 14,
+   "2": 3,
+   "X": 1
+  },
+  "unupgraded_basics": 8
+ },
+ "damage": {
+  "aoe_attacks": [],
+  "attack_count": 9,
+  "per_turn": 19.7,
+  "scaling_cards": [
+   "Bash",
+   "Molten Fist"
+  ],
+  "single_target": 19.6,
+  "vs_group": 19.8
+ },
+ "deck_size": 19,
+ "lenses": {
+  "boss": 36.7,
+  "hallway": 37.6,
+  "scaling": 36.2
+ },
+ "scores": {
+  "block": 45.1,
+  "damage": 38.9,
+  "velocity": 26.0,
+  "volume": 35.7
+ },
+ "velocity": {
+  "bottleneck": "energy",
+  "cards_per_turn": 3.2,
+  "dilution": 0.79,
+  "draw_limited_turns": 0.8,
+  "energy_limited_turns": 5.4,
+  "engine_cards": 3,
+  "extra_per_turn": 0.4,
+  "tags": {
+   "draw": 1,
+   "energy": 1,
+   "exhaust_synergy": 1
+  }
+ },
+ "warnings": [
+  {
+   "severity": "info",
+   "text": "No AOE — multi-enemy fights (Gremlins, hallways) will be slow."
+  },
+  {
+   "severity": "info",
+   "text": "Energy-limited — cards stranded in hand; more energy helps, more draw won't."
+  }
+ ]
+}

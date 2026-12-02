@@ -3,7 +3,7 @@
   {
    "act": 1,
    "act_name": "Overgrowth",
-   "floor": 3,
+   "floor": 4,
    "full_map": {
     "boss": {
      "col": 3,
@@ -16,30 +16,36 @@
     },
     "current_coord": {
      "col": 2,
-     "row": 2
+     "row": 3
     },
     "path_plan": {
-     "baseline_col": 2,
-     "best_col": 2,
+     "baseline_col": 3,
+     "best_col": 3,
      "columns": [
       {
-       "baseline_score": 0.6793,
+       "baseline_score": 0.7254,
        "can_skip_elite": true,
-       "col": 2,
+       "col": 1,
+       "is_pick": false,
+       "max_elites": 2,
+       "min_elites": 0,
+       "n_paths": 7,
+       "score": 0.7254
+      },
+      {
+       "baseline_score": 0.7254,
+       "can_skip_elite": true,
+       "col": 3,
        "is_pick": true,
        "max_elites": 2,
        "min_elites": 0,
-       "n_paths": 14,
-       "score": 0.6793
+       "n_paths": 7,
+       "score": 0.7254
       }
      ],
      "diverged": false,
-     "first_col": 2,
+     "first_col": null,
      "route": [
-      {
-       "col": 2,
-       "row": 3
-      },
       {
        "col": 3,
        "row": 4
@@ -172,7 +178,7 @@
         }
        ],
        "col": 2,
-       "current": true,
+       "current": false,
        "icon": "https://assets.test/run_history/monster.png",
        "row": 2,
        "type": "Monster",
@@ -238,11 +244,11 @@
         }
        ],
        "col": 2,
-       "current": false,
+       "current": true,
        "icon": null,
        "row": 3,
        "type": "Unknown",
-       "visited": false
+       "visited": true
       },
       {
        "children": [

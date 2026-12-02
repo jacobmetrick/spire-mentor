@@ -174,9 +174,28 @@
     "target_type": "None",
     "type": "Skill",
     "upgraded": false
+   },
+   {
+    "base_cost": 1,
+    "can_play": false,
+    "color": "red",
+    "cost": 1,
+    "description": "Deal 6 damage.",
+    "description_rich": "Deal 6 damage.",
+    "id": "STRIKE_IRONCLAD",
+    "image": "https://assets.test/card_atlas/ironclad/strike_ironclad.png",
+    "index": -1,
+    "name": "Strike",
+    "rarity": "Basic",
+    "stats": {
+     "damage": 6
+    },
+    "target_type": "None",
+    "type": "Attack",
+    "upgraded": false
    }
   ],
-  "discard_pile_count": 8,
+  "discard_pile_count": 9,
   "draw_pile": [
    {
     "base_cost": 2,
@@ -276,7 +295,7 @@
   "enemies": [
    {
     "block": 0,
-    "hp": 49,
+    "hp": 43,
     "image": "https://assets.test/monsters/flying_mushrooms.png",
     "index": 1,
     "intents": [
@@ -300,7 +319,7 @@
     "uid": 3
    }
   ],
-  "energy": 2,
+  "energy": 1,
   "energy_image": "https://assets.test/sprite_fonts/ironclad_energy_icon.png",
   "exhaust_pile": [
    {
@@ -325,30 +344,7 @@
   ],
   "exhaust_pile_count": 1,
   "floor": 7,
-  "hand": [
-   {
-    "base_cost": 1,
-    "can_play": true,
-    "color": "red",
-    "cost": 1,
-    "damage_preview": {
-     "1": 6
-    },
-    "description": "Deal 6 damage.",
-    "description_rich": "Deal 6 damage.",
-    "id": "STRIKE_IRONCLAD",
-    "image": "https://assets.test/card_atlas/ironclad/strike_ironclad.png",
-    "index": 0,
-    "name": "Strike",
-    "rarity": "Basic",
-    "stats": {
-     "damage": 6
-    },
-    "target_type": "AnyEnemy",
-    "type": "Attack",
-    "upgraded": false
-   }
-  ],
+  "hand": [],
   "max_energy": 3,
   "options": [],
   "player": {

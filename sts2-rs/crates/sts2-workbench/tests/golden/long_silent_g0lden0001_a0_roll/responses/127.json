@@ -2,17 +2,17 @@
  "action_label": "",
  "assets_base": "https://assets.test",
  "chosen_action": null,
- "decision": "combat_play",
+ "decision": "shop",
  "idx": 0,
  "meta": {
   "act": 1,
   "act_name": "Overgrowth",
-  "bg_col": 3,
-  "bg_row": 6,
+  "bg_col": 2,
+  "bg_row": 8,
   "bg_seed": 1772253313,
-  "floor": 7,
+  "floor": 9,
   "step_no": 0,
-  "turn": 7
+  "turn": null
  },
  "pv": null,
  "scores": [],
@@ -22,427 +22,196 @@
   "act1": "overgrowth",
   "act_name": "Overgrowth",
   "ascension": 0,
-  "bg_col": 3,
-  "bg_row": 6,
+  "bg_col": 2,
+  "bg_row": 8,
   "bg_seed": 1772253313,
-  "decision": "combat_play",
-  "discard_pile": [],
-  "discard_pile_count": 0,
-  "draw_pile": [
+  "card_removal_cost": 75,
+  "cards": [
    {
-    "base_cost": 1,
-    "can_play": false,
+    "card_cost": 2,
     "color": "green",
-    "cost": 1,
-    "description": "Gain 6 Block.\nAdd 1 Shiv into your Hand.",
-    "description_rich": "Gain 6 [gold]Block[/gold].\nAdd 1 [gold]Shiv[/gold] into your [gold]Hand[/gold].",
-    "id": "CLOAK_AND_DAGGER",
-    "image": "https://assets.test/card_atlas/silent/cloak_and_dagger.png",
-    "index": -1,
-    "name": "Cloak and Dagger",
+    "cost": 999999,
+    "description": "Deal 15 damage.\nNext turn, draw 2 cards.",
+    "description_rich": "Deal 15 damage.\nNext turn, draw 2 cards.",
+    "id": "PREDATOR",
+    "image": "https://assets.test/card_atlas/silent/predator.png",
+    "index": 0,
+    "is_available": false,
+    "is_stocked": false,
+    "name": "Predator",
+    "on_sale": false,
     "rarity": "Common",
-    "stats": {
-     "block": 6
-    },
-    "target_type": "None",
-    "type": "Skill",
-    "upgraded": false
+    "type": "Attack"
    },
    {
-    "base_cost": 1,
-    "can_play": false,
+    "card_cost": 1,
     "color": "green",
-    "cost": 1,
-    "description": "Gain 5 Block.",
-    "description_rich": "Gain 5 [gold]Block[/gold].",
-    "id": "DEFEND_SILENT",
-    "image": "https://assets.test/card_atlas/silent/defend_silent.png",
-    "index": -1,
-    "name": "Defend",
-    "rarity": "Basic",
-    "stats": {
-     "block": 5
-    },
-    "target_type": "None",
-    "type": "Skill",
-    "upgraded": false
-   },
-   {
-    "base_cost": 1,
-    "can_play": false,
-    "color": "green",
-    "cost": 1,
-    "description": "Gain 5 Block.",
-    "description_rich": "Gain 5 [gold]Block[/gold].",
-    "id": "DEFEND_SILENT",
-    "image": "https://assets.test/card_atlas/silent/defend_silent.png",
-    "index": -1,
-    "name": "Defend",
-    "rarity": "Basic",
-    "stats": {
-     "block": 5
-    },
-    "target_type": "None",
-    "type": "Skill",
-    "upgraded": false
-   },
-   {
-    "base_cost": 1,
-    "can_play": false,
-    "color": "green",
-    "cost": 1,
-    "description": "Gain 5 Block.",
-    "description_rich": "Gain 5 [gold]Block[/gold].",
-    "id": "DEFEND_SILENT",
-    "image": "https://assets.test/card_atlas/silent/defend_silent.png",
-    "index": -1,
-    "name": "Defend",
-    "rarity": "Basic",
-    "stats": {
-     "block": 5
-    },
-    "target_type": "None",
-    "type": "Skill",
-    "upgraded": false
-   },
-   {
-    "base_cost": 0,
-    "can_play": false,
-    "color": "green",
-    "cost": 0,
-    "description": "Deal 3 damage.\nApply 1 Weak.",
-    "description_rich": "Deal 3 damage.\nApply 1 [gold]Weak[/gold].",
-    "id": "NEUTRALIZE",
-    "image": "https://assets.test/card_atlas/silent/neutralize.png",
-    "index": -1,
-    "name": "Neutralize",
-    "rarity": "Basic",
-    "stats": {
-     "damage": 3
-    },
-    "target_type": "None",
-    "type": "Attack",
-    "upgraded": false
-   },
-   {
-    "base_cost": 1,
-    "can_play": false,
-    "color": "green",
-    "cost": 1,
-    "description": "Deal 6 damage.",
-    "description_rich": "Deal 6 damage.",
-    "id": "STRIKE_SILENT",
-    "image": "https://assets.test/card_atlas/silent/strike_silent.png",
-    "index": -1,
-    "name": "Strike",
-    "rarity": "Basic",
-    "stats": {
-     "damage": 6
-    },
-    "target_type": "None",
-    "type": "Attack",
-    "upgraded": false
-   },
-   {
-    "base_cost": 1,
-    "can_play": false,
-    "color": "green",
-    "cost": 1,
-    "description": "Deal 6 damage.",
-    "description_rich": "Deal 6 damage.",
-    "id": "STRIKE_SILENT",
-    "image": "https://assets.test/card_atlas/silent/strike_silent.png",
-    "index": -1,
-    "name": "Strike",
-    "rarity": "Basic",
-    "stats": {
-     "damage": 6
-    },
-    "target_type": "None",
-    "type": "Attack",
-    "upgraded": false
-   },
-   {
-    "base_cost": 1,
-    "can_play": false,
-    "color": "green",
-    "cost": 1,
-    "description": "Deal 6 damage.",
-    "description_rich": "Deal 6 damage.",
-    "id": "STRIKE_SILENT",
-    "image": "https://assets.test/card_atlas/silent/strike_silent.png",
-    "index": -1,
-    "name": "Strike",
-    "rarity": "Basic",
-    "stats": {
-     "damage": 6
-    },
-    "target_type": "None",
-    "type": "Attack",
-    "upgraded": false
-   },
-   {
-    "base_cost": 1,
-    "can_play": false,
-    "color": "green",
-    "cost": 1,
-    "description": "Deal 6 damage.",
-    "description_rich": "Deal 6 damage.",
-    "id": "STRIKE_SILENT",
-    "image": "https://assets.test/card_atlas/silent/strike_silent.png",
-    "index": -1,
-    "name": "Strike",
-    "rarity": "Basic",
-    "stats": {
-     "damage": 6
-    },
-    "target_type": "None",
-    "type": "Attack",
-    "upgraded": false
-   },
-   {
-    "base_cost": 1,
-    "can_play": false,
-    "color": "green",
-    "cost": 1,
-    "description": "Deal 8 damage.\nApply 1 Weak.",
-    "description_rich": "Deal 8 damage.\nApply 1 [gold]Weak[/gold].",
-    "id": "SUCKER_PUNCH",
-    "image": "https://assets.test/card_atlas/silent/sucker_punch.png",
-    "index": -1,
-    "name": "Sucker Punch",
+    "cost": 25,
+    "description": "Sly.\nDeal 6 damage to ALL enemies.",
+    "description_rich": "[gold]Sly[/gold].\nDeal 6 damage to ALL enemies.",
+    "id": "FLICK_FLACK",
+    "image": "https://assets.test/card_atlas/silent/flick_flack.png",
+    "index": 1,
+    "is_available": true,
+    "is_stocked": true,
+    "name": "Flick-Flack",
+    "on_sale": true,
     "rarity": "Common",
-    "stats": {
-     "damage": 8
-    },
-    "target_type": "None",
-    "type": "Attack",
-    "upgraded": false
+    "type": "Attack"
    },
    {
-    "base_cost": 1,
-    "can_play": false,
+    "card_cost": 3,
     "color": "green",
-    "cost": 1,
-    "description": "Gain 8 Block.\nDiscard 1 card.",
-    "description_rich": "Gain 8 [gold]Block[/gold].\nDiscard 1 card.",
-    "id": "SURVIVOR",
-    "image": "https://assets.test/card_atlas/silent/survivor.png",
-    "index": -1,
-    "name": "Survivor",
-    "rarity": "Basic",
-    "stats": {
-     "block": 8
-    },
-    "target_type": "None",
-    "type": "Skill",
-    "upgraded": false
+    "cost": 76,
+    "description": "Sly.\nGain Energy.",
+    "description_rich": "[gold]Sly[/gold].\nGain Energy.",
+    "id": "TACTICIAN",
+    "image": "https://assets.test/card_atlas/silent/tactician.png",
+    "index": 2,
+    "is_available": true,
+    "is_stocked": true,
+    "name": "Tactician",
+    "on_sale": false,
+    "rarity": "Uncommon",
+    "type": "Skill"
    },
    {
-    "base_cost": 1,
-    "can_play": false,
+    "card_cost": 1,
+    "color": "green",
+    "cost": 51,
+    "description": "Gain 4 Block.\nNext turn, gain 4 Block.",
+    "description_rich": "Gain 4 Block.\nNext turn, gain 4 Block.",
+    "id": "DODGE_AND_ROLL",
+    "image": "https://assets.test/card_atlas/silent/dodge_and_roll.png",
+    "index": 3,
+    "is_available": true,
+    "is_stocked": true,
+    "name": "Dodge and Roll",
+    "on_sale": false,
+    "rarity": "Common",
+    "type": "Skill"
+   },
+   {
+    "card_cost": 1,
+    "color": "green",
+    "cost": 75,
+    "description": "Gain 2 Dexterity.",
+    "description_rich": "Gain 2 Dexterity.",
+    "id": "FOOTWORK",
+    "image": "https://assets.test/card_atlas/silent/footwork.png",
+    "index": 4,
+    "is_available": true,
+    "is_stocked": true,
+    "name": "Footwork",
+    "on_sale": false,
+    "rarity": "Uncommon",
+    "type": "Power"
+   },
+   {
+    "card_cost": 1,
     "color": "colorless",
-    "cost": 1,
+    "cost": 88,
     "description": "Deal 14 damage.",
     "description_rich": "Deal 14 damage.",
     "id": "ULTIMATE_STRIKE",
     "image": "https://assets.test/card_atlas/colorless/ultimate_strike.png",
-    "index": -1,
+    "index": 5,
+    "is_available": true,
+    "is_stocked": true,
     "name": "Ultimate Strike",
+    "on_sale": false,
     "rarity": "Uncommon",
-    "stats": {
-     "damage": 14
-    },
-    "target_type": "None",
-    "type": "Attack",
-    "upgraded": false
-   }
-  ],
-  "draw_pile_count": 12,
-  "enemies": [
+    "type": "Attack"
+   },
    {
-    "block": 0,
-    "hp": 4,
-    "image": "https://assets.test/monsters/flying_mushrooms.png",
-    "index": 1,
-    "intents": [
-     {
-      "base_damage": 8,
-      "damage": 12,
-      "intent_image": "https://assets.test/intent_atlas/attack/intent_attack_3.png",
-      "modifiers": [
-       {
-        "image": "https://assets.test/power_atlas/vulnerable_power.png",
-        "kind": "power",
-        "mul": [
-         3,
-         2
-        ],
-        "name": "VULNERABLE",
-        "side": "player",
-        "title": "Vulnerable"
-       }
-      ],
-      "type": "Attack"
-     }
-    ],
-    "kind": "Flyconid",
-    "max_hp": 49,
-    "move_state": "FRAIL_SPORES",
-    "name": "Flyconid",
-    "powers": [],
-    "rig": "https://assets.test/monster_rigs/flying_mushrooms/flying_mushrooms",
-    "rig_arrow_x": 0.0,
-    "rig_arrow_y": -128.0,
-    "rig_bounds_h": 309.0,
-    "rig_bounds_w": 228.0,
-    "rig_scale": 0.4,
-    "uid": 3
-   }
-  ],
-  "energy": 3,
-  "energy_image": "https://assets.test/sprite_fonts/silent_energy_icon.png",
-  "exhaust_pile": [
-   {
-    "base_cost": 0,
-    "can_play": false,
+    "card_cost": 3,
     "color": "colorless",
-    "cost": 0,
-    "description": "Deal 4 damage.\nExhaust.",
-    "description_rich": "Deal 4 damage.\n[gold]Exhaust[/gold].",
-    "id": "SHIV",
-    "image": "https://assets.test/card_atlas/token/shiv.png",
-    "index": -1,
-    "name": "Shiv",
-    "rarity": "Token",
-    "stats": {
-     "damage": 4
-    },
-    "target_type": "None",
-    "type": "Attack",
-    "upgraded": false
-   },
-   {
-    "base_cost": 0,
-    "can_play": false,
-    "color": "colorless",
-    "cost": 0,
-    "description": "Deal 4 damage.\nExhaust.",
-    "description_rich": "Deal 4 damage.\n[gold]Exhaust[/gold].",
-    "id": "SHIV",
-    "image": "https://assets.test/card_atlas/token/shiv.png",
-    "index": -1,
-    "name": "Shiv",
-    "rarity": "Token",
-    "stats": {
-     "damage": 4
-    },
-    "target_type": "None",
-    "type": "Attack",
-    "upgraded": false
+    "cost": 175,
+    "description": "Whenever you play an Attack, add a random Attack into your Hand.",
+    "description_rich": "Whenever you play an Attack, add a random Attack into your [gold]Hand[/gold].",
+    "id": "CALAMITY",
+    "image": "https://assets.test/card_atlas/colorless/calamity.png",
+    "index": 6,
+    "is_available": true,
+    "is_stocked": false,
+    "name": "Calamity",
+    "on_sale": false,
+    "rarity": "Rare",
+    "type": "Power"
    }
   ],
-  "exhaust_pile_count": 2,
-  "floor": 7,
-  "hand": [
+  "decision": "shop",
+  "floor": 9,
+  "options": [
    {
-    "base_cost": 1,
-    "can_play": true,
-    "color": "green",
-    "cost": 1,
-    "damage_preview": {
-     "1": 6
+    "action": "buy_card",
+    "args": {
+     "card_index": 1
     },
-    "description": "Deal 6 damage.",
-    "description_rich": "Deal 6 damage.",
-    "id": "STRIKE_SILENT",
-    "image": "https://assets.test/card_atlas/silent/strike_silent.png",
-    "index": 0,
-    "name": "Strike",
-    "rarity": "Basic",
-    "stats": {
-     "damage": 6
-    },
-    "target_type": "AnyEnemy",
-    "type": "Attack",
-    "upgraded": false
+    "enabled": true,
+    "label": "Buy FLICK_FLACK.title (25g)"
    },
    {
-    "base_cost": 1,
-    "can_play": true,
-    "color": "green",
-    "cost": 1,
-    "description": "Gain 5 Block.",
-    "description_rich": "Gain 5 [gold]Block[/gold].",
-    "id": "DEFEND_SILENT",
-    "image": "https://assets.test/card_atlas/silent/defend_silent.png",
-    "index": 1,
-    "name": "Defend",
-    "rarity": "Basic",
-    "stats": {
-     "block": 5
+    "action": "buy_card",
+    "args": {
+     "card_index": 2
     },
-    "target_type": "None",
-    "type": "Skill",
-    "upgraded": false
+    "enabled": true,
+    "label": "Buy TACTICIAN.title (76g)"
    },
    {
-    "base_cost": 2,
-    "can_play": true,
-    "color": "green",
-    "cost": 2,
-    "description": "Retain.\nApply 7 Poison.",
-    "description_rich": "[gold]Retain[/gold].\nApply 7 [gold]Poison[/gold].",
-    "id": "SNAKEBITE",
-    "image": "https://assets.test/card_atlas/silent/snakebite.png",
-    "index": 2,
-    "name": "Snakebite",
-    "rarity": "Common",
-    "stats": {},
-    "target_type": "AnyEnemy",
-    "type": "Skill",
-    "upgraded": false
-   },
-   {
-    "base_cost": -1,
-    "can_play": false,
-    "color": "quest",
-    "cost": 0,
-    "description": "Unplayable.\nMarks a site of 600 extra Gold in the next Act.",
-    "description_rich": "[gold]Unplayable[/gold].\nMarks a site of 600 extra [gold]Gold[/gold] in the next Act.",
-    "id": "SPOILS_MAP",
-    "image": "https://assets.test/card_atlas/quest/spoils_map.png",
-    "index": 3,
-    "name": "Spoils Map",
-    "rarity": "Quest",
-    "stats": {},
-    "target_type": "None",
-    "type": "Quest",
-    "unplayable_reason": "blocked",
-    "upgraded": false
-   },
-   {
-    "base_cost": 1,
-    "can_play": true,
-    "color": "green",
-    "cost": 1,
-    "description": "Gain 5 Block.",
-    "description_rich": "Gain 5 [gold]Block[/gold].",
-    "id": "DEFEND_SILENT",
-    "image": "https://assets.test/card_atlas/silent/defend_silent.png",
-    "index": 4,
-    "name": "Defend",
-    "rarity": "Basic",
-    "stats": {
-     "block": 5
+    "action": "buy_card",
+    "args": {
+     "card_index": 3
     },
-    "target_type": "None",
-    "type": "Skill",
-    "upgraded": false
+    "enabled": true,
+    "label": "Buy DODGE_AND_ROLL.title (51g)"
+   },
+   {
+    "action": "buy_card",
+    "args": {
+     "card_index": 4
+    },
+    "enabled": true,
+    "label": "Buy FOOTWORK.title (75g)"
+   },
+   {
+    "action": "buy_card",
+    "args": {
+     "card_index": 5
+    },
+    "enabled": true,
+    "label": "Buy ULTIMATE_STRIKE.title (88g)"
+   },
+   {
+    "action": "buy_potion",
+    "args": {
+     "potion_index": 1
+    },
+    "enabled": true,
+    "label": "Buy POISON_POTION.title (50g)"
+   },
+   {
+    "action": "buy_potion",
+    "args": {
+     "potion_index": 2
+    },
+    "enabled": true,
+    "label": "Buy EXPLOSIVE_AMPOULE.title (48g)"
+   },
+   {
+    "action": "remove_card",
+    "args": {},
+    "enabled": true,
+    "label": "Remove a card (75g)"
+   },
+   {
+    "action": "leave_room",
+    "args": {},
+    "enabled": true,
+    "label": "Leave shop"
    }
   ],
-  "max_energy": 3,
-  "options": [],
   "player": {
    "block": 0,
    "deck": [
@@ -666,15 +435,47 @@
      "rarity": "Quest",
      "type": "Quest",
      "upgraded": false
+    },
+    {
+     "color": "green",
+     "cost": 1,
+     "description": "Deal 3 damage.\nAdd 2 Shivs into your Hand.",
+     "description_rich": "Deal 3 damage.\nAdd 2 Shivs into your Hand.",
+     "id": "LEADING_STRIKE",
+     "image": "https://assets.test/card_atlas/silent/leading_strike.png",
+     "index": 17,
+     "name": "Leading Strike",
+     "rarity": "Common",
+     "type": "Attack",
+     "upgraded": false
+    },
+    {
+     "color": "green",
+     "cost": 2,
+     "description": "Deal 15 damage.\nNext turn, draw 2 cards.",
+     "description_rich": "Deal 15 damage.\nNext turn, draw 2 cards.",
+     "id": "PREDATOR",
+     "image": "https://assets.test/card_atlas/silent/predator.png",
+     "index": 18,
+     "name": "Predator",
+     "rarity": "Common",
+     "type": "Attack",
+     "upgraded": false
     }
    ],
-   "gold": 209,
-   "hp": 36,
-   "image": "https://assets.test/character_sprites/silent.png",
+   "gold": 118,
+   "hp": 51,
    "max_hp": 70,
    "name": "Silent",
    "potion_slots": 3,
-   "potions": [],
+   "potions": [
+    {
+     "description": "Gain 2 Energy.",
+     "id": "ENERGY_POTION",
+     "image": "https://assets.test/potion_atlas/energy_potion.png",
+     "name": "Energy Potion"
+    }
+   ],
    "relics": [
     {
      "description": "At the start of each combat, draw 2 additional cards.",
@@ -688,24 +489,71 @@
      "image": "https://assets.test/relic_atlas/lead_paperweight.png",
      "name": "Lead Paperweight"
     }
-   ],
-   "rig": "https://assets.test/character_rigs/silent/silent",
-   "rig_arrow_x": 0.0,
-   "rig_arrow_y": -146.0,
-   "rig_bounds_h": 244.0,
-   "rig_bounds_w": 244.0,
-   "rig_scale": 0.29
+   ]
   },
-  "player_powers": [
+  "potions": [
    {
-    "amount": 2,
-    "display_amount": 2,
-    "id": "VULNERABLE",
-    "image": "https://assets.test/power_atlas/vulnerable_power.png",
-    "image_big": "https://assets.test/power_big/vulnerable_power.png",
-    "name": "Vulnerable"
+    "cost": 999999,
+    "description": "Gain 2 Energy.",
+    "id": "ENERGY_POTION",
+    "image": "https://assets.test/potion_atlas/energy_potion.png",
+    "index": 0,
+    "is_available": false,
+    "is_stocked": false,
+    "name": "Energy Potion"
+   },
+   {
+    "cost": 50,
+    "description": "Apply 6 Poison.",
+    "id": "POISON_POTION",
+    "image": "https://assets.test/potion_atlas/poison_potion.png",
+    "index": 1,
+    "is_available": true,
+    "is_stocked": true,
+    "name": "Poison Potion"
+   },
+   {
+    "cost": 48,
+    "description": "Deal 10 damage to ALL enemies.",
+    "id": "EXPLOSIVE_AMPOULE",
+    "image": "https://assets.test/potion_atlas/explosive_ampoule.png",
+    "index": 2,
+    "is_available": true,
+    "is_stocked": true,
+    "name": "Explosive Ampoule"
    }
   ],
-  "round": 7
+  "relics": [
+   {
+    "cost": 177,
+    "description": "Start each combat with 10 Block.",
+    "id": "ANCHOR",
+    "image": "https://assets.test/relic_atlas/anchor.png",
+    "index": 0,
+    "is_available": true,
+    "is_stocked": false,
+    "name": "Anchor"
+   },
+   {
+    "cost": 234,
+    "description": "At the start of each combat, procure a Potion-Shaped Rock.",
+    "id": "PETRIFIED_TOAD",
+    "image": "https://assets.test/relic_atlas/petrified_toad.png",
+    "index": 1,
+    "is_available": true,
+    "is_stocked": false,
+    "name": "Petrified Toad"
+   },
+   {
+    "cost": 179,
+    "description": "Upon pickup, raise your Max HP by 7 and heal all of your HP.",
+    "id": "LEES_WAFFLE",
+    "image": "https://assets.test/relic_atlas/lees_waffle.png",
+    "index": 2,
+    "is_available": true,
+    "is_stocked": false,
+    "name": "Lee's Waffle"
+   }
+  ]
  }
 }

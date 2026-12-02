@@ -1,5 +1,6 @@
 import { test, expect, devices, type Page } from "@playwright/test";
 import { reachCombat } from "./phoneHarness";
+import { audit } from "./tapAudit";
 import { menuItem } from "./topbarMenu";
 
 /**
@@ -258,5 +259,23 @@ test.describe("tablet in landscape", () => {
     // Second tap commits it.
     await first.click();
     await expect(slots).toHaveCount(before - 1);
+  });
+
+  // GH #1644: the shop zooms to fit the stage (never below 0.6), and at that
+  // zoom the price tags were ~41x31 px, under the 44 px tap floor. The gallery
+  // frames a full-stock shop at the stage this tablet leaves (1024x466).
+  test("the zoomed shop's price tags keep a 44px hit area", async ({ page }) => {
+    await page.goto("/gallery.html");
+    const shop = page.locator("section").filter({ hasText: "Shop (full stock, tablet landscape stage)" });
+    await shop.locator(".gs-shop-content").waitFor({ state: "visible" });
+    await page.waitForTimeout(1500); // art and rigs settle, the fit re-runs
+    // The case under test is the zoomed one; at zoom 1 the floor is trivial.
+    const zoom = Number(await shop.locator(".gs-shop-content").evaluate((el) => getComputedStyle(el).zoom));
+    expect(zoom, "shop zoom on the tablet stage").toBeLessThan(1);
+    await expect(shop.locator("button.gs-shop-pricebtn")).toHaveCount(7);
+    const { offenders, count, screens } = await audit(page, /tablet landscape stage/, "only");
+    expect(screens, "tablet-framed screens audited").toBe(1);
+    expect(count, "tap targets audited").toBeGreaterThanOrEqual(7);
+    expect(offenders, "tap targets under 44x44 (hit area included)").toEqual([]);
   });
 });

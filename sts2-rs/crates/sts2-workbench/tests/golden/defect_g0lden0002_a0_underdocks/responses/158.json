@@ -262,7 +262,6 @@
     "index": 2,
     "intents": [
      {
-      "damage": 1,
       "intent_image": "https://assets.test/intent_atlas/intent_debuff.png",
       "type": "Debuff"
      }

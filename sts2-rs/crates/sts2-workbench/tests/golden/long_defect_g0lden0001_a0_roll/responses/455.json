@@ -1,12 +1,70 @@
 {
- "available": false,
- "caveats": [
-  "The outlook score is the AI's shaped-return estimate of the run — a relative signal, not a win percentage.",
-  "A swing mixes your choice with the luck revealed after it (what the shop stocked, what the reward offered, how the fight rolled) — use “verify” to check whether the choice itself mattered.",
-  "Judgments are relative to the AI's own play style; a line that is weak for the AI may still be fine for a human plan."
- ],
- "points": [],
- "reason": "this run log has no recorded value data — play it in the workbench (rust backend + PPO checkpoint) to record a value curve",
- "summary": {},
- "turning_points": []
+ "config": {
+  "c_puct": 2.5,
+  "depth": 200,
+  "draw_widening_c": 2.0,
+  "hidden_info": "beliefdraw",
+  "seed": 1,
+  "sims": 48,
+  "threads": 1
+ },
+ "pv": null,
+ "scores": [
+  {
+   "action": "ZAP.title",
+   "hp_n": 0,
+   "hp_sd": null,
+   "is_best": true,
+   "low_confidence": false,
+   "mean_final_hp": null,
+   "q": 1.2591,
+   "q_saturated": false,
+   "stable_idx": 1,
+   "target_index": null,
+   "visits": 12,
+   "win_prob": 1.0
+  },
+  {
+   "action": "DEFEND_DEFECT.title",
+   "hp_n": 0,
+   "hp_sd": null,
+   "is_best": false,
+   "low_confidence": false,
+   "mean_final_hp": null,
+   "q": 1.2603,
+   "q_saturated": false,
+   "stable_idx": 0,
+   "target_index": null,
+   "visits": 12,
+   "win_prob": 1.0
+  },
+  {
+   "action": "DUALCAST.title",
+   "hp_n": 0,
+   "hp_sd": null,
+   "is_best": false,
+   "low_confidence": false,
+   "mean_final_hp": null,
+   "q": 1.2502,
+   "q_saturated": false,
+   "stable_idx": 2,
+   "target_index": null,
+   "visits": 12,
+   "win_prob": 1.0
+  },
+  {
+   "action": "end turn",
+   "hp_n": 0,
+   "hp_sd": null,
+   "is_best": false,
+   "low_confidence": false,
+   "mean_final_hp": null,
+   "q": 1.2394,
+   "q_saturated": false,
+   "stable_idx": -1,
+   "target_index": null,
+   "visits": 12,
+   "win_prob": 1.0
+  }
+ ]
 }

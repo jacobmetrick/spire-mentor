@@ -345,9 +345,43 @@
     "target_type": "None",
     "type": "Skill",
     "upgraded": false
+   },
+   {
+    "base_cost": -1,
+    "can_play": false,
+    "color": "colorless",
+    "cost": 0,
+    "description": "Unplayable.\nEthereal.\nWhenever you draw this card, lose Energy.",
+    "description_rich": "[gold]Unplayable[/gold].\n[gold]Ethereal[/gold].\nWhenever you draw this card, lose Energy.",
+    "id": "VOID",
+    "image": "https://assets.test/card_atlas/status/void.png",
+    "index": -1,
+    "name": "Void",
+    "rarity": "Status",
+    "stats": {},
+    "target_type": "None",
+    "type": "Status",
+    "upgraded": false
+   },
+   {
+    "base_cost": 0,
+    "can_play": false,
+    "color": "blue",
+    "cost": 0,
+    "description": "Gain Energy.\nAdd a Void into your Discard Pile.",
+    "description_rich": "Gain Energy.\nAdd a [gold]Void[/gold] into your [gold]Discard Pile[/gold].",
+    "id": "TURBO",
+    "image": "https://assets.test/card_atlas/defect/turbo.png",
+    "index": -1,
+    "name": "TURBO",
+    "rarity": "Common",
+    "stats": {},
+    "target_type": "None",
+    "type": "Skill",
+    "upgraded": false
    }
   ],
-  "discard_pile_count": 17,
+  "discard_pile_count": 19,
   "draw_pile": [
    {
     "base_cost": 1,
@@ -524,7 +558,7 @@
     "uid": 2
    }
   ],
-  "energy": 1,
+  "energy": 3,
   "energy_image": "https://assets.test/sprite_fonts/defect_energy_icon.png",
   "exhaust_pile": [
    {
@@ -581,23 +615,6 @@
     "target_type": "None",
     "type": "Quest",
     "unplayable_reason": "blocked",
-    "upgraded": false
-   },
-   {
-    "base_cost": 0,
-    "can_play": true,
-    "color": "blue",
-    "cost": 0,
-    "description": "Gain Energy.\nAdd a Void into your Discard Pile.",
-    "description_rich": "Gain Energy.\nAdd a [gold]Void[/gold] into your [gold]Discard Pile[/gold].",
-    "id": "TURBO",
-    "image": "https://assets.test/card_atlas/defect/turbo.png",
-    "index": 1,
-    "name": "TURBO",
-    "rarity": "Common",
-    "stats": {},
-    "target_type": "None",
-    "type": "Skill",
     "upgraded": false
    }
   ],

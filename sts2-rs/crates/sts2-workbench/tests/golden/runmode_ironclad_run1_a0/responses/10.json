@@ -47,7 +47,6 @@
     "index": 0,
     "intents": [
      {
-      "damage": 7,
       "type": "Buff"
      }
     ],

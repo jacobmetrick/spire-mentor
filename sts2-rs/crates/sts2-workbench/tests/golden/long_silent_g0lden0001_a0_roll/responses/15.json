@@ -1,7 +1,10 @@
 {
- "details": [],
+ "details": [
+  "Play Defend",
+  "You Block 8→13"
+ ],
  "error": null,
- "label": "Select Defend",
+ "label": "Play Defend",
  "step": {
   "action_label": "",
   "assets_base": "https://assets.test",
@@ -68,9 +71,28 @@
      "target_type": "None",
      "type": "Skill",
      "upgraded": false
+    },
+    {
+     "base_cost": 1,
+     "can_play": false,
+     "color": "green",
+     "cost": 1,
+     "description": "Gain 5 Block.",
+     "description_rich": "Gain 5 [gold]Block[/gold].",
+     "id": "DEFEND_SILENT",
+     "image": "https://assets.test/card_atlas/silent/defend_silent.png",
+     "index": -1,
+     "name": "Defend",
+     "rarity": "Basic",
+     "stats": {
+      "block": 5
+     },
+     "target_type": "None",
+     "type": "Skill",
+     "upgraded": false
     }
    ],
-   "discard_pile_count": 2,
+   "discard_pile_count": 3,
    "draw_pile": [
     {
      "base_cost": 1,
@@ -229,7 +251,7 @@
    "enemies": [
     {
      "block": 0,
-     "hp": 22,
+     "hp": 16,
      "image": "https://assets.test/monsters/fuzzy_wurm_crawler.png",
      "index": 0,
      "intents": [
@@ -273,7 +295,7 @@
      "uid": 2
     }
    ],
-   "energy": 2,
+   "energy": 1,
    "energy_image": "https://assets.test/sprite_fonts/silent_energy_icon.png",
    "exhaust_pile": [],
    "exhaust_pile_count": 0,
@@ -306,25 +328,6 @@
      "can_play": true,
      "color": "green",
      "cost": 1,
-     "description": "Gain 5 Block.",
-     "description_rich": "Gain 5 [gold]Block[/gold].",
-     "id": "DEFEND_SILENT",
-     "image": "https://assets.test/card_atlas/silent/defend_silent.png",
-     "index": 1,
-     "name": "Defend",
-     "rarity": "Basic",
-     "stats": {
-      "block": 5
-     },
-     "target_type": "None",
-     "type": "Skill",
-     "upgraded": false
-    },
-    {
-     "base_cost": 1,
-     "can_play": true,
-     "color": "green",
-     "cost": 1,
      "damage_preview": {
       "0": 6
      },
@@ -332,7 +335,7 @@
      "description_rich": "Deal 6 damage.",
      "id": "STRIKE_SILENT",
      "image": "https://assets.test/card_atlas/silent/strike_silent.png",
-     "index": 2,
+     "index": 1,
      "name": "Strike",
      "rarity": "Basic",
      "stats": {
@@ -346,7 +349,7 @@
    "max_energy": 3,
    "options": [],
    "player": {
-    "block": 8,
+    "block": 13,
     "deck": [
      {
       "color": "green",

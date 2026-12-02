@@ -72,10 +72,12 @@ publish() {
   git -C "$repo" push -q --force origin "$c:$STATUS_REF" 2>/dev/null || true
 }
 
-# Open PRs labelled `queued`, oldest first: "<number>" per line.
+# Open PRs labelled `queued`, oldest first: "<number>" per line. The label is
+# filtered here, not with `--label`: that goes through GitHub's search index,
+# which once lagged for hours and left the queue looking empty (2026-12-02).
 queued_prs() {
-  gh pr list -R "$slug" --label queued --state open --limit 100 \
-    --json number --jq '.[].number' | sort -n
+  gh pr list -R "$slug" --state open --limit 200 --json number,labels \
+    --jq '.[] | select(any(.labels[]; .name == "queued")) | .number' | sort -n
 }
 
 eject() { # eject PR REASON [LOGFILE]
@@ -200,10 +202,11 @@ land_batch() { # land_batch PR…
   land_batch "${merged[@]:half}"
 }
 
-# Merged PRs labelled `verify-after`: "<number> <merge commit>" per line.
+# Merged PRs labelled `verify-after`: "<number> <merge commit>" per line
+# (label filtered here, as in queued_prs).
 unverified_prs() {
-  gh pr list -R "$slug" --label verify-after --state merged --limit 50 \
-    --json number,mergeCommit --jq '.[] | "\(.number) \(.mergeCommit.oid)"'
+  gh pr list -R "$slug" --state merged --limit 100 --json number,mergeCommit,labels \
+    --jq '.[] | select(any(.labels[]; .name == "verify-after")) | "\(.number) \(.mergeCommit.oid)"'
 }
 
 verify_after() {

@@ -1,0 +1,930 @@
+{
+ "details": [],
+ "error": null,
+ "label": "Take Card Upgrade Service",
+ "step": {
+  "action_label": "",
+  "assets_base": "https://assets.test",
+  "chosen_action": null,
+  "decision": "card_select",
+  "idx": 0,
+  "meta": {
+   "act": 1,
+   "act_name": "Overgrowth",
+   "bg_col": 3,
+   "bg_row": 3,
+   "bg_seed": "11180935036767329045",
+   "floor": 4,
+   "step_no": 0,
+   "turn": null
+  },
+  "pv": null,
+  "scores": [],
+  "source": "live",
+  "state": {
+   "act": 1,
+   "act1": "overgrowth",
+   "act_name": "Overgrowth",
+   "ascension": 0,
+   "bg_col": 3,
+   "bg_row": 3,
+   "bg_seed": "11180935036767329045",
+   "can_skip": true,
+   "cards": [
+    {
+     "color": "red",
+     "cost": 1,
+     "description": "Deal 6 damage.",
+     "description_rich": "Deal 6 damage.",
+     "id": "STRIKE_IRONCLAD",
+     "image": "https://assets.test/card_atlas/ironclad/strike_ironclad.png",
+     "index": 0,
+     "name": "Strike",
+     "rarity": "Basic",
+     "type": "Attack",
+     "upgrade_preview": {
+      "color": "red",
+      "cost": 1,
+      "description": "Deal 9 damage.",
+      "description_rich": "Deal 9 damage.",
+      "id": "STRIKE_IRONCLAD",
+      "image": "https://assets.test/card_atlas/ironclad/strike_ironclad.png",
+      "index": 0,
+      "name": "Strike",
+      "rarity": "Basic",
+      "type": "Attack",
+      "upgraded": true
+     },
+     "upgraded": false
+    },
+    {
+     "color": "red",
+     "cost": 1,
+     "description": "Deal 6 damage.",
+     "description_rich": "Deal 6 damage.",
+     "id": "STRIKE_IRONCLAD",
+     "image": "https://assets.test/card_atlas/ironclad/strike_ironclad.png",
+     "index": 1,
+     "name": "Strike",
+     "rarity": "Basic",
+     "type": "Attack",
+     "upgrade_preview": {
+      "color": "red",
+      "cost": 1,
+      "description": "Deal 9 damage.",
+      "description_rich": "Deal 9 damage.",
+      "id": "STRIKE_IRONCLAD",
+      "image": "https://assets.test/card_atlas/ironclad/strike_ironclad.png",
+      "index": 1,
+      "name": "Strike",
+      "rarity": "Basic",
+      "type": "Attack",
+      "upgraded": true
+     },
+     "upgraded": false
+    },
+    {
+     "color": "red",
+     "cost": 1,
+     "description": "Deal 6 damage.",
+     "description_rich": "Deal 6 damage.",
+     "id": "STRIKE_IRONCLAD",
+     "image": "https://assets.test/card_atlas/ironclad/strike_ironclad.png",
+     "index": 2,
+     "name": "Strike",
+     "rarity": "Basic",
+     "type": "Attack",
+     "upgrade_preview": {
+      "color": "red",
+      "cost": 1,
+      "description": "Deal 9 damage.",
+      "description_rich": "Deal 9 damage.",
+      "id": "STRIKE_IRONCLAD",
+      "image": "https://assets.test/card_atlas/ironclad/strike_ironclad.png",
+      "index": 2,
+      "name": "Strike",
+      "rarity": "Basic",
+      "type": "Attack",
+      "upgraded": true
+     },
+     "upgraded": false
+    },
+    {
+     "color": "red",
+     "cost": 1,
+     "description": "Deal 6 damage.",
+     "description_rich": "Deal 6 damage.",
+     "id": "STRIKE_IRONCLAD",
+     "image": "https://assets.test/card_atlas/ironclad/strike_ironclad.png",
+     "index": 3,
+     "name": "Strike",
+     "rarity": "Basic",
+     "type": "Attack",
+     "upgrade_preview": {
+      "color": "red",
+      "cost": 1,
+      "description": "Deal 9 damage.",
+      "description_rich": "Deal 9 damage.",
+      "id": "STRIKE_IRONCLAD",
+      "image": "https://assets.test/card_atlas/ironclad/strike_ironclad.png",
+      "index": 3,
+      "name": "Strike",
+      "rarity": "Basic",
+      "type": "Attack",
+      "upgraded": true
+     },
+     "upgraded": false
+    },
+    {
+     "color": "red",
+     "cost": 1,
+     "description": "Deal 6 damage.",
+     "description_rich": "Deal 6 damage.",
+     "id": "STRIKE_IRONCLAD",
+     "image": "https://assets.test/card_atlas/ironclad/strike_ironclad.png",
+     "index": 4,
+     "name": "Strike",
+     "rarity": "Basic",
+     "type": "Attack",
+     "upgrade_preview": {
+      "color": "red",
+      "cost": 1,
+      "description": "Deal 9 damage.",
+      "description_rich": "Deal 9 damage.",
+      "id": "STRIKE_IRONCLAD",
+      "image": "https://assets.test/card_atlas/ironclad/strike_ironclad.png",
+      "index": 4,
+      "name": "Strike",
+      "rarity": "Basic",
+      "type": "Attack",
+      "upgraded": true
+     },
+     "upgraded": false
+    },
+    {
+     "color": "red",
+     "cost": 1,
+     "description": "Gain 5 Block.",
+     "description_rich": "Gain 5 Block.",
+     "id": "DEFEND_IRONCLAD",
+     "image": "https://assets.test/card_atlas/ironclad/defend_ironclad.png",
+     "index": 5,
+     "name": "Defend",
+     "rarity": "Basic",
+     "type": "Skill",
+     "upgrade_preview": {
+      "color": "red",
+      "cost": 1,
+      "description": "Gain 8 Block.",
+      "description_rich": "Gain 8 Block.",
+      "id": "DEFEND_IRONCLAD",
+      "image": "https://assets.test/card_atlas/ironclad/defend_ironclad.png",
+      "index": 5,
+      "name": "Defend",
+      "rarity": "Basic",
+      "type": "Skill",
+      "upgraded": true
+     },
+     "upgraded": false
+    },
+    {
+     "color": "red",
+     "cost": 1,
+     "description": "Gain 5 Block.",
+     "description_rich": "Gain 5 Block.",
+     "id": "DEFEND_IRONCLAD",
+     "image": "https://assets.test/card_atlas/ironclad/defend_ironclad.png",
+     "index": 6,
+     "name": "Defend",
+     "rarity": "Basic",
+     "type": "Skill",
+     "upgrade_preview": {
+      "color": "red",
+      "cost": 1,
+      "description": "Gain 8 Block.",
+      "description_rich": "Gain 8 Block.",
+      "id": "DEFEND_IRONCLAD",
+      "image": "https://assets.test/card_atlas/ironclad/defend_ironclad.png",
+      "index": 6,
+      "name": "Defend",
+      "rarity": "Basic",
+      "type": "Skill",
+      "upgraded": true
+     },
+     "upgraded": false
+    },
+    {
+     "color": "red",
+     "cost": 1,
+     "description": "Gain 5 Block.",
+     "description_rich": "Gain 5 Block.",
+     "id": "DEFEND_IRONCLAD",
+     "image": "https://assets.test/card_atlas/ironclad/defend_ironclad.png",
+     "index": 7,
+     "name": "Defend",
+     "rarity": "Basic",
+     "type": "Skill",
+     "upgrade_preview": {
+      "color": "red",
+      "cost": 1,
+      "description": "Gain 8 Block.",
+      "description_rich": "Gain 8 Block.",
+      "id": "DEFEND_IRONCLAD",
+      "image": "https://assets.test/card_atlas/ironclad/defend_ironclad.png",
+      "index": 7,
+      "name": "Defend",
+      "rarity": "Basic",
+      "type": "Skill",
+      "upgraded": true
+     },
+     "upgraded": false
+    },
+    {
+     "color": "red",
+     "cost": 1,
+     "description": "Gain 5 Block.",
+     "description_rich": "Gain 5 Block.",
+     "id": "DEFEND_IRONCLAD",
+     "image": "https://assets.test/card_atlas/ironclad/defend_ironclad.png",
+     "index": 8,
+     "name": "Defend",
+     "rarity": "Basic",
+     "type": "Skill",
+     "upgrade_preview": {
+      "color": "red",
+      "cost": 1,
+      "description": "Gain 8 Block.",
+      "description_rich": "Gain 8 Block.",
+      "id": "DEFEND_IRONCLAD",
+      "image": "https://assets.test/card_atlas/ironclad/defend_ironclad.png",
+      "index": 8,
+      "name": "Defend",
+      "rarity": "Basic",
+      "type": "Skill",
+      "upgraded": true
+     },
+     "upgraded": false
+    },
+    {
+     "color": "red",
+     "cost": 2,
+     "description": "Deal 8 damage.\nApply 2 Vulnerable.",
+     "description_rich": "Deal 8 damage.\nApply 2 Vulnerable.",
+     "id": "BASH",
+     "image": "https://assets.test/card_atlas/ironclad/bash.png",
+     "index": 9,
+     "name": "Bash",
+     "rarity": "Basic",
+     "type": "Attack",
+     "upgrade_preview": {
+      "color": "red",
+      "cost": 2,
+      "description": "Deal 10 damage.\nApply 3 Vulnerable.",
+      "description_rich": "Deal 10 damage.\nApply 3 Vulnerable.",
+      "id": "BASH",
+      "image": "https://assets.test/card_atlas/ironclad/bash.png",
+      "index": 9,
+      "name": "Bash",
+      "rarity": "Basic",
+      "type": "Attack",
+      "upgraded": true
+     },
+     "upgraded": false
+    },
+    {
+     "color": "red",
+     "cost": 1,
+     "description": "Deal 10 damage.\nDouble the enemy's Vulnerable.\nExhaust.",
+     "description_rich": "Deal 10 damage.\nDouble the enemy's Vulnerable.\n[gold]Exhaust[/gold].",
+     "id": "MOLTEN_FIST",
+     "image": "https://assets.test/card_atlas/ironclad/molten_fist.png",
+     "index": 10,
+     "name": "Molten Fist",
+     "rarity": "Common",
+     "type": "Attack",
+     "upgrade_preview": {
+      "color": "red",
+      "cost": 1,
+      "description": "Deal 14 damage.\nDouble the enemy's Vulnerable.\nExhaust.",
+      "description_rich": "Deal 14 damage.\nDouble the enemy's Vulnerable.\n[gold]Exhaust[/gold].",
+      "id": "MOLTEN_FIST",
+      "image": "https://assets.test/card_atlas/ironclad/molten_fist.png",
+      "index": 10,
+      "name": "Molten Fist",
+      "rarity": "Common",
+      "type": "Attack",
+      "upgraded": true
+     },
+     "upgraded": false
+    },
+    {
+     "color": "red",
+     "cost": 1,
+     "description": "Gain 6 Block.\nApply 1 Vulnerable.",
+     "description_rich": "Gain 6 Block.\nApply 1 Vulnerable.",
+     "id": "TAUNT",
+     "image": "https://assets.test/card_atlas/ironclad/taunt.png",
+     "index": 11,
+     "name": "Taunt",
+     "rarity": "Common",
+     "type": "Skill",
+     "upgrade_preview": {
+      "color": "red",
+      "cost": 1,
+      "description": "Gain 7 Block.\nApply 2 Vulnerable.",
+      "description_rich": "Gain 7 Block.\nApply 2 Vulnerable.",
+      "id": "TAUNT",
+      "image": "https://assets.test/card_atlas/ironclad/taunt.png",
+      "index": 11,
+      "name": "Taunt",
+      "rarity": "Common",
+      "type": "Skill",
+      "upgraded": true
+     },
+     "upgraded": false
+    },
+    {
+     "color": "red",
+     "cost": 1,
+     "description": "Deal 5 damage X times.",
+     "description_rich": "Deal 5 damage X times.",
+     "id": "TWIN_STRIKE",
+     "image": "https://assets.test/card_atlas/ironclad/twin_strike.png",
+     "index": 12,
+     "name": "Twin Strike",
+     "rarity": "Common",
+     "type": "Attack",
+     "upgrade_preview": {
+      "color": "red",
+      "cost": 1,
+      "description": "Deal 7 damage X times.",
+      "description_rich": "Deal 7 damage X times.",
+      "id": "TWIN_STRIKE",
+      "image": "https://assets.test/card_atlas/ironclad/twin_strike.png",
+      "index": 12,
+      "name": "Twin Strike",
+      "rarity": "Common",
+      "type": "Attack",
+      "upgraded": true
+     },
+     "upgraded": false
+    },
+    {
+     "color": "red",
+     "cost": 0,
+     "description": "Deal 6 damage.\nAdd a copy of this card into your Discard Pile.",
+     "description_rich": "Deal 6 damage.\nAdd a copy of this card into your Discard Pile.",
+     "id": "ANGER",
+     "image": "https://assets.test/card_atlas/ironclad/anger.png",
+     "index": 13,
+     "name": "Anger",
+     "rarity": "Common",
+     "type": "Attack",
+     "upgrade_preview": {
+      "color": "red",
+      "cost": 0,
+      "description": "Deal 8 damage.\nAdd a copy of this card into your Discard Pile.",
+      "description_rich": "Deal 8 damage.\nAdd a copy of this card into your Discard Pile.",
+      "id": "ANGER",
+      "image": "https://assets.test/card_atlas/ironclad/anger.png",
+      "index": 13,
+      "name": "Anger",
+      "rarity": "Common",
+      "type": "Attack",
+      "upgraded": true
+     },
+     "upgraded": false
+    },
+    {
+     "color": "red",
+     "cost": 1,
+     "description": "Lose 1 HP.\nDeal 9 damage to ALL enemies.",
+     "description_rich": "Lose 1 HP.\nDeal 9 damage to ALL enemies.",
+     "id": "BREAKTHROUGH",
+     "image": "https://assets.test/card_atlas/ironclad/breakthrough.png",
+     "index": 14,
+     "name": "Breakthrough",
+     "rarity": "Common",
+     "type": "Attack",
+     "upgrade_preview": {
+      "color": "red",
+      "cost": 1,
+      "description": "Lose 1 HP.\nDeal 13 damage to ALL enemies.",
+      "description_rich": "Lose 1 HP.\nDeal 13 damage to ALL enemies.",
+      "id": "BREAKTHROUGH",
+      "image": "https://assets.test/card_atlas/ironclad/breakthrough.png",
+      "index": 14,
+      "name": "Breakthrough",
+      "rarity": "Common",
+      "type": "Attack",
+      "upgraded": true
+     },
+     "upgraded": false
+    },
+    {
+     "color": "red",
+     "cost": 1,
+     "description": "Gain 6 Block.\nApply 1 Vulnerable.",
+     "description_rich": "Gain 6 Block.\nApply 1 Vulnerable.",
+     "enchantment": "STEADY",
+     "enchantment_amount": 1,
+     "id": "TAUNT",
+     "image": "https://assets.test/card_atlas/ironclad/taunt.png",
+     "index": 15,
+     "name": "Taunt",
+     "rarity": "Common",
+     "type": "Skill",
+     "upgrade_preview": {
+      "color": "red",
+      "cost": 1,
+      "description": "Gain 7 Block.\nApply 2 Vulnerable.",
+      "description_rich": "Gain 7 Block.\nApply 2 Vulnerable.",
+      "enchantment": "STEADY",
+      "enchantment_amount": 1,
+      "id": "TAUNT",
+      "image": "https://assets.test/card_atlas/ironclad/taunt.png",
+      "index": 15,
+      "name": "Taunt",
+      "rarity": "Common",
+      "type": "Skill",
+      "upgraded": true
+     },
+     "upgraded": false
+    },
+    {
+     "color": "red",
+     "cost": 1,
+     "description": "Deal damage equal to your Block.",
+     "description_rich": "Deal damage equal to your [gold]Block[/gold].",
+     "id": "BODY_SLAM",
+     "image": "https://assets.test/card_atlas/ironclad/body_slam.png",
+     "index": 16,
+     "name": "Body Slam",
+     "rarity": "Common",
+     "type": "Attack",
+     "upgrade_preview": {
+      "color": "red",
+      "cost": 0,
+      "description": "Deal damage equal to your Block.",
+      "description_rich": "Deal damage equal to your [gold]Block[/gold].",
+      "id": "BODY_SLAM",
+      "image": "https://assets.test/card_atlas/ironclad/body_slam.png",
+      "index": 16,
+      "name": "Body Slam",
+      "rarity": "Common",
+      "type": "Attack",
+      "upgraded": true
+     },
+     "upgraded": false
+    },
+    {
+     "color": "red",
+     "cost": 1,
+     "description": "Gain 5 Block.\nUpgrade a card in your Hand.",
+     "description_rich": "Gain 5 Block.\nUpgrade a card in your Hand.",
+     "id": "ARMAMENTS",
+     "image": "https://assets.test/card_atlas/ironclad/armaments.png",
+     "index": 17,
+     "name": "Armaments",
+     "rarity": "Common",
+     "type": "Skill",
+     "upgrade_preview": {
+      "color": "red",
+      "cost": 1,
+      "description": "Gain 5 Block.\nUpgrade ALL cards in your Hand.",
+      "description_rich": "Gain 5 Block.\nUpgrade ALL cards in your Hand.",
+      "id": "ARMAMENTS",
+      "image": "https://assets.test/card_atlas/ironclad/armaments.png",
+      "index": 17,
+      "name": "Armaments",
+      "rarity": "Common",
+      "type": "Skill",
+      "upgraded": true
+     },
+     "upgraded": false
+    }
+   ],
+   "context": "upgrade",
+   "decision": "card_select",
+   "floor": 4,
+   "game_mode": "blitz",
+   "game_version": "v0.113.0",
+   "max_select": 1,
+   "min_select": 1,
+   "options": [
+    {
+     "action": "select_cards",
+     "args": {
+      "indices": "0"
+     },
+     "enabled": true,
+     "label": "STRIKE_IRONCLAD.title"
+    },
+    {
+     "action": "select_cards",
+     "args": {
+      "indices": "1"
+     },
+     "enabled": true,
+     "label": "STRIKE_IRONCLAD.title"
+    },
+    {
+     "action": "select_cards",
+     "args": {
+      "indices": "2"
+     },
+     "enabled": true,
+     "label": "STRIKE_IRONCLAD.title"
+    },
+    {
+     "action": "select_cards",
+     "args": {
+      "indices": "3"
+     },
+     "enabled": true,
+     "label": "STRIKE_IRONCLAD.title"
+    },
+    {
+     "action": "select_cards",
+     "args": {
+      "indices": "4"
+     },
+     "enabled": true,
+     "label": "STRIKE_IRONCLAD.title"
+    },
+    {
+     "action": "select_cards",
+     "args": {
+      "indices": "5"
+     },
+     "enabled": true,
+     "label": "DEFEND_IRONCLAD.title"
+    },
+    {
+     "action": "select_cards",
+     "args": {
+      "indices": "6"
+     },
+     "enabled": true,
+     "label": "DEFEND_IRONCLAD.title"
+    },
+    {
+     "action": "select_cards",
+     "args": {
+      "indices": "7"
+     },
+     "enabled": true,
+     "label": "DEFEND_IRONCLAD.title"
+    },
+    {
+     "action": "select_cards",
+     "args": {
+      "indices": "8"
+     },
+     "enabled": true,
+     "label": "DEFEND_IRONCLAD.title"
+    },
+    {
+     "action": "select_cards",
+     "args": {
+      "indices": "9"
+     },
+     "enabled": true,
+     "label": "BASH.title"
+    },
+    {
+     "action": "select_cards",
+     "args": {
+      "indices": "10"
+     },
+     "enabled": true,
+     "label": "MOLTEN_FIST.title"
+    },
+    {
+     "action": "select_cards",
+     "args": {
+      "indices": "11"
+     },
+     "enabled": true,
+     "label": "TAUNT.title"
+    },
+    {
+     "action": "select_cards",
+     "args": {
+      "indices": "12"
+     },
+     "enabled": true,
+     "label": "TWIN_STRIKE.title"
+    },
+    {
+     "action": "select_cards",
+     "args": {
+      "indices": "13"
+     },
+     "enabled": true,
+     "label": "ANGER.title"
+    },
+    {
+     "action": "select_cards",
+     "args": {
+      "indices": "14"
+     },
+     "enabled": true,
+     "label": "BREAKTHROUGH.title"
+    },
+    {
+     "action": "select_cards",
+     "args": {
+      "indices": "15"
+     },
+     "enabled": true,
+     "label": "TAUNT.title"
+    },
+    {
+     "action": "select_cards",
+     "args": {
+      "indices": "16"
+     },
+     "enabled": true,
+     "label": "BODY_SLAM.title"
+    },
+    {
+     "action": "select_cards",
+     "args": {
+      "indices": "17"
+     },
+     "enabled": true,
+     "label": "ARMAMENTS.title"
+    },
+    {
+     "action": "skip_select",
+     "args": {},
+     "enabled": true,
+     "label": "Skip"
+    }
+   ],
+   "player": {
+    "block": 0,
+    "deck": [
+     {
+      "color": "red",
+      "cost": 1,
+      "description": "Deal 6 damage.",
+      "description_rich": "Deal 6 damage.",
+      "id": "STRIKE_IRONCLAD",
+      "image": "https://assets.test/card_atlas/ironclad/strike_ironclad.png",
+      "index": 0,
+      "name": "Strike",
+      "rarity": "Basic",
+      "type": "Attack",
+      "upgraded": false
+     },
+     {
+      "color": "red",
+      "cost": 1,
+      "description": "Deal 6 damage.",
+      "description_rich": "Deal 6 damage.",
+      "id": "STRIKE_IRONCLAD",
+      "image": "https://assets.test/card_atlas/ironclad/strike_ironclad.png",
+      "index": 1,
+      "name": "Strike",
+      "rarity": "Basic",
+      "type": "Attack",
+      "upgraded": false
+     },
+     {
+      "color": "red",
+      "cost": 1,
+      "description": "Deal 6 damage.",
+      "description_rich": "Deal 6 damage.",
+      "id": "STRIKE_IRONCLAD",
+      "image": "https://assets.test/card_atlas/ironclad/strike_ironclad.png",
+      "index": 2,
+      "name": "Strike",
+      "rarity": "Basic",
+      "type": "Attack",
+      "upgraded": false
+     },
+     {
+      "color": "red",
+      "cost": 1,
+      "description": "Deal 6 damage.",
+      "description_rich": "Deal 6 damage.",
+      "id": "STRIKE_IRONCLAD",
+      "image": "https://assets.test/card_atlas/ironclad/strike_ironclad.png",
+      "index": 3,
+      "name": "Strike",
+      "rarity": "Basic",
+      "type": "Attack",
+      "upgraded": false
+     },
+     {
+      "color": "red",
+      "cost": 1,
+      "description": "Deal 6 damage.",
+      "description_rich": "Deal 6 damage.",
+      "id": "STRIKE_IRONCLAD",
+      "image": "https://assets.test/card_atlas/ironclad/strike_ironclad.png",
+      "index": 4,
+      "name": "Strike",
+      "rarity": "Basic",
+      "type": "Attack",
+      "upgraded": false
+     },
+     {
+      "color": "red",
+      "cost": 1,
+      "description": "Gain 5 Block.",
+      "description_rich": "Gain 5 Block.",
+      "id": "DEFEND_IRONCLAD",
+      "image": "https://assets.test/card_atlas/ironclad/defend_ironclad.png",
+      "index": 5,
+      "name": "Defend",
+      "rarity": "Basic",
+      "type": "Skill",
+      "upgraded": false
+     },
+     {
+      "color": "red",
+      "cost": 1,
+      "description": "Gain 5 Block.",
+      "description_rich": "Gain 5 Block.",
+      "id": "DEFEND_IRONCLAD",
+      "image": "https://assets.test/card_atlas/ironclad/defend_ironclad.png",
+      "index": 6,
+      "name": "Defend",
+      "rarity": "Basic",
+      "type": "Skill",
+      "upgraded": false
+     },
+     {
+      "color": "red",
+      "cost": 1,
+      "description": "Gain 5 Block.",
+      "description_rich": "Gain 5 Block.",
+      "id": "DEFEND_IRONCLAD",
+      "image": "https://assets.test/card_atlas/ironclad/defend_ironclad.png",
+      "index": 7,
+      "name": "Defend",
+      "rarity": "Basic",
+      "type": "Skill",
+      "upgraded": false
+     },
+     {
+      "color": "red",
+      "cost": 1,
+      "description": "Gain 5 Block.",
+      "description_rich": "Gain 5 Block.",
+      "id": "DEFEND_IRONCLAD",
+      "image": "https://assets.test/card_atlas/ironclad/defend_ironclad.png",
+      "index": 8,
+      "name": "Defend",
+      "rarity": "Basic",
+      "type": "Skill",
+      "upgraded": false
+     },
+     {
+      "color": "red",
+      "cost": 2,
+      "description": "Deal 8 damage.\nApply 2 Vulnerable.",
+      "description_rich": "Deal 8 damage.\nApply 2 Vulnerable.",
+      "id": "BASH",
+      "image": "https://assets.test/card_atlas/ironclad/bash.png",
+      "index": 9,
+      "name": "Bash",
+      "rarity": "Basic",
+      "type": "Attack",
+      "upgraded": false
+     },
+     {
+      "color": "red",
+      "cost": 1,
+      "description": "Deal 10 damage.\nDouble the enemy's Vulnerable.\nExhaust.",
+      "description_rich": "Deal 10 damage.\nDouble the enemy's Vulnerable.\n[gold]Exhaust[/gold].",
+      "id": "MOLTEN_FIST",
+      "image": "https://assets.test/card_atlas/ironclad/molten_fist.png",
+      "index": 10,
+      "name": "Molten Fist",
+      "rarity": "Common",
+      "type": "Attack",
+      "upgraded": false
+     },
+     {
+      "color": "red",
+      "cost": 1,
+      "description": "Gain 6 Block.\nApply 1 Vulnerable.",
+      "description_rich": "Gain 6 Block.\nApply 1 Vulnerable.",
+      "id": "TAUNT",
+      "image": "https://assets.test/card_atlas/ironclad/taunt.png",
+      "index": 11,
+      "name": "Taunt",
+      "rarity": "Common",
+      "type": "Skill",
+      "upgraded": false
+     },
+     {
+      "color": "red",
+      "cost": 1,
+      "description": "Deal 5 damage X times.",
+      "description_rich": "Deal 5 damage X times.",
+      "id": "TWIN_STRIKE",
+      "image": "https://assets.test/card_atlas/ironclad/twin_strike.png",
+      "index": 12,
+      "name": "Twin Strike",
+      "rarity": "Common",
+      "type": "Attack",
+      "upgraded": false
+     },
+     {
+      "color": "red",
+      "cost": 0,
+      "description": "Deal 6 damage.\nAdd a copy of this card into your Discard Pile.",
+      "description_rich": "Deal 6 damage.\nAdd a copy of this card into your Discard Pile.",
+      "id": "ANGER",
+      "image": "https://assets.test/card_atlas/ironclad/anger.png",
+      "index": 13,
+      "name": "Anger",
+      "rarity": "Common",
+      "type": "Attack",
+      "upgraded": false
+     },
+     {
+      "color": "red",
+      "cost": 1,
+      "description": "Lose 1 HP.\nDeal 9 damage to ALL enemies.",
+      "description_rich": "Lose 1 HP.\nDeal 9 damage to ALL enemies.",
+      "id": "BREAKTHROUGH",
+      "image": "https://assets.test/card_atlas/ironclad/breakthrough.png",
+      "index": 14,
+      "name": "Breakthrough",
+      "rarity": "Common",
+      "type": "Attack",
+      "upgraded": false
+     },
+     {
+      "color": "red",
+      "cost": 1,
+      "description": "Gain 6 Block.\nApply 1 Vulnerable.",
+      "description_rich": "Gain 6 Block.\nApply 1 Vulnerable.",
+      "enchantment": "STEADY",
+      "enchantment_amount": 1,
+      "id": "TAUNT",
+      "image": "https://assets.test/card_atlas/ironclad/taunt.png",
+      "index": 15,
+      "name": "Taunt",
+      "rarity": "Common",
+      "type": "Skill",
+      "upgraded": false
+     },
+     {
+      "color": "red",
+      "cost": 1,
+      "description": "Deal damage equal to your Block.",
+      "description_rich": "Deal damage equal to your [gold]Block[/gold].",
+      "id": "BODY_SLAM",
+      "image": "https://assets.test/card_atlas/ironclad/body_slam.png",
+      "index": 16,
+      "name": "Body Slam",
+      "rarity": "Common",
+      "type": "Attack",
+      "upgraded": false
+     },
+     {
+      "color": "red",
+      "cost": 1,
+      "description": "Gain 5 Block.\nUpgrade a card in your Hand.",
+      "description_rich": "Gain 5 Block.\nUpgrade a card in your Hand.",
+      "id": "ARMAMENTS",
+      "image": "https://assets.test/card_atlas/ironclad/armaments.png",
+      "index": 17,
+      "name": "Armaments",
+      "rarity": "Common",
+      "type": "Skill",
+      "upgraded": false
+     }
+    ],
+    "gold": 99,
+    "hp": 71,
+    "max_hp": 80,
+    "name": "Ironclad",
+    "potion_slots": 3,
+    "potions": [
+     {
+      "description": "Draw 3 cards.",
+      "id": "SWIFT_POTION",
+      "image": "https://assets.test/potion_atlas/swift_potion.png",
+      "name": "Swift Potion"
+     }
+    ],
+    "relics": [
+     {
+      "description": "At the end of combat, heal 6 HP.",
+      "id": "BURNING_BLOOD",
+      "image": "https://assets.test/relic_atlas/burning_blood.png",
+      "name": "Burning Blood"
+     }
+    ]
+   }
+  }
+ }
+}

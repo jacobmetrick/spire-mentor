@@ -378,8 +378,10 @@ export default function CardReward({ step, onChoose }: { step: Step; onChoose?: 
   // advisor rail below appears, the fit layer because the banner art landing
   // (or a new reward's card text wrapping to another line) moves the natural
   // height under us. That cannot loop: `fitRewardCardWidth` decides from
-  // width-INVARIANT measurements, so re-measuring after a rung change returns
-  // the same rung.
+  // width-INVARIANT measurements (the row's wrap is predicted per rung, not
+  // read off the current one), so re-measuring after a rung change returns
+  // the same rung. Reading the wrap off the current rung flipped a phone's
+  // trio between one line and two for good (GH #1209).
   const frameRef = useRef<HTMLDivElement>(null);
   const fitRef = useRef<HTMLDivElement>(null);
   const rowRef = useRef<HTMLDivElement>(null);
@@ -387,9 +389,19 @@ export default function CardReward({ step, onChoose }: { step: Step; onChoose?: 
   useLayoutEffect(() => {
     const frame = frameRef.current, fit = fitRef.current, row = rowRef.current;
     if (!frame || !fit || !row || typeof ResizeObserver === "undefined") return;
+    const px = (v: string) => parseFloat(v) || 0; // "normal" gap -> 0
     const measure = () =>
-      setCardW((w) => fitRewardCardWidth(
-        REWARD_CARD_LADDER, frame.clientHeight, fit.offsetHeight, row.offsetHeight, w));
+      setCardW((w) => {
+        const fs = getComputedStyle(fit), rs = getComputedStyle(row);
+        const slot = row.firstElementChild as HTMLElement | null;
+        return fitRewardCardWidth(REWARD_CARD_LADDER, frame.clientHeight, fit.offsetHeight, row.offsetHeight, {
+          n: row.children.length,
+          width: fit.clientWidth - px(fs.paddingLeft) - px(fs.paddingRight),
+          colGap: px(rs.columnGap),
+          rowGap: px(rs.rowGap),
+          slotExtra: slot ? Math.max(0, slot.offsetWidth - w) : 0,
+        });
+      });
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(frame);

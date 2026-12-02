@@ -61,3 +61,28 @@ def test_every_enemy_names_its_encounter_slot(game):
     after = game.play_card(0, 0)
     (removed,) = after["removed_enemies"]
     assert (removed["combat_id"], removed["slot"]) == (victim["combat_id"], 2)
+
+
+def test_a_killing_hit_is_counted_for_the_removed_enemy(game):
+    """The powered hits the player landed this turn, per creature by combat_id,
+    a creature already taken off the board included: the player watched the
+    killing blow (BeatIntoShape.cs counts DamageReceived history). The
+    index-keyed ``powered_hits_this_turn`` iterates ``CombatState.Enemies``
+    (SeatHistory.cs), which no longer holds the corpse."""
+    state = game.start(character="Ironclad", seed="REMOVED4")
+    game.skip_neow(state)
+    r = game.set_player(hp=70, max_hp=80, deck=["BLUDGEON"] * 6, relics=[], potions=[])
+    assert r.get("type") != "error", r
+    before = game.enter_room("combat", encounter="TOADPOLES_WEAK")
+    victim = before["enemies"][0]
+    assert not before["player"].get("powered_hits_by_combat_id")
+    after = game.play_card(0, 0)
+    assert victim["combat_id"] in [e["combat_id"] for e in after["removed_enemies"]]
+    assert after["player"]["powered_hits_by_combat_id"] == [
+        {"combat_id": victim["combat_id"], "hits": 1}
+    ]
+    projected = _project(after)
+    assert projected["_unclassified"] == []
+    assert projected["player"]["powered_hits_by_combat_id"] == [
+        {"combat_id": victim["combat_id"], "hits": 1}
+    ]

@@ -547,6 +547,8 @@ internal static class RefereeView
             + " extra_turns_taken_this_combat cards_drawn_this_combat cards_generated_this_combat"
             + " discards_this_turn card_plays_finished_this_combat");
         Add("player.powered_hits_this_turn[]", "enemy hits");
+        // The same, by combat_id, a creature the hit took off the board included.
+        Add("player.powered_hits_by_combat_id[]", "combat_id hits");
         Add("player.potions[]", "entry name description index slot target_type vars vars.*");
         Add("player.relics[]", "id name description counter is_wax is_melted status vars vars.*");
         Add("enemies[]", "id name index combat_id slot hp max_hp block intends_attack");

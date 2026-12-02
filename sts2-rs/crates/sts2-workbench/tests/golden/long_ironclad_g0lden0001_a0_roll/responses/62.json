@@ -1,8 +1,8 @@
 {
- "action": "choose_option",
+ "action": "select_map_node",
  "args": {
-  "option_index": 0
+  "col": 3,
+  "row": 6
  },
- "fallback": true,
  "policy": "ppo"
 }

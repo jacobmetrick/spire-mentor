@@ -310,7 +310,7 @@
   "enemies": [
    {
     "block": 0,
-    "hp": 35,
+    "hp": 29,
     "image": "https://assets.test/monsters/thieving_hopper.png",
     "index": 0,
     "intents": [

@@ -1,34 +1,58 @@
 {
- "action_label": "Choose: Lead Paperweight",
+ "action_label": "Play Defend",
  "assets_base": "https://assets.test",
  "chosen_action": {
-  "action": "choose_option",
+  "action": "play_card",
   "args": {
-   "option_index": 0
+   "action": "play",
+   "card_index": 0,
+   "target_index": null
   },
   "cmd": "action",
-  "label": "Choose: Lead Paperweight",
+  "label": "Play Defend",
   "replay": {
-   "action": "choose_option",
+   "action": "play_card",
    "args": {
-    "option_index": 0
+    "card_index": 0
    }
   }
  },
- "combat_log": [],
- "decision": "event_choice",
- "idx": 0,
+ "combat_log": [
+  {
+   "actor": "The Defect",
+   "actor_side": "player",
+   "actor_uid": null,
+   "amount": 5,
+   "kind": "block",
+   "noun": "Block",
+   "round": 1,
+   "side": "player",
+   "source": "Defend",
+   "source_card": "DEFEND_DEFECT",
+   "source_kind": "card",
+   "source_monster": null,
+   "source_move_id": null,
+   "source_upgraded": false,
+   "target": null,
+   "target_side": null,
+   "target_uid": null,
+   "text": "The Defect gained 5 Block.",
+   "verb": "gained"
+  }
+ ],
+ "decision": "combat_play",
+ "idx": 3,
  "legal_actions": [],
  "meta": {
   "act": 1,
   "act_name": "Overgrowth",
   "advice": null,
-  "bg_col": null,
-  "bg_row": null,
+  "bg_col": 2,
+  "bg_row": 1,
   "bg_seed": null,
-  "floor": 1,
-  "step_no": 1,
-  "turn": null
+  "floor": 2,
+  "step_no": 4,
+  "turn": 1
  },
  "pv": null,
  "scores": [],
@@ -37,74 +61,265 @@
   "act": 1,
   "act1": "overgrowth",
   "act_name": "Overgrowth",
-  "art": {
-   "illustration": null
-  },
   "ascension": 0,
+  "bg_col": 2,
+  "bg_row": 1,
   "bg_seed": 1772253313,
-  "decision": "event_choice",
-  "description": "",
-  "event_name": "Neow",
-  "event_options": [
+  "decision": "combat_play",
+  "discard_pile": [],
+  "discard_pile_count": 0,
+  "draw_pile": [
    {
-    "description": "Upon pickup, choose 1 of 2 Colorless cards to add to your Deck.",
-    "image": "https://assets.test/relic_atlas/lead_paperweight.png",
-    "index": 0,
-    "is_locked": false,
-    "title": "Lead Paperweight"
+    "base_cost": 1,
+    "can_play": false,
+    "color": "blue",
+    "cost": 1,
+    "description": "Gain 5 Block.",
+    "description_rich": "Gain 5 [gold]Block[/gold].",
+    "id": "DEFEND_DEFECT",
+    "image": "https://assets.test/card_atlas/defect/defend_defect.png",
+    "index": -1,
+    "name": "Defend",
+    "rarity": "Basic",
+    "stats": {
+     "block": 5
+    },
+    "target_type": "None",
+    "type": "Skill",
+    "upgraded": false
    },
    {
-    "description": "Upon pickup, obtain a random Relic.",
-    "image": "https://assets.test/relic_atlas/small_capsule.png",
-    "index": 1,
-    "is_locked": false,
-    "title": "Small Capsule"
+    "base_cost": 1,
+    "can_play": false,
+    "color": "blue",
+    "cost": 1,
+    "description": "Deal 6 damage.",
+    "description_rich": "Deal 6 damage.",
+    "id": "STRIKE_DEFECT",
+    "image": "https://assets.test/card_atlas/defect/strike_defect.png",
+    "index": -1,
+    "name": "Strike",
+    "rarity": "Basic",
+    "stats": {
+     "damage": 6
+    },
+    "target_type": "None",
+    "type": "Attack",
+    "upgraded": false
    },
    {
-    "description": "Upon pickup, remove 2 cards from your Deck and lose 16 HP.",
-    "image": "https://assets.test/relic_atlas/precarious_shears.png",
-    "index": 2,
-    "is_locked": false,
-    "title": "Precarious Shears"
+    "base_cost": 1,
+    "can_play": false,
+    "color": "blue",
+    "cost": 1,
+    "description": "Deal 6 damage.",
+    "description_rich": "Deal 6 damage.",
+    "id": "STRIKE_DEFECT",
+    "image": "https://assets.test/card_atlas/defect/strike_defect.png",
+    "index": -1,
+    "name": "Strike",
+    "rarity": "Basic",
+    "stats": {
+     "damage": 6
+    },
+    "target_type": "None",
+    "type": "Attack",
+    "upgraded": false
+   },
+   {
+    "base_cost": 1,
+    "can_play": false,
+    "color": "blue",
+    "cost": 1,
+    "description": "Deal 6 damage.",
+    "description_rich": "Deal 6 damage.",
+    "id": "STRIKE_DEFECT",
+    "image": "https://assets.test/card_atlas/defect/strike_defect.png",
+    "index": -1,
+    "name": "Strike",
+    "rarity": "Basic",
+    "stats": {
+     "damage": 6
+    },
+    "target_type": "None",
+    "type": "Attack",
+    "upgraded": false
+   },
+   {
+    "base_cost": 1,
+    "can_play": false,
+    "color": "blue",
+    "cost": 1,
+    "description": "Deal 6 damage.",
+    "description_rich": "Deal 6 damage.",
+    "id": "STRIKE_DEFECT",
+    "image": "https://assets.test/card_atlas/defect/strike_defect.png",
+    "index": -1,
+    "name": "Strike",
+    "rarity": "Basic",
+    "stats": {
+     "damage": 6
+    },
+    "target_type": "None",
+    "type": "Attack",
+    "upgraded": false
+   },
+   {
+    "base_cost": 1,
+    "can_play": false,
+    "color": "colorless",
+    "cost": 1,
+    "description": "Deal 14 damage.",
+    "description_rich": "Deal 14 damage.",
+    "id": "ULTIMATE_STRIKE",
+    "image": "https://assets.test/card_atlas/colorless/ultimate_strike.png",
+    "index": -1,
+    "name": "Ultimate Strike",
+    "rarity": "Uncommon",
+    "stats": {
+     "damage": 14
+    },
+    "target_type": "None",
+    "type": "Attack",
+    "upgraded": false
    }
   ],
-  "floor": 1,
-  "options": [
+  "draw_pile_count": 6,
+  "enemies": [
    {
-    "description": "",
-    "fallback_description": "Gain a positive relic.",
-    "fallback_title": "LEAD_PAPERWEIGHT",
+    "block": 0,
+    "hp": 57,
+    "image": "https://assets.test/monsters/fuzzy_wurm_crawler.png",
     "index": 0,
-    "is_locked": false,
-    "option_id": "positive_1",
-    "text_key": "LEAD_PAPERWEIGHT",
-    "title": "LEAD_PAPERWEIGHT.title",
-    "title_vars": {},
-    "vars": {}
+    "intents": [
+     {
+      "damage": 4,
+      "intent_image": "https://assets.test/intent_atlas/attack/intent_attack_1.png",
+      "type": "Attack"
+     }
+    ],
+    "kind": "FuzzyWurmCrawler",
+    "max_hp": 57,
+    "move_state": "FIRST_ACID_GOOP",
+    "name": "Fuzzy Wurm Crawler",
+    "powers": [],
+    "rig": "https://assets.test/monster_rigs/fuzzy_wurm_crawler/fuzzy_wurm_crawler",
+    "rig_arrow_x": 0.0,
+    "rig_arrow_y": -80.0,
+    "rig_bounds_h": 166.0,
+    "rig_bounds_w": 272.0,
+    "rig_scale": 0.35,
+    "uid": 2
+   }
+  ],
+  "energy": 3,
+  "energy_image": "https://assets.test/sprite_fonts/defect_energy_icon.png",
+  "exhaust_pile": [],
+  "exhaust_pile_count": 0,
+  "floor": 2,
+  "hand": [
+   {
+    "base_cost": 1,
+    "can_play": true,
+    "color": "blue",
+    "cost": 1,
+    "description": "Gain 5 Block.",
+    "description_rich": "Gain 5 [gold]Block[/gold].",
+    "id": "DEFEND_DEFECT",
+    "image": "https://assets.test/card_atlas/defect/defend_defect.png",
+    "index": 0,
+    "name": "Defend",
+    "rarity": "Basic",
+    "stats": {
+     "block": 5
+    },
+    "target_type": "None",
+    "type": "Skill",
+    "upgraded": false
    },
    {
-    "description": "",
-    "fallback_description": "Gain a positive relic.",
-    "fallback_title": "SMALL_CAPSULE",
+    "base_cost": 1,
+    "can_play": true,
+    "color": "blue",
+    "cost": 1,
+    "description": "Channel 1 Lightning.",
+    "description_rich": "[gold]Channel[/gold] 1 [gold]Lightning[/gold].",
+    "id": "ZAP",
+    "image": "https://assets.test/card_atlas/defect/zap.png",
     "index": 1,
-    "is_locked": false,
-    "option_id": "positive_2",
-    "text_key": "SMALL_CAPSULE",
-    "title": "SMALL_CAPSULE.title",
-    "title_vars": {},
-    "vars": {}
+    "name": "Zap",
+    "rarity": "Basic",
+    "stats": {},
+    "target_type": "None",
+    "type": "Skill",
+    "upgraded": false
    },
    {
-    "description": "",
-    "fallback_description": "Gain a cursed relic.",
-    "fallback_title": "PRECARIOUS_SHEARS",
+    "base_cost": 1,
+    "can_play": true,
+    "color": "blue",
+    "cost": 1,
+    "description": "Evoke your rightmost Orb twice.",
+    "description_rich": "[gold]Evoke[/gold] your rightmost Orb twice.",
+    "id": "DUALCAST",
+    "image": "https://assets.test/card_atlas/defect/dualcast.png",
     "index": 2,
-    "is_locked": false,
-    "option_id": "cursed",
-    "text_key": "PRECARIOUS_SHEARS",
-    "title": "PRECARIOUS_SHEARS.title",
-    "title_vars": {},
-    "vars": {}
+    "name": "Dualcast",
+    "rarity": "Basic",
+    "stats": {},
+    "target_type": "None",
+    "type": "Skill",
+    "upgraded": false
+   },
+   {
+    "base_cost": 1,
+    "can_play": true,
+    "color": "blue",
+    "cost": 1,
+    "description": "Gain 5 Block.",
+    "description_rich": "Gain 5 [gold]Block[/gold].",
+    "id": "DEFEND_DEFECT",
+    "image": "https://assets.test/card_atlas/defect/defend_defect.png",
+    "index": 3,
+    "name": "Defend",
+    "rarity": "Basic",
+    "stats": {
+     "block": 5
+    },
+    "target_type": "None",
+    "type": "Skill",
+    "upgraded": false
+   },
+   {
+    "base_cost": 1,
+    "can_play": true,
+    "color": "blue",
+    "cost": 1,
+    "description": "Gain 5 Block.",
+    "description_rich": "Gain 5 [gold]Block[/gold].",
+    "id": "DEFEND_DEFECT",
+    "image": "https://assets.test/card_atlas/defect/defend_defect.png",
+    "index": 4,
+    "name": "Defend",
+    "rarity": "Basic",
+    "stats": {
+     "block": 5
+    },
+    "target_type": "None",
+    "type": "Skill",
+    "upgraded": false
+   }
+  ],
+  "max_energy": 3,
+  "orb_slots": 3,
+  "orbs": [
+   {
+    "evoke": 8,
+    "image": "https://assets.test/orb_atlas/lightning.png",
+    "index": 0,
+    "name": "LIGHTNING_ORB.title",
+    "passive": 3,
+    "type": "Lightning"
    }
   ],
   "player": {
@@ -239,10 +454,24 @@
      "rarity": "Basic",
      "type": "Skill",
      "upgraded": false
+    },
+    {
+     "color": "colorless",
+     "cost": 1,
+     "description": "Deal 14 damage.",
+     "description_rich": "Deal 14 damage.",
+     "id": "ULTIMATE_STRIKE",
+     "image": "https://assets.test/card_atlas/colorless/ultimate_strike.png",
+     "index": 10,
+     "name": "Ultimate Strike",
+     "rarity": "Uncommon",
+     "type": "Attack",
+     "upgraded": false
     }
    ],
    "gold": 99,
    "hp": 75,
+   "image": "https://assets.test/character_sprites/defect.png",
    "max_hp": 75,
    "name": "Defect",
    "potion_slots": 3,
@@ -253,9 +482,23 @@
      "id": "CRACKED_CORE",
      "image": "https://assets.test/relic_atlas/cracked_core.png",
      "name": "Cracked Core"
+    },
+    {
+     "description": "Upon pickup, choose 1 of 2 Colorless cards to add to your Deck.",
+     "id": "LEAD_PAPERWEIGHT",
+     "image": "https://assets.test/relic_atlas/lead_paperweight.png",
+     "name": "Lead Paperweight"
     }
-   ]
-  }
+   ],
+   "rig": "https://assets.test/character_rigs/defect/defect",
+   "rig_arrow_x": 4.0,
+   "rig_arrow_y": -179.0,
+   "rig_bounds_h": 260.0,
+   "rig_bounds_w": 250.0,
+   "rig_scale": 0.125
+  },
+  "player_powers": [],
+  "round": 1
  },
  "wpa": null
 }

@@ -1,0 +1,25 @@
+{
+ "final_turn_histogram": {},
+ "n_losses": 2,
+ "n_runs": 2,
+ "pattern_tags": {},
+ "representative_losses": [
+  {
+   "enemy_min_pct": 3.5088,
+   "final_turn": null,
+   "stem": "20260101_000000_Ironclad_G0LDEN0001",
+   "turn1_q": null
+  },
+  {
+   "enemy_min_pct": 2.7778,
+   "final_turn": null,
+   "stem": "20260101_000000_Ironclad_G0LDEN0001_2",
+   "turn1_q": null
+  }
+ ],
+ "turn1_q": {
+  "max": null,
+  "mean": null,
+  "min": null
+ }
+}

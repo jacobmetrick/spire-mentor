@@ -1,10 +1,10 @@
 {
  "details": [
-  "Play Strike",
-  "Shrinker Beetle HP 34→28 (−6)"
+  "Play Defend",
+  "You Block 0→5"
  ],
  "error": null,
- "label": "Play Strike → Shrinker Beetle",
+ "label": "Play Defend",
  "step": {
   "action_label": "",
   "assets_base": "https://assets.test",
@@ -71,9 +71,28 @@
      "target_type": "None",
      "type": "Attack",
      "upgraded": false
+    },
+    {
+     "base_cost": 1,
+     "can_play": false,
+     "color": "green",
+     "cost": 1,
+     "description": "Gain 5 Block.",
+     "description_rich": "Gain 5 [gold]Block[/gold].",
+     "id": "DEFEND_SILENT",
+     "image": "https://assets.test/card_atlas/silent/defend_silent.png",
+     "index": -1,
+     "name": "Defend",
+     "rarity": "Basic",
+     "stats": {
+      "block": 5
+     },
+     "target_type": "None",
+     "type": "Skill",
+     "upgraded": false
     }
    ],
-   "discard_pile_count": 2,
+   "discard_pile_count": 3,
    "draw_pile": [
     {
      "base_cost": 1,
@@ -236,7 +255,7 @@
      "uid": 2
     }
    ],
-   "energy": 1,
+   "energy": 0,
    "energy_image": "https://assets.test/sprite_fonts/silent_energy_icon.png",
    "exhaust_pile": [],
    "exhaust_pile_count": 0,
@@ -244,33 +263,14 @@
    "hand": [
     {
      "base_cost": 1,
-     "can_play": true,
-     "color": "green",
-     "cost": 1,
-     "description": "Gain 5 Block.",
-     "description_rich": "Gain 5 [gold]Block[/gold].",
-     "id": "DEFEND_SILENT",
-     "image": "https://assets.test/card_atlas/silent/defend_silent.png",
-     "index": 0,
-     "name": "Defend",
-     "rarity": "Basic",
-     "stats": {
-      "block": 5
-     },
-     "target_type": "None",
-     "type": "Skill",
-     "upgraded": false
-    },
-    {
-     "base_cost": 1,
-     "can_play": true,
+     "can_play": false,
      "color": "green",
      "cost": 1,
      "description": "Gain 8 Block.\nDiscard 1 card.",
      "description_rich": "Gain 8 [gold]Block[/gold].\nDiscard 1 card.",
      "id": "SURVIVOR",
      "image": "https://assets.test/card_atlas/silent/survivor.png",
-     "index": 1,
+     "index": 0,
      "name": "Survivor",
      "rarity": "Basic",
      "stats": {
@@ -278,18 +278,19 @@
      },
      "target_type": "None",
      "type": "Skill",
+     "unplayable_reason": "cost",
      "upgraded": false
     },
     {
      "base_cost": 1,
-     "can_play": true,
+     "can_play": false,
      "color": "green",
      "cost": 1,
      "description": "Gain 6 Block.\nAdd 1 Shiv into your Hand.",
      "description_rich": "Gain 6 [gold]Block[/gold].\nAdd 1 [gold]Shiv[/gold] into your [gold]Hand[/gold].",
      "id": "CLOAK_AND_DAGGER",
      "image": "https://assets.test/card_atlas/silent/cloak_and_dagger.png",
-     "index": 2,
+     "index": 1,
      "name": "Cloak and Dagger",
      "rarity": "Common",
      "stats": {
@@ -297,11 +298,32 @@
      },
      "target_type": "None",
      "type": "Skill",
+     "unplayable_reason": "cost",
      "upgraded": false
     },
     {
      "base_cost": 1,
-     "can_play": true,
+     "can_play": false,
+     "color": "green",
+     "cost": 1,
+     "description": "Gain 5 Block.",
+     "description_rich": "Gain 5 [gold]Block[/gold].",
+     "id": "DEFEND_SILENT",
+     "image": "https://assets.test/card_atlas/silent/defend_silent.png",
+     "index": 2,
+     "name": "Defend",
+     "rarity": "Basic",
+     "stats": {
+      "block": 5
+     },
+     "target_type": "None",
+     "type": "Skill",
+     "unplayable_reason": "cost",
+     "upgraded": false
+    },
+    {
+     "base_cost": 1,
+     "can_play": false,
      "color": "green",
      "cost": 1,
      "description": "Gain 5 Block.",
@@ -316,32 +338,14 @@
      },
      "target_type": "None",
      "type": "Skill",
-     "upgraded": false
-    },
-    {
-     "base_cost": 1,
-     "can_play": true,
-     "color": "green",
-     "cost": 1,
-     "description": "Gain 5 Block.",
-     "description_rich": "Gain 5 [gold]Block[/gold].",
-     "id": "DEFEND_SILENT",
-     "image": "https://assets.test/card_atlas/silent/defend_silent.png",
-     "index": 4,
-     "name": "Defend",
-     "rarity": "Basic",
-     "stats": {
-      "block": 5
-     },
-     "target_type": "None",
-     "type": "Skill",
+     "unplayable_reason": "cost",
      "upgraded": false
     }
    ],
    "max_energy": 3,
    "options": [],
    "player": {
-    "block": 0,
+    "block": 5,
     "deck": [
      {
       "color": "green",

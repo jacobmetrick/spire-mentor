@@ -98,8 +98,8 @@ if [ "${1:-}" = status ]; then
     fi
   fi
   echo "queued:"
-  gh pr list -R "$SLUG" --label queued --state open --limit 100 \
-    --json number,headRefName,title --jq '.[] | "  #\(.number) \(.headRefName): \(.title)"' | sort
+  gh pr list -R "$SLUG" --state open --limit 200 --json number,headRefName,title,labels \
+    --jq '.[] | select(any(.labels[]; .name == "queued")) | "  #\(.number) \(.headRefName): \(.title)"' | sort
   exit 0
 fi
 

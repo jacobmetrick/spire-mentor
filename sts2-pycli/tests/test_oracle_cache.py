@@ -45,6 +45,23 @@ for line in sys.stdin:
     if cmd.get("cmd") == "bad":
         print(json.dumps({"type": "error", "message": "no"}), flush=True)
         continue
+    if cmd.get("cmd") == "write_continue_save":
+        try:
+            os.makedirs(os.path.dirname(cmd["path"]) or ".", exist_ok=True)
+            with open(cmd["path"], "w", encoding="utf-8") as fh:
+                fh.write(f"SAVE {n} {os.environ.get('FAKE_SALT', '')}")
+        except OSError as exc:
+            print(json.dumps({"type": "error", "message": f"SaveCheckpoint failed: {exc}"}), flush=True)
+            continue
+        print(json.dumps({"type": "save_result", "success": True, "path": cmd["path"], "size": n}), flush=True)
+        continue
+    if cmd.get("cmd") == "load_save" and "path" in cmd:
+        if not os.path.exists(cmd["path"]):
+            print(json.dumps({"type": "error", "message": "Save file not found: " + cmd["path"]}), flush=True)
+            continue
+        with open(cmd["path"], encoding="utf-8") as fh:
+            print(json.dumps({"type": "decision", "n": n, "loaded": fh.read()}), flush=True)
+        continue
     reply = {"type": "decision", "n": n, "got": cmd, "salt": os.environ.get("FAKE_SALT", "")}
     print(json.dumps(reply), flush=True)
 """
@@ -266,11 +283,85 @@ def test_a_hung_reply_is_not_written(fake, monkeypatch):
     assert fake.spawns() == 1
 
 
-def test_a_command_naming_a_file_is_never_answered_from_the_cache(fake):
-    save = {"cmd": "write_continue_save", "path": "x.save"}
+def test_a_save_is_replayed_by_writing_the_file_it_wrote(fake, tmp_path):
+    # GH #2020: the entry holds the file, so a replay needs no process.
+    path = tmp_path / "a" / "x.save"
+    save = {"cmd": "write_continue_save", "path": str(path)}
+    first = _play([A, save, B])
+    written = path.read_bytes()
+    path.unlink()
+    fake.clear()
+    assert _play([A, save, B]) == first
+    assert fake.spawns() == 0
+    assert path.read_bytes() == written
+
+
+def test_a_save_to_another_path_replays_to_that_path(fake, tmp_path):
+    _play([A, {"cmd": "write_continue_save", "path": str(tmp_path / "x.save")}, B])
+    fake.clear()
+    other = tmp_path / "new" / "y.save"
+    replies = _play([A, {"cmd": "write_continue_save", "path": str(other)}, B])
+    assert fake.spawns() == 0
+    assert replies[1]["path"] == str(other)
+    assert other.read_text(encoding="utf-8") == (tmp_path / "x.save").read_text(encoding="utf-8")
+
+
+def test_a_load_is_keyed_on_what_the_file_holds(fake, tmp_path):
+    one, two, three = tmp_path / "1.save", tmp_path / "2.save", tmp_path / "3.save"
+    one.write_text("SAVE same", encoding="utf-8")
+    two.write_text("SAVE same", encoding="utf-8")
+    three.write_text("SAVE other", encoding="utf-8")
+    _play([A, {"cmd": "load_save", "path": str(one)}, B])
+    fake.clear()
+    _play([A, {"cmd": "load_save", "path": str(two)}, B])
+    assert fake.spawns() == 0
+    replies = _play([A, {"cmd": "load_save", "path": str(three)}, B])
+    assert fake.spawns() == 1
+    assert replies[1]["loaded"] == "SAVE other"
+
+
+def test_a_saved_and_reloaded_run_replays_without_the_process(fake, tmp_path):
+    path = tmp_path / "x.save"
+    cmds = [
+        A,
+        {"cmd": "write_continue_save", "path": str(path)},
+        {"cmd": "load_save", "path": str(path)},
+        B,
+    ]
+    first = _play(cmds)
+    path.unlink()
+    fake.clear()
+    assert _play(cmds) == first
+    assert fake.spawns() == 0
+
+
+def test_a_miss_after_a_replayed_save_brings_the_process_up_to_it(fake, tmp_path):
+    path = tmp_path / "x.save"
+    save = {"cmd": "write_continue_save", "path": str(path)}
     _play([A, save, B])
     fake.clear()
-    _play([A, save, B])
+    replies = _play([A, save, C])
+    assert fake.spawns() == 1
+    assert fake.received() == [A, save, C]
+    assert replies[2]["n"] == 3
+
+
+def test_a_load_of_a_missing_file_runs_uncached(fake, tmp_path):
+    load = {"cmd": "load_save", "path": str(tmp_path / "none.save")}
+    _play([A, load, B])
+    fake.clear()
+    _play([A, load, B])
+    assert fake.spawns() == 1
+    assert fake.received() == [A, load, B]
+
+
+def test_a_failed_save_ends_caching(fake, tmp_path):
+    # A save onto a directory fails; the oracle's error message may name the
+    # path, so nothing from there on is stored.
+    save = {"cmd": "write_continue_save", "path": str(tmp_path)}
+    assert _play([A, save, B])[1]["type"] == "error"
+    fake.clear()
+    assert _play([A, save, B])[1]["type"] == "error"
     assert fake.spawns() == 1
     assert fake.received() == [A, save, B]
 

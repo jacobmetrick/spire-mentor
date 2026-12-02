@@ -1,5 +1,9 @@
 {
  "coverage": [
+  "boss_relic",
+  "card_select:add_generated_free_to_hand",
+  "card_select:enchant",
+  "card_select:exhaust_from_hand",
   "card_select:grant",
   "card_select:remove|upgrade",
   "card_select:upgrade",
@@ -49,16 +53,17 @@
   "route:/api/timeline",
   "route:/api/wpa-review",
   "seek_fork",
+  "smith",
   "status:404",
   "status:409"
  ],
  "engine": {
-  "src_hash": "11d7772ace1def35",
+  "src_hash": "8c56f59f612ae683",
   "version": "0.0.1"
  },
- "final_act": 1,
- "final_floor": 8,
- "full_responses": 62,
+ "final_act": 2,
+ "final_floor": 13,
+ "full_responses": 73,
  "full_steps": 0,
  "patches": {
   "assets_base_url": "https://assets.test",
@@ -67,7 +72,7 @@
  },
  "python": "3.13",
  "reached_game_over": true,
- "requests": 228,
+ "requests": 332,
  "scenario": {
   "act1": "roll",
   "ascension": 0,
@@ -313,5 +318,5 @@
   ],
   "seed": "G0LDEN0001"
  },
- "steps_played": 165
+ "steps_played": 261
 }

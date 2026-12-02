@@ -87,6 +87,10 @@ intent they died with: you watched each of them die, also one killed before
 your first decision (a relic's start-of-combat damage). `dead_enemies[]` are
 the corpses that stay on the board because they come back.
 
+A card's `description` is its text as the game draws it. A counted value
+shows the live count in a combat pile, as on the card face: Pull from
+Below's "(Hits N times)" is the Ethereal plays finished this combat.
+
 ### What is hidden
 
 | Hidden | What the client gets instead |
@@ -125,7 +129,7 @@ independent adapters would otherwise write the same exact tracker.
 |---|---|
 | `enemies[].intents[].base_damage` | An attack's own damage per hit, before the attacker's Strength, Weak and the like and before your Vulnerable: the bestiary number for the move at this ascension. `damage` is the number the game shows; it floors at 0, which hides the base when Strength loss outweighs it. |
 | `draw_pile_top[]`, `draw_pile_bottom[]` | Draw-pile cards whose position you saw: put on top (Headbutt) or at the bottom, and not drawn or moved since. Top first and bottom first. A shuffle clears both, and so does a card shuffled in at a random spot, since you cannot tell where it landed. `draw_pile[]` itself stays sorted. |
-| `player.hp_lost_this_turn`, `player.unblocked_hits_this_combat`, `player.cards_exhausted_this_combat`, `player.cards_exhausted_this_turn`, `player.card_block_gains_this_turn`, `player.powered_hits_this_turn[]`, `player.extra_turns_taken_this_combat`, `player.cards_drawn_this_combat`, `player.cards_generated_this_combat`, `player.card_plays_finished_this_combat`, `player.discards_this_turn`, `player.bound_card_played_this_turn` | Counts of things that happened in front of you this turn or this combat, which cards and powers read (Spite, Tear Asunder, Midnight, Evil Eye, Unmovable, Gang Up, extra-turn relics, Murder, Supermassive, Gold Axe, Memento Mori). |
+| `player.hp_lost_this_turn`, `player.unblocked_hits_this_combat`, `player.cards_exhausted_this_combat`, `player.cards_exhausted_this_turn`, `player.card_block_gains_this_turn`, `player.powered_hits_this_turn[]`, `player.powered_hits_by_combat_id[]`, `player.extra_turns_taken_this_combat`, `player.cards_drawn_this_combat`, `player.cards_generated_this_combat`, `player.card_plays_finished_this_combat`, `player.discards_this_turn`, `player.bound_card_played_this_turn` | Counts of things that happened in front of you this turn or this combat, which cards and powers read (Spite, Tear Asunder, Midnight, Evil Eye, Unmovable, Gang Up, extra-turn relics, Murder, Supermassive, Gold Axe, Memento Mori). `powered_hits_this_turn[]` indexes the enemies on the board; `powered_hits_by_combat_id[]` gives the same hits by `combat_id` and keeps a creature the hit took off the board (its killing blow). |
 | `encounter_id` | The fight's encounter, exact from the starting roster (each roster belongs to one encounter). Event fights carry the event's encounter. |
 | `enemies[].powers[]` Painful Stabs `vars.ExtraMultiClawCount` | Test Subject's extra Multi Claw hits: one more for each Multi Claw you watched it use in its second form. |
 

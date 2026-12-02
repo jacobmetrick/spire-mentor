@@ -169,6 +169,27 @@ class Program
         }
     }
 
+    static Dictionary<string, object?> StartRunCmd(RunSimulator sim, JsonElement cmd) =>
+        sim.StartRun(
+                    cmd.TryGetProperty("character", out var ch) ? ch.GetString() ?? "Ironclad" : "Ironclad",
+                    cmd.TryGetProperty("ascension", out var asc) ? asc.GetInt32() : 0,
+                    cmd.TryGetProperty("seed", out var s) ? s.GetString() : null,
+                    cmd.TryGetProperty("lang", out var lang) ? lang.GetString() ?? "en" : "en",
+                    cmd.TryGetProperty("played_save", out var ps) && ps.GetBoolean(),
+                    // "overgrowth" | "underdocks" | "roll". Omit for the historical
+                    // default (GetDefaultList => Overgrowth). See RunSimulator.
+                    cmd.TryGetProperty("act1", out var a1) ? a1.GetString() : (Referee.Keyed ? "roll" : null),
+                    // GH #1069: surface a `potion_swap` decision when a potion
+                    // reward finds a full belt, instead of dropping it.
+                    // Referee runs always surface it: a silent drop is not the game.
+                    Referee.Keyed || (cmd.TryGetProperty("interactive_potion_swap", out var ips) && ips.GetBoolean()),
+                    // GH #1346: "standard" (default) | "dread" (v0.113.0+).
+                    // GH #1347: | "blitz" (v0.113.0+; ascension = Blitz level 0..5).
+                    cmd.TryGetProperty("game_mode", out var gmode) ? gmode.GetString() : null,
+                    // GH #1286: the player's unlocks, for replaying recorded runs.
+                    cmd.TryGetProperty("profile", out var prof) && prof.ValueKind == JsonValueKind.Object ? ParseProfile(prof) : null
+                );
+
     static Dictionary<string, object?>? HandleCommand(RunSimulator sim, JsonElement cmd)
     {
         var cmdType = cmd.GetProperty("cmd").GetString() ?? "";
@@ -224,7 +245,12 @@ class Program
                 stats["unclassified_fields"] = RefereeView.UnclassifiedFields();
                 return stats;
             }
-            if (cmdType is "start_run" or "referee_selftest")
+            if (cmdType == "start_run" && ExperimentHooks.Vanilla)
+            {
+                // Experiment-only control arm (docs/experiments/2026-11-30-sv-spire-bench):
+                // the game's own RNG, seeded by the seed string; the key is ignored.
+            }
+            else if (cmdType is "start_run" or "referee_selftest")
             {
                 var keyHex = cmd.TryGetProperty("rng_key", out var rk) ? rk.GetString() : null;
                 if (keyHex == null || keyHex.Length != 64)
@@ -242,28 +268,20 @@ class Program
                 return new Dictionary<string, object?> { ["type"] = "error", ["code"] = "bad_request", ["message"] = "STS2_KEYED_RNG needs start_run.rng_key (64 hex chars)" };
             RefereeRng.Arm(Convert.FromHexString(keyHex));
         }
+        if (cmdType == "start_run" && ExperimentHooks.HasTransplants)
+        {
+            var started = StartRunCmd(sim, cmd);
+            var seedStr = cmd.TryGetProperty("seed", out var ts) ? ts.GetString() : null;
+            if (started.TryGetValue("type", out var st) && st as string != "error"
+                && seedStr != null && ExperimentHooks.TransplantFor(seedStr) is { } tp)
+                return sim.Transplant(tp.act, tp.player);
+            return started;
+        }
         switch (cmdType)
         {
             case "start_run":
-                return sim.StartRun(
-                    cmd.TryGetProperty("character", out var ch) ? ch.GetString() ?? "Ironclad" : "Ironclad",
-                    cmd.TryGetProperty("ascension", out var asc) ? asc.GetInt32() : 0,
-                    cmd.TryGetProperty("seed", out var s) ? s.GetString() : null,
-                    cmd.TryGetProperty("lang", out var lang) ? lang.GetString() ?? "en" : "en",
-                    cmd.TryGetProperty("played_save", out var ps) && ps.GetBoolean(),
-                    // "overgrowth" | "underdocks" | "roll". Omit for the historical
-                    // default (GetDefaultList => Overgrowth). See RunSimulator.
-                    cmd.TryGetProperty("act1", out var a1) ? a1.GetString() : (Referee.Keyed ? "roll" : null),
-                    // GH #1069: surface a `potion_swap` decision when a potion
-                    // reward finds a full belt, instead of dropping it.
-                    // Referee runs always surface it: a silent drop is not the game.
-                    Referee.Keyed || (cmd.TryGetProperty("interactive_potion_swap", out var ips) && ips.GetBoolean()),
-                    // GH #1346: "standard" (default) | "dread" (v0.113.0+).
-                    // GH #1347: | "blitz" (v0.113.0+; ascension = Blitz level 0..5).
-                    cmd.TryGetProperty("game_mode", out var gmode) ? gmode.GetString() : null,
-                    // GH #1286: the player's unlocks, for replaying recorded runs.
-                    cmd.TryGetProperty("profile", out var prof) && prof.ValueKind == JsonValueKind.Object ? ParseProfile(prof) : null
-                );
+                return StartRunCmd(sim, cmd);
+
 
             case "epochs":
                 return sim.Epochs();
@@ -406,6 +424,13 @@ class Program
             // the agent-mode parity lane. Read-only.
             case "potion_belt":
                 return sim.PotionBelt();
+
+            // Experiment-only: hidden values for a full-information arm
+            // (TruthProbe.cs). Never in referee mode.
+            case "truth_probe":
+                if (Referee.Mode)
+                    return new Dictionary<string, object?> { ["type"] = "error", ["code"] = "not_available", ["message"] = "truth_probe is not available in referee mode" };
+                return sim.TruthProbe();
 
             // GH #1299: hash every game method a host prefix can skip.
             case "override_fingerprints":

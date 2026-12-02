@@ -1,0 +1,688 @@
+{
+ "action_label": "Play Bash → Fogmog",
+ "assets_base": "https://assets.test",
+ "chosen_action": {
+  "action": "play_card",
+  "args": {
+   "action": "play",
+   "card_index": 2,
+   "target_index": 0
+  },
+  "cmd": "action",
+  "label": "Play Bash → Fogmog",
+  "replay": {
+   "action": "play_card",
+   "args": {
+    "card_index": 2,
+    "target_index": 0
+   }
+  }
+ },
+ "combat_log": [
+  {
+   "actor": "The Ironclad",
+   "actor_side": "player",
+   "actor_uid": null,
+   "amount": 8,
+   "blocked": 0,
+   "hp_after": 57,
+   "kind": "damage",
+   "noun": null,
+   "round": 1,
+   "side": "player",
+   "source": "Bash",
+   "source_card": "BASH",
+   "source_kind": "card",
+   "source_monster": null,
+   "source_move_id": null,
+   "source_upgraded": false,
+   "target": "Fogmog",
+   "target_side": "enemy",
+   "target_uid": 2,
+   "text": "The Ironclad dealt 8 damage to Fogmog using Bash.",
+   "verb": "dealt"
+  },
+  {
+   "actor": "Fogmog",
+   "actor_side": "enemy",
+   "actor_uid": 2,
+   "amount": 2,
+   "kind": "power",
+   "noun": "Vulnerable",
+   "round": 1,
+   "side": "player",
+   "source": "Bash",
+   "source_card": "BASH",
+   "source_kind": "card",
+   "source_monster": null,
+   "source_move_id": null,
+   "source_upgraded": false,
+   "target": "Fogmog",
+   "target_side": "enemy",
+   "target_uid": 2,
+   "text": "Fogmog gained 2 Vulnerable.",
+   "verb": "gained"
+  }
+ ],
+ "decision": "combat_play",
+ "idx": 84,
+ "legal_actions": [],
+ "meta": {
+  "act": 1,
+  "act_name": "Overgrowth",
+  "advice": null,
+  "bg_col": 2,
+  "bg_row": 11,
+  "bg_seed": null,
+  "floor": 12,
+  "step_no": 85,
+  "turn": 1
+ },
+ "pv": null,
+ "scores": [],
+ "source": "log",
+ "state": {
+  "act": 1,
+  "act1": "overgrowth",
+  "act_name": "Overgrowth",
+  "ascension": 0,
+  "bg_col": 2,
+  "bg_row": 11,
+  "bg_seed": 1772253313,
+  "decision": "combat_play",
+  "discard_pile": [
+   {
+    "base_cost": 1,
+    "can_play": false,
+    "color": "red",
+    "cost": 1,
+    "description": "Deal 9 damage.\nDraw 1 card.",
+    "description_rich": "Deal 9 damage.\nDraw 1 card.",
+    "id": "POMMEL_STRIKE",
+    "image": "https://assets.test/card_atlas/ironclad/pommel_strike.png",
+    "index": -1,
+    "name": "Pommel Strike",
+    "rarity": "Common",
+    "stats": {
+     "damage": 9
+    },
+    "target_type": "None",
+    "type": "Attack",
+    "upgraded": false
+   }
+  ],
+  "discard_pile_count": 1,
+  "draw_pile": [
+   {
+    "base_cost": 0,
+    "can_play": false,
+    "color": "red",
+    "cost": 0,
+    "description": "Lose 3 HP.\nGain Energy.",
+    "description_rich": "Lose 3 HP.\nGain Energy.",
+    "id": "BLOODLETTING",
+    "image": "https://assets.test/card_atlas/ironclad/bloodletting.png",
+    "index": -1,
+    "name": "Bloodletting",
+    "rarity": "Common",
+    "stats": {},
+    "target_type": "None",
+    "type": "Skill",
+    "upgraded": false
+   },
+   {
+    "base_cost": 1,
+    "can_play": false,
+    "color": "red",
+    "cost": 1,
+    "description": "Gain 5 Block.",
+    "description_rich": "Gain 5 [gold]Block[/gold].",
+    "id": "DEFEND_IRONCLAD",
+    "image": "https://assets.test/card_atlas/ironclad/defend_ironclad.png",
+    "index": -1,
+    "name": "Defend",
+    "rarity": "Basic",
+    "stats": {
+     "block": 5
+    },
+    "target_type": "None",
+    "type": "Skill",
+    "upgraded": false
+   },
+   {
+    "base_cost": 1,
+    "can_play": false,
+    "color": "red",
+    "cost": 1,
+    "description": "Gain 5 Block.",
+    "description_rich": "Gain 5 [gold]Block[/gold].",
+    "id": "DEFEND_IRONCLAD",
+    "image": "https://assets.test/card_atlas/ironclad/defend_ironclad.png",
+    "index": -1,
+    "name": "Defend",
+    "rarity": "Basic",
+    "stats": {
+     "block": 5
+    },
+    "target_type": "None",
+    "type": "Skill",
+    "upgraded": false
+   },
+   {
+    "base_cost": 1,
+    "can_play": false,
+    "color": "red",
+    "cost": 1,
+    "description": "Deal 10 damage.\nDouble the enemy's Vulnerable.\nExhaust.",
+    "description_rich": "Deal 10 damage.\nDouble the enemy's [gold]Vulnerable[/gold].\n[gold]Exhaust[/gold].",
+    "id": "MOLTEN_FIST",
+    "image": "https://assets.test/card_atlas/ironclad/molten_fist.png",
+    "index": -1,
+    "name": "Molten Fist",
+    "rarity": "Common",
+    "stats": {
+     "damage": 10
+    },
+    "target_type": "None",
+    "type": "Attack",
+    "upgraded": false
+   },
+   {
+    "base_cost": 1,
+    "can_play": false,
+    "color": "red",
+    "cost": 1,
+    "description": "Deal 6 damage.",
+    "description_rich": "Deal 6 damage.",
+    "id": "STRIKE_IRONCLAD",
+    "image": "https://assets.test/card_atlas/ironclad/strike_ironclad.png",
+    "index": -1,
+    "name": "Strike",
+    "rarity": "Basic",
+    "stats": {
+     "damage": 6
+    },
+    "target_type": "None",
+    "type": "Attack",
+    "upgraded": false
+   },
+   {
+    "base_cost": 1,
+    "can_play": false,
+    "color": "red",
+    "cost": 1,
+    "description": "Deal 9 damage.",
+    "description_rich": "Deal 9 damage.",
+    "id": "STRIKE_IRONCLAD",
+    "image": "https://assets.test/card_atlas/ironclad/strike_ironclad.png",
+    "index": -1,
+    "name": "Strike",
+    "rarity": "Basic",
+    "stats": {
+     "damage": 9
+    },
+    "target_type": "None",
+    "type": "Attack",
+    "upgraded": true
+   },
+   {
+    "base_cost": 1,
+    "can_play": false,
+    "color": "red",
+    "cost": 1,
+    "description": "Deal 6 damage.",
+    "description_rich": "Deal 6 damage.",
+    "id": "STRIKE_IRONCLAD",
+    "image": "https://assets.test/card_atlas/ironclad/strike_ironclad.png",
+    "index": -1,
+    "name": "Strike",
+    "rarity": "Basic",
+    "stats": {
+     "damage": 6
+    },
+    "target_type": "None",
+    "type": "Attack",
+    "upgraded": false
+   },
+   {
+    "base_cost": 1,
+    "can_play": false,
+    "color": "red",
+    "cost": 1,
+    "description": "Apply 3 Vulnerable.\nExhaust.",
+    "description_rich": "Apply 3 [gold]Vulnerable[/gold].\n[gold]Exhaust[/gold].",
+    "id": "TREMBLE",
+    "image": "https://assets.test/card_atlas/ironclad/tremble.png",
+    "index": -1,
+    "name": "Tremble",
+    "rarity": "Common",
+    "stats": {},
+    "target_type": "None",
+    "type": "Skill",
+    "upgraded": false
+   },
+   {
+    "base_cost": 1,
+    "can_play": false,
+    "color": "red",
+    "cost": 1,
+    "description": "Gain 7 Block.\nExhaust 1 card at random.",
+    "description_rich": "Gain 7 [gold]Block[/gold].\n[gold]Exhaust[/gold] 1 card at random.",
+    "id": "TRUE_GRIT",
+    "image": "https://assets.test/card_atlas/ironclad/true_grit.png",
+    "index": -1,
+    "name": "True Grit",
+    "rarity": "Common",
+    "stats": {
+     "block": 7
+    },
+    "target_type": "None",
+    "type": "Skill",
+    "upgraded": false
+   },
+   {
+    "base_cost": 1,
+    "can_play": false,
+    "color": "colorless",
+    "cost": 1,
+    "description": "Deal 14 damage.",
+    "description_rich": "Deal 14 damage.",
+    "id": "ULTIMATE_STRIKE",
+    "image": "https://assets.test/card_atlas/colorless/ultimate_strike.png",
+    "index": -1,
+    "name": "Ultimate Strike",
+    "rarity": "Uncommon",
+    "stats": {
+     "damage": 14
+    },
+    "target_type": "None",
+    "type": "Attack",
+    "upgraded": false
+   }
+  ],
+  "draw_pile_count": 10,
+  "enemies": [
+   {
+    "block": 0,
+    "hp": 65,
+    "image": "https://assets.test/monsters/fogmog.png",
+    "index": 0,
+    "intents": [
+     {
+      "intent_image": "https://assets.test/intent_atlas/intent_summon.png",
+      "type": "Summon"
+     }
+    ],
+    "kind": "Fogmog",
+    "max_hp": 74,
+    "move_state": "ILLUSION",
+    "name": "Fogmog",
+    "powers": [],
+    "rig": "https://assets.test/monster_rigs/fogmog/fogmog",
+    "rig_arrow_x": 2.0,
+    "rig_arrow_y": -111.0,
+    "rig_bounds_h": 235.0,
+    "rig_bounds_w": 245.0,
+    "rig_scale": 0.35,
+    "uid": 2
+   }
+  ],
+  "energy": 4,
+  "energy_image": "https://assets.test/sprite_fonts/ironclad_energy_icon.png",
+  "exhaust_pile": [],
+  "exhaust_pile_count": 0,
+  "floor": 12,
+  "hand": [
+   {
+    "base_cost": 1,
+    "can_play": true,
+    "color": "red",
+    "cost": 1,
+    "description": "Gain 5 Block.",
+    "description_rich": "Gain 5 [gold]Block[/gold].",
+    "id": "DEFEND_IRONCLAD",
+    "image": "https://assets.test/card_atlas/ironclad/defend_ironclad.png",
+    "index": 0,
+    "name": "Defend",
+    "rarity": "Basic",
+    "stats": {
+     "block": 5
+    },
+    "target_type": "None",
+    "type": "Skill",
+    "upgraded": false
+   },
+   {
+    "base_cost": 1,
+    "can_play": true,
+    "color": "red",
+    "cost": 1,
+    "damage_preview": {
+     "0": 6
+    },
+    "description": "Deal 6 damage.",
+    "description_rich": "Deal 6 damage.",
+    "id": "STRIKE_IRONCLAD",
+    "image": "https://assets.test/card_atlas/ironclad/strike_ironclad.png",
+    "index": 1,
+    "name": "Strike",
+    "rarity": "Basic",
+    "stats": {
+     "damage": 6
+    },
+    "target_type": "AnyEnemy",
+    "type": "Attack",
+    "upgraded": false
+   },
+   {
+    "base_cost": 2,
+    "can_play": true,
+    "color": "red",
+    "cost": 2,
+    "damage_preview": {
+     "0": 8
+    },
+    "description": "Deal 8 damage.\nApply 2 Vulnerable.",
+    "description_rich": "Deal 8 damage.\nApply 2 [gold]Vulnerable[/gold].",
+    "id": "BASH",
+    "image": "https://assets.test/card_atlas/ironclad/bash.png",
+    "index": 2,
+    "name": "Bash",
+    "rarity": "Basic",
+    "stats": {
+     "damage": 8
+    },
+    "target_type": "AnyEnemy",
+    "type": "Attack",
+    "upgraded": false
+   },
+   {
+    "base_cost": -1,
+    "can_play": false,
+    "color": "quest",
+    "cost": 0,
+    "description": "Unplayable.\nMarks a site of 600 extra Gold in the next Act.",
+    "description_rich": "[gold]Unplayable[/gold].\nMarks a site of 600 extra [gold]Gold[/gold] in the next Act.",
+    "id": "SPOILS_MAP",
+    "image": "https://assets.test/card_atlas/quest/spoils_map.png",
+    "index": 3,
+    "name": "Spoils Map",
+    "rarity": "Quest",
+    "stats": {},
+    "target_type": "None",
+    "type": "Quest",
+    "unplayable_reason": "blocked",
+    "upgraded": false
+   },
+   {
+    "base_cost": 1,
+    "can_play": true,
+    "color": "red",
+    "cost": 1,
+    "description": "Gain 5 Block.",
+    "description_rich": "Gain 5 [gold]Block[/gold].",
+    "id": "DEFEND_IRONCLAD",
+    "image": "https://assets.test/card_atlas/ironclad/defend_ironclad.png",
+    "index": 4,
+    "name": "Defend",
+    "rarity": "Basic",
+    "stats": {
+     "block": 5
+    },
+    "target_type": "None",
+    "type": "Skill",
+    "upgraded": false
+   }
+  ],
+  "max_energy": 3,
+  "player": {
+   "block": 0,
+   "deck": [
+    {
+     "color": "red",
+     "cost": 1,
+     "description": "Deal 9 damage.",
+     "description_rich": "Deal 9 damage.",
+     "id": "STRIKE_IRONCLAD",
+     "image": "https://assets.test/card_atlas/ironclad/strike_ironclad.png",
+     "index": 0,
+     "name": "Strike",
+     "rarity": "Basic",
+     "type": "Attack",
+     "upgraded": true
+    },
+    {
+     "color": "red",
+     "cost": 1,
+     "description": "Deal 6 damage.",
+     "description_rich": "Deal 6 damage.",
+     "id": "STRIKE_IRONCLAD",
+     "image": "https://assets.test/card_atlas/ironclad/strike_ironclad.png",
+     "index": 1,
+     "name": "Strike",
+     "rarity": "Basic",
+     "type": "Attack",
+     "upgraded": false
+    },
+    {
+     "color": "red",
+     "cost": 1,
+     "description": "Deal 6 damage.",
+     "description_rich": "Deal 6 damage.",
+     "id": "STRIKE_IRONCLAD",
+     "image": "https://assets.test/card_atlas/ironclad/strike_ironclad.png",
+     "index": 2,
+     "name": "Strike",
+     "rarity": "Basic",
+     "type": "Attack",
+     "upgraded": false
+    },
+    {
+     "color": "red",
+     "cost": 1,
+     "description": "Deal 6 damage.",
+     "description_rich": "Deal 6 damage.",
+     "id": "STRIKE_IRONCLAD",
+     "image": "https://assets.test/card_atlas/ironclad/strike_ironclad.png",
+     "index": 3,
+     "name": "Strike",
+     "rarity": "Basic",
+     "type": "Attack",
+     "upgraded": false
+    },
+    {
+     "color": "red",
+     "cost": 1,
+     "description": "Gain 5 Block.",
+     "description_rich": "Gain 5 Block.",
+     "id": "DEFEND_IRONCLAD",
+     "image": "https://assets.test/card_atlas/ironclad/defend_ironclad.png",
+     "index": 4,
+     "name": "Defend",
+     "rarity": "Basic",
+     "type": "Skill",
+     "upgraded": false
+    },
+    {
+     "color": "red",
+     "cost": 1,
+     "description": "Gain 5 Block.",
+     "description_rich": "Gain 5 Block.",
+     "id": "DEFEND_IRONCLAD",
+     "image": "https://assets.test/card_atlas/ironclad/defend_ironclad.png",
+     "index": 5,
+     "name": "Defend",
+     "rarity": "Basic",
+     "type": "Skill",
+     "upgraded": false
+    },
+    {
+     "color": "red",
+     "cost": 1,
+     "description": "Gain 5 Block.",
+     "description_rich": "Gain 5 Block.",
+     "id": "DEFEND_IRONCLAD",
+     "image": "https://assets.test/card_atlas/ironclad/defend_ironclad.png",
+     "index": 6,
+     "name": "Defend",
+     "rarity": "Basic",
+     "type": "Skill",
+     "upgraded": false
+    },
+    {
+     "color": "red",
+     "cost": 1,
+     "description": "Gain 5 Block.",
+     "description_rich": "Gain 5 Block.",
+     "id": "DEFEND_IRONCLAD",
+     "image": "https://assets.test/card_atlas/ironclad/defend_ironclad.png",
+     "index": 7,
+     "name": "Defend",
+     "rarity": "Basic",
+     "type": "Skill",
+     "upgraded": false
+    },
+    {
+     "color": "red",
+     "cost": 2,
+     "description": "Deal 8 damage.\nApply 2 Vulnerable.",
+     "description_rich": "Deal 8 damage.\nApply 2 Vulnerable.",
+     "id": "BASH",
+     "image": "https://assets.test/card_atlas/ironclad/bash.png",
+     "index": 8,
+     "name": "Bash",
+     "rarity": "Basic",
+     "type": "Attack",
+     "upgraded": false
+    },
+    {
+     "color": "colorless",
+     "cost": 1,
+     "description": "Deal 14 damage.",
+     "description_rich": "Deal 14 damage.",
+     "id": "ULTIMATE_STRIKE",
+     "image": "https://assets.test/card_atlas/colorless/ultimate_strike.png",
+     "index": 9,
+     "name": "Ultimate Strike",
+     "rarity": "Uncommon",
+     "type": "Attack",
+     "upgraded": false
+    },
+    {
+     "color": "red",
+     "cost": 0,
+     "description": "Lose 3 HP.\nGain 2 Energy.",
+     "description_rich": "Lose 3 HP.\nGain 2 Energy.",
+     "id": "BLOODLETTING",
+     "image": "https://assets.test/card_atlas/ironclad/bloodletting.png",
+     "index": 10,
+     "name": "Bloodletting",
+     "rarity": "Common",
+     "type": "Skill",
+     "upgraded": false
+    },
+    {
+     "color": "red",
+     "cost": 1,
+     "description": "Gain 7 Block.\nExhaust 1 card at random.",
+     "description_rich": "Gain 7 Block.\nExhaust 1 card at random.",
+     "id": "TRUE_GRIT",
+     "image": "https://assets.test/card_atlas/ironclad/true_grit.png",
+     "index": 11,
+     "name": "True Grit",
+     "rarity": "Common",
+     "type": "Skill",
+     "upgraded": false
+    },
+    {
+     "color": "red",
+     "cost": 1,
+     "description": "Apply 3 Vulnerable.\nExhaust.",
+     "description_rich": "Apply 3 Vulnerable.\n[gold]Exhaust[/gold].",
+     "id": "TREMBLE",
+     "image": "https://assets.test/card_atlas/ironclad/tremble.png",
+     "index": 12,
+     "name": "Tremble",
+     "rarity": "Common",
+     "type": "Skill",
+     "upgraded": false
+    },
+    {
+     "color": "quest",
+     "cost": "X",
+     "description": "Unplayable.\nMarks a site of 600 extra Gold in the next Act.",
+     "description_rich": "[gold]Unplayable[/gold].\nMarks a site of 600 extra Gold in the next Act.",
+     "id": "SPOILS_MAP",
+     "image": "https://assets.test/card_atlas/quest/spoils_map.png",
+     "index": 13,
+     "name": "Spoils Map",
+     "rarity": "Quest",
+     "type": "Quest",
+     "upgraded": false
+    },
+    {
+     "color": "red",
+     "cost": 1,
+     "description": "Deal 10 damage.\nDouble the enemy's Vulnerable.\nExhaust.",
+     "description_rich": "Deal 10 damage.\nDouble the enemy's Vulnerable.\n[gold]Exhaust[/gold].",
+     "id": "MOLTEN_FIST",
+     "image": "https://assets.test/card_atlas/ironclad/molten_fist.png",
+     "index": 14,
+     "name": "Molten Fist",
+     "rarity": "Common",
+     "type": "Attack",
+     "upgraded": false
+    },
+    {
+     "color": "red",
+     "cost": 1,
+     "description": "Deal 9 damage.\nDraw 1 card.",
+     "description_rich": "Deal 9 damage.\nDraw 1 card.",
+     "id": "POMMEL_STRIKE",
+     "image": "https://assets.test/card_atlas/ironclad/pommel_strike.png",
+     "index": 15,
+     "name": "Pommel Strike",
+     "rarity": "Common",
+     "type": "Attack",
+     "upgraded": false
+    }
+   ],
+   "gold": 91,
+   "hp": 69,
+   "image": "https://assets.test/character_sprites/ironclad.png",
+   "max_hp": 80,
+   "name": "Ironclad",
+   "potion_slots": 3,
+   "potions": [],
+   "relics": [
+    {
+     "description": "At the end of combat, heal 6 HP.",
+     "id": "BURNING_BLOOD",
+     "image": "https://assets.test/relic_atlas/burning_blood.png",
+     "name": "Burning Blood"
+    },
+    {
+     "description": "Upon pickup, choose 1 of 2 Colorless cards to add to your Deck.",
+     "id": "LEAD_PAPERWEIGHT",
+     "image": "https://assets.test/relic_atlas/lead_paperweight.png",
+     "name": "Lead Paperweight"
+    },
+    {
+     "description": "The first time you lose HP each combat, draw 3 cards.",
+     "id": "CENTENNIAL_PUZZLE",
+     "image": "https://assets.test/relic_atlas/centennial_puzzle.png",
+     "name": "Centennial Puzzle"
+    }
+   ],
+   "rig": "https://assets.test/character_rigs/ironclad/ironclad",
+   "rig_arrow_x": 4.0,
+   "rig_arrow_y": -168.0,
+   "rig_bounds_h": 278.0,
+   "rig_bounds_w": 242.0,
+   "rig_scale": 0.28
+  },
+  "player_powers": [],
+  "round": 1
+ },
+ "wpa": null
+}

@@ -12,7 +12,7 @@
   "bg_seed": 1772253313,
   "floor": 21,
   "step_no": 0,
-  "turn": 10
+  "turn": 11
  },
  "pv": null,
  "scores": [],
@@ -255,61 +255,6 @@
     "upgraded": false
    },
    {
-    "base_cost": 1,
-    "can_play": false,
-    "color": "blue",
-    "cost": 1,
-    "description": "Gain 5 Block.",
-    "description_rich": "Gain 5 [gold]Block[/gold].",
-    "id": "DEFEND_DEFECT",
-    "image": "https://assets.test/card_atlas/defect/defend_defect.png",
-    "index": -1,
-    "name": "Defend",
-    "rarity": "Basic",
-    "stats": {
-     "block": 5
-    },
-    "target_type": "None",
-    "type": "Skill",
-    "upgraded": false
-   },
-   {
-    "base_cost": 1,
-    "can_play": false,
-    "color": "blue",
-    "cost": 1,
-    "description": "Evoke your rightmost Orb twice.",
-    "description_rich": "[gold]Evoke[/gold] your rightmost Orb twice.",
-    "id": "DUALCAST",
-    "image": "https://assets.test/card_atlas/defect/dualcast.png",
-    "index": -1,
-    "name": "Dualcast",
-    "rarity": "Basic",
-    "stats": {},
-    "target_type": "None",
-    "type": "Skill",
-    "upgraded": false
-   },
-   {
-    "base_cost": 0,
-    "can_play": false,
-    "color": "blue",
-    "cost": 0,
-    "description": "Deal 3 damage.\nIf the enemy intends to attack, apply 1 Weak.",
-    "description_rich": "Deal 3 damage.\nIf the enemy intends to attack, apply 1 [gold]Weak[/gold].",
-    "id": "GO_FOR_THE_EYES",
-    "image": "https://assets.test/card_atlas/defect/go_for_the_eyes.png",
-    "index": -1,
-    "name": "Go for the Eyes",
-    "rarity": "Common",
-    "stats": {
-     "damage": 3
-    },
-    "target_type": "None",
-    "type": "Attack",
-    "upgraded": false
-   },
-   {
     "base_cost": 0,
     "can_play": false,
     "color": "blue",
@@ -367,25 +312,6 @@
     "upgraded": false
    },
    {
-    "base_cost": 0,
-    "can_play": false,
-    "color": "blue",
-    "cost": 0,
-    "description": "Deal 13 damage.\nDraw 1 card.\nWhenever you create a Status, reduce this card's cost to 0 Energy until played.",
-    "description_rich": "Deal 13 damage.\nDraw 1 card.\nWhenever you create a Status, reduce this card's cost to 0 [energy]1[/energy] until played.",
-    "id": "ROCKET_PUNCH",
-    "image": "https://assets.test/card_atlas/defect/rocket_punch.png",
-    "index": -1,
-    "name": "Rocket Punch",
-    "rarity": "Uncommon",
-    "stats": {
-     "damage": 13
-    },
-    "target_type": "None",
-    "type": "Attack",
-    "upgraded": false
-   },
-   {
     "base_cost": -1,
     "can_play": false,
     "color": "quest",
@@ -420,51 +346,145 @@
     "target_type": "None",
     "type": "Attack",
     "upgraded": false
-   },
-   {
-    "base_cost": 1,
-    "can_play": false,
-    "color": "blue",
-    "cost": 1,
-    "description": "Deal 6 damage to ALL enemies.\nDraw 1 card.",
-    "description_rich": "Deal 6 damage to ALL enemies.\nDraw 1 card.",
-    "id": "SWEEPING_BEAM",
-    "image": "https://assets.test/card_atlas/defect/sweeping_beam.png",
-    "index": -1,
-    "name": "Sweeping Beam",
-    "rarity": "Common",
-    "stats": {
-     "damage": 6
-    },
-    "target_type": "None",
-    "type": "Attack",
-    "upgraded": false
-   },
-   {
-    "base_cost": 1,
-    "can_play": false,
-    "color": "blue",
-    "cost": 1,
-    "description": "Channel 1 Lightning.",
-    "description_rich": "[gold]Channel[/gold] 1 [gold]Lightning[/gold].",
-    "id": "ZAP",
-    "image": "https://assets.test/card_atlas/defect/zap.png",
-    "index": -1,
-    "name": "Zap",
-    "rarity": "Basic",
-    "stats": {},
-    "target_type": "None",
-    "type": "Skill",
-    "upgraded": false
    }
   ],
-  "draw_pile_count": 17,
+  "draw_pile_count": 11,
   "enemies": [
    {
     "block": 0,
-    "hp": 3,
+    "hp": 16,
+    "hue_jitter": 0.032,
     "image": "https://assets.test/monsters/tough_egg.png",
     "index": 8,
+    "intents": [
+     {
+      "intent_image": "https://assets.test/intent_atlas/intent_summon.png",
+      "type": "Summon"
+     }
+    ],
+    "kind": "ToughEgg",
+    "max_hp": 16,
+    "move_state": "HATCH_MOVE",
+    "name": "Hatchling",
+    "powers": [
+     {
+      "amount": 1,
+      "display_amount": 1,
+      "id": "HATCH",
+      "image": "https://assets.test/power_atlas/hatch_power.png",
+      "image_big": "https://assets.test/power_big/hatch_power.png",
+      "name": "Hatch"
+     },
+     {
+      "amount": 1,
+      "display_amount": 1,
+      "id": "MINION",
+      "image": "https://assets.test/power_atlas/minion_power.png",
+      "image_big": "https://assets.test/power_big/minion_power.png",
+      "name": "Minion"
+     }
+    ],
+    "rig": "https://assets.test/monster_rigs/tough_egg/tough_egg",
+    "rig_arrow_x": 0.0,
+    "rig_arrow_y": -59.0,
+    "rig_bounds_h": 131.0,
+    "rig_bounds_w": 114.0,
+    "rig_scale": 0.275,
+    "size_jitter": 1.0,
+    "uid": 14
+   },
+   {
+    "block": 0,
+    "hp": 18,
+    "hue_jitter": 0.0288,
+    "image": "https://assets.test/monsters/tough_egg.png",
+    "index": 9,
+    "intents": [
+     {
+      "intent_image": "https://assets.test/intent_atlas/intent_summon.png",
+      "type": "Summon"
+     }
+    ],
+    "kind": "ToughEgg",
+    "max_hp": 18,
+    "move_state": "HATCH_MOVE",
+    "name": "Hatchling",
+    "powers": [
+     {
+      "amount": 1,
+      "display_amount": 1,
+      "id": "HATCH",
+      "image": "https://assets.test/power_atlas/hatch_power.png",
+      "image_big": "https://assets.test/power_big/hatch_power.png",
+      "name": "Hatch"
+     },
+     {
+      "amount": 1,
+      "display_amount": 1,
+      "id": "MINION",
+      "image": "https://assets.test/power_atlas/minion_power.png",
+      "image_big": "https://assets.test/power_big/minion_power.png",
+      "name": "Minion"
+     }
+    ],
+    "rig": "https://assets.test/monster_rigs/tough_egg/tough_egg",
+    "rig_arrow_x": 0.0,
+    "rig_arrow_y": -59.0,
+    "rig_bounds_h": 131.0,
+    "rig_bounds_w": 114.0,
+    "rig_scale": 0.275,
+    "size_jitter": 1.1397,
+    "uid": 13
+   },
+   {
+    "block": 0,
+    "hp": 15,
+    "hue_jitter": 0.038,
+    "image": "https://assets.test/monsters/tough_egg.png",
+    "index": 10,
+    "intents": [
+     {
+      "intent_image": "https://assets.test/intent_atlas/intent_summon.png",
+      "type": "Summon"
+     }
+    ],
+    "kind": "ToughEgg",
+    "max_hp": 15,
+    "move_state": "HATCH_MOVE",
+    "name": "Hatchling",
+    "powers": [
+     {
+      "amount": 1,
+      "display_amount": 1,
+      "id": "HATCH",
+      "image": "https://assets.test/power_atlas/hatch_power.png",
+      "image_big": "https://assets.test/power_big/hatch_power.png",
+      "name": "Hatch"
+     },
+     {
+      "amount": 1,
+      "display_amount": 1,
+      "id": "MINION",
+      "image": "https://assets.test/power_atlas/minion_power.png",
+      "image_big": "https://assets.test/power_big/minion_power.png",
+      "name": "Minion"
+     }
+    ],
+    "rig": "https://assets.test/monster_rigs/tough_egg/tough_egg",
+    "rig_arrow_x": 0.0,
+    "rig_arrow_y": -59.0,
+    "rig_bounds_h": 131.0,
+    "rig_bounds_w": 114.0,
+    "rig_scale": 0.275,
+    "size_jitter": 1.0,
+    "uid": 12
+   },
+   {
+    "block": 0,
+    "hp": 3,
+    "hue_jitter": 0.0473,
+    "image": "https://assets.test/monsters/tough_egg.png",
+    "index": 11,
     "intents": [
      {
       "base_damage": 4,
@@ -498,14 +518,6 @@
       "image": "https://assets.test/power_atlas/minion_power.png",
       "image_big": "https://assets.test/power_big/minion_power.png",
       "name": "Minion"
-     },
-     {
-      "amount": 1,
-      "display_amount": 1,
-      "id": "VULNERABLE",
-      "image": "https://assets.test/power_atlas/vulnerable_power.png",
-      "image_big": "https://assets.test/power_big/vulnerable_power.png",
-      "name": "Vulnerable"
      }
     ],
     "rig": "https://assets.test/monster_rigs/tough_egg/tough_egg",
@@ -514,22 +526,38 @@
     "rig_bounds_h": 131.0,
     "rig_bounds_w": 114.0,
     "rig_scale": 0.275,
+    "size_jitter": 1.1397,
     "uid": 9
    },
    {
     "block": 0,
-    "hp": 50,
+    "hp": 47,
     "image": "https://assets.test/monsters/egg_layer.png",
-    "index": 9,
+    "index": 12,
     "intents": [
      {
-      "intent_image": "https://assets.test/intent_atlas/intent_summon.png",
-      "type": "Summon"
+      "base_damage": 16,
+      "damage": 24,
+      "intent_image": "https://assets.test/intent_atlas/attack/intent_attack_4.png",
+      "modifiers": [
+       {
+        "image": "https://assets.test/power_atlas/vulnerable_power.png",
+        "kind": "power",
+        "mul": [
+         3,
+         2
+        ],
+        "name": "VULNERABLE",
+        "side": "player",
+        "title": "Vulnerable"
+       }
+      ],
+      "type": "Attack"
      }
     ],
     "kind": "Ovicopter",
     "max_hp": 125,
-    "move_state": "LAY_EGGS_MOVE",
+    "move_state": "SMASH_MOVE",
     "name": "Ovicopter",
     "powers": [],
     "rig": "https://assets.test/monster_rigs/ovicopter/ovicopter",
@@ -541,7 +569,7 @@
     "uid": 2
    }
   ],
-  "energy": 3,
+  "energy": 4,
   "energy_image": "https://assets.test/sprite_fonts/defect_energy_icon.png",
   "exhaust_pile": [
    {
@@ -611,11 +639,7 @@
     "target_type": "None",
     "type": "Status",
     "upgraded": false
-   }
-  ],
-  "exhaust_pile_count": 4,
-  "floor": 21,
-  "hand": [
+   },
    {
     "base_cost": -1,
     "can_play": false,
@@ -625,13 +649,147 @@
     "description_rich": "[gold]Unplayable[/gold].\n[gold]Ethereal[/gold].",
     "id": "DAZED",
     "image": "https://assets.test/card_atlas/status/dazed.png",
-    "index": 0,
+    "index": -1,
     "name": "Dazed",
     "rarity": "Status",
     "stats": {},
     "target_type": "None",
     "type": "Status",
-    "unplayable_reason": "blocked",
+    "upgraded": false
+   }
+  ],
+  "exhaust_pile_count": 5,
+  "floor": 21,
+  "hand": [
+   {
+    "base_cost": 1,
+    "can_play": true,
+    "color": "blue",
+    "cost": 1,
+    "description": "Channel 1 Lightning.",
+    "description_rich": "[gold]Channel[/gold] 1 [gold]Lightning[/gold].",
+    "id": "ZAP",
+    "image": "https://assets.test/card_atlas/defect/zap.png",
+    "index": 0,
+    "name": "Zap",
+    "rarity": "Basic",
+    "stats": {},
+    "target_type": "None",
+    "type": "Skill",
+    "upgraded": false
+   },
+   {
+    "base_cost": 0,
+    "can_play": true,
+    "color": "blue",
+    "cost": 0,
+    "damage_preview": {
+     "10": 3,
+     "11": 3,
+     "12": 3,
+     "8": 3,
+     "9": 3
+    },
+    "description": "Deal 3 damage.\nIf the enemy intends to attack, apply 1 Weak.",
+    "description_rich": "Deal 3 damage.\nIf the enemy intends to attack, apply 1 [gold]Weak[/gold].",
+    "id": "GO_FOR_THE_EYES",
+    "image": "https://assets.test/card_atlas/defect/go_for_the_eyes.png",
+    "index": 1,
+    "name": "Go for the Eyes",
+    "rarity": "Common",
+    "stats": {
+     "damage": 3
+    },
+    "target_type": "AnyEnemy",
+    "type": "Attack",
+    "upgraded": false
+   },
+   {
+    "base_cost": 1,
+    "can_play": true,
+    "color": "blue",
+    "cost": 1,
+    "description": "Gain 5 Block.",
+    "description_rich": "Gain 5 [gold]Block[/gold].",
+    "id": "DEFEND_DEFECT",
+    "image": "https://assets.test/card_atlas/defect/defend_defect.png",
+    "index": 2,
+    "name": "Defend",
+    "rarity": "Basic",
+    "stats": {
+     "block": 5
+    },
+    "target_type": "None",
+    "type": "Skill",
+    "upgraded": false
+   },
+   {
+    "base_cost": 1,
+    "can_play": true,
+    "color": "blue",
+    "cost": 1,
+    "description": "Evoke your rightmost Orb twice.",
+    "description_rich": "[gold]Evoke[/gold] your rightmost Orb twice.",
+    "id": "DUALCAST",
+    "image": "https://assets.test/card_atlas/defect/dualcast.png",
+    "index": 3,
+    "name": "Dualcast",
+    "rarity": "Basic",
+    "stats": {},
+    "target_type": "None",
+    "type": "Skill",
+    "upgraded": false
+   },
+   {
+    "base_cost": 0,
+    "can_play": true,
+    "color": "blue",
+    "cost": 0,
+    "damage_preview": {
+     "10": 13,
+     "11": 13,
+     "12": 13,
+     "8": 13,
+     "9": 13
+    },
+    "description": "Deal 13 damage.\nDraw 1 card.\nWhenever you create a Status, reduce this card's cost to 0 Energy until played.",
+    "description_rich": "Deal 13 damage.\nDraw 1 card.\nWhenever you create a Status, reduce this card's cost to 0 [energy]1[/energy] until played.",
+    "id": "ROCKET_PUNCH",
+    "image": "https://assets.test/card_atlas/defect/rocket_punch.png",
+    "index": 4,
+    "name": "Rocket Punch",
+    "rarity": "Uncommon",
+    "stats": {
+     "damage": 13
+    },
+    "target_type": "AnyEnemy",
+    "type": "Attack",
+    "upgraded": false
+   },
+   {
+    "base_cost": 1,
+    "can_play": true,
+    "color": "blue",
+    "cost": 1,
+    "damage_preview": {
+     "10": 6,
+     "11": 6,
+     "12": 6,
+     "8": 6,
+     "9": 6
+    },
+    "description": "Deal 6 damage to ALL enemies.\nDraw 1 card.",
+    "description_rich": "Deal 6 damage to ALL enemies.\nDraw 1 card.",
+    "id": "SWEEPING_BEAM",
+    "image": "https://assets.test/card_atlas/defect/sweeping_beam.png",
+    "index": 5,
+    "name": "Sweeping Beam",
+    "rarity": "Common",
+    "stats": {
+     "damage": 6
+    },
+    "target_type": "None",
+    "type": "Attack",
     "upgraded": false
    }
   ],
@@ -968,7 +1126,7 @@
     }
    ],
    "gold": 296,
-   "hp": 13,
+   "hp": 11,
    "image": "https://assets.test/character_sprites/defect.png",
    "max_hp": 75,
    "name": "Defect",
@@ -1017,14 +1175,14 @@
     "name": "Machine Learning"
    },
    {
-    "amount": 2,
-    "display_amount": 2,
+    "amount": 1,
+    "display_amount": 1,
     "id": "VULNERABLE",
     "image": "https://assets.test/power_atlas/vulnerable_power.png",
     "image_big": "https://assets.test/power_big/vulnerable_power.png",
     "name": "Vulnerable"
    }
   ],
-  "round": 10
+  "round": 11
  }
 }

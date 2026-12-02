@@ -121,7 +121,6 @@
     "index": 0,
     "intents": [
      {
-      "damage": 2,
       "type": "Buff"
      }
     ],

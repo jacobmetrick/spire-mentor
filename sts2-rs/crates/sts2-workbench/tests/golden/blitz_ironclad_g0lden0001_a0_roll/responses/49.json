@@ -323,90 +323,6 @@
      "actor": "The Ironclad",
      "actor_side": "player",
      "actor_uid": null,
-     "amount": 5,
-     "kind": "block",
-     "noun": "Block",
-     "round": 2,
-     "side": "player",
-     "source": "Defend",
-     "source_card": "DEFEND_IRONCLAD",
-     "source_kind": "card",
-     "source_monster": null,
-     "source_move_id": null,
-     "source_upgraded": false,
-     "target": null,
-     "target_side": null,
-     "target_uid": null,
-     "text": "The Ironclad gained 5 Block.",
-     "verb": "gained"
-    }
-   ],
-   "decision": "combat_play",
-   "details": [
-    "Play Defend",
-    "You Block 0→5"
-   ],
-   "error": false,
-   "floor": 2,
-   "id": 8,
-   "idx": 8,
-   "label": "Play Defend",
-   "parent_id": 7,
-   "turn": 2,
-   "value": null
-  },
-  {
-   "act": 1,
-   "child_ids": [
-    10
-   ],
-   "combat_log": [
-    {
-     "actor": "The Ironclad",
-     "actor_side": "player",
-     "actor_uid": null,
-     "amount": 5,
-     "kind": "block",
-     "noun": "Block",
-     "round": 2,
-     "side": "player",
-     "source": "Defend",
-     "source_card": "DEFEND_IRONCLAD",
-     "source_kind": "card",
-     "source_monster": null,
-     "source_move_id": null,
-     "source_upgraded": false,
-     "target": null,
-     "target_side": null,
-     "target_uid": null,
-     "text": "The Ironclad gained 5 Block.",
-     "verb": "gained"
-    }
-   ],
-   "decision": "combat_play",
-   "details": [
-    "Play Defend",
-    "You Block 5→10"
-   ],
-   "error": false,
-   "floor": 2,
-   "id": 9,
-   "idx": 9,
-   "label": "Play Defend",
-   "parent_id": 8,
-   "turn": 2,
-   "value": null
-  },
-  {
-   "act": 1,
-   "child_ids": [
-    11
-   ],
-   "combat_log": [
-    {
-     "actor": "The Ironclad",
-     "actor_side": "player",
-     "actor_uid": null,
      "amount": 6,
      "blocked": 0,
      "hp_after": 35,
@@ -431,6 +347,94 @@
    "details": [
     "Play Strike",
     "Fuzzy Wurm Crawler HP 41→35 (−6)"
+   ],
+   "error": false,
+   "floor": 2,
+   "id": 8,
+   "idx": 8,
+   "label": "Play Strike → Fuzzy Wurm Crawler",
+   "parent_id": 7,
+   "turn": 2,
+   "value": null
+  },
+  {
+   "act": 1,
+   "child_ids": [
+    10
+   ],
+   "combat_log": [
+    {
+     "actor": "The Ironclad",
+     "actor_side": "player",
+     "actor_uid": null,
+     "amount": 6,
+     "blocked": 0,
+     "hp_after": 29,
+     "kind": "damage",
+     "noun": null,
+     "round": 2,
+     "side": "player",
+     "source": "Strike",
+     "source_card": "STRIKE_IRONCLAD",
+     "source_kind": "card",
+     "source_monster": null,
+     "source_move_id": null,
+     "source_upgraded": false,
+     "target": "Fuzzy Wurm Crawler",
+     "target_side": "enemy",
+     "target_uid": 2,
+     "text": "The Ironclad dealt 6 damage to Fuzzy Wurm Crawler using Strike.",
+     "verb": "dealt"
+    }
+   ],
+   "decision": "combat_play",
+   "details": [
+    "Play Strike",
+    "Fuzzy Wurm Crawler HP 35→29 (−6)"
+   ],
+   "error": false,
+   "floor": 2,
+   "id": 9,
+   "idx": 9,
+   "label": "Play Strike → Fuzzy Wurm Crawler",
+   "parent_id": 8,
+   "turn": 2,
+   "value": null
+  },
+  {
+   "act": 1,
+   "child_ids": [
+    11
+   ],
+   "combat_log": [
+    {
+     "actor": "The Ironclad",
+     "actor_side": "player",
+     "actor_uid": null,
+     "amount": 6,
+     "blocked": 0,
+     "hp_after": 23,
+     "kind": "damage",
+     "noun": null,
+     "round": 2,
+     "side": "player",
+     "source": "Strike",
+     "source_card": "STRIKE_IRONCLAD",
+     "source_kind": "card",
+     "source_monster": null,
+     "source_move_id": null,
+     "source_upgraded": false,
+     "target": "Fuzzy Wurm Crawler",
+     "target_side": "enemy",
+     "target_uid": 2,
+     "text": "The Ironclad dealt 6 damage to Fuzzy Wurm Crawler using Strike.",
+     "verb": "dealt"
+    }
+   ],
+   "decision": "combat_play",
+   "details": [
+    "Play Strike",
+    "Fuzzy Wurm Crawler HP 29→23 (−6)"
    ],
    "error": false,
    "floor": 2,
@@ -492,7 +496,6 @@
    ],
    "decision": "combat_play",
    "details": [
-    "You Block 10→0",
     "Fuzzy Wurm Crawler +7 Strength"
    ],
    "error": false,
@@ -622,7 +625,7 @@
      "actor_uid": null,
      "amount": 9,
      "blocked": 0,
-     "hp_after": 26,
+     "hp_after": 14,
      "kind": "damage",
      "noun": null,
      "round": 3,
@@ -643,7 +646,7 @@
    "decision": "combat_play",
    "details": [
     "Play Strike",
-    "Fuzzy Wurm Crawler HP 35→26 (−9)"
+    "Fuzzy Wurm Crawler HP 23→14 (−9)"
    ],
    "error": false,
    "floor": 2,
@@ -919,51 +922,9 @@
      "actor": "The Ironclad",
      "actor_side": "player",
      "actor_uid": null,
-     "amount": 5,
-     "kind": "block",
-     "noun": "Block",
-     "round": 5,
-     "side": "player",
-     "source": "Defend",
-     "source_card": "DEFEND_IRONCLAD",
-     "source_kind": "card",
-     "source_monster": null,
-     "source_move_id": null,
-     "source_upgraded": false,
-     "target": null,
-     "target_side": null,
-     "target_uid": null,
-     "text": "The Ironclad gained 5 Block.",
-     "verb": "gained"
-    }
-   ],
-   "decision": "combat_play",
-   "details": [
-    "Play Defend",
-    "You Block 0→5"
-   ],
-   "error": false,
-   "floor": 2,
-   "id": 20,
-   "idx": 20,
-   "label": "Play Defend",
-   "parent_id": 19,
-   "turn": 5,
-   "value": null
-  },
-  {
-   "act": 1,
-   "child_ids": [
-    22
-   ],
-   "combat_log": [
-    {
-     "actor": "The Ironclad",
-     "actor_side": "player",
-     "actor_uid": null,
      "amount": 6,
      "blocked": 0,
-     "hp_after": 20,
+     "hp_after": 8,
      "kind": "damage",
      "noun": null,
      "round": 5,
@@ -984,7 +945,51 @@
    "decision": "combat_play",
    "details": [
     "Play Strike",
-    "Fuzzy Wurm Crawler HP 26→20 (−6)"
+    "Fuzzy Wurm Crawler HP 14→8 (−6)"
+   ],
+   "error": false,
+   "floor": 2,
+   "id": 20,
+   "idx": 20,
+   "label": "Play Strike → Fuzzy Wurm Crawler",
+   "parent_id": 19,
+   "turn": 5,
+   "value": null
+  },
+  {
+   "act": 1,
+   "child_ids": [
+    22
+   ],
+   "combat_log": [
+    {
+     "actor": "The Ironclad",
+     "actor_side": "player",
+     "actor_uid": null,
+     "amount": 6,
+     "blocked": 0,
+     "hp_after": 2,
+     "kind": "damage",
+     "noun": null,
+     "round": 5,
+     "side": "player",
+     "source": "Strike",
+     "source_card": "STRIKE_IRONCLAD",
+     "source_kind": "card",
+     "source_monster": null,
+     "source_move_id": null,
+     "source_upgraded": false,
+     "target": "Fuzzy Wurm Crawler",
+     "target_side": "enemy",
+     "target_uid": 2,
+     "text": "The Ironclad dealt 6 damage to Fuzzy Wurm Crawler using Strike.",
+     "verb": "dealt"
+    }
+   ],
+   "decision": "combat_play",
+   "details": [
+    "Play Strike",
+    "Fuzzy Wurm Crawler HP 8→2 (−6)"
    ],
    "error": false,
    "floor": 2,
@@ -1007,7 +1012,7 @@
      "actor_uid": null,
      "amount": 6,
      "blocked": 0,
-     "hp_after": 14,
+     "hp_after": 0,
      "kind": "damage",
      "noun": null,
      "round": 5,
@@ -1025,10 +1030,10 @@
      "verb": "dealt"
     }
    ],
-   "decision": "combat_play",
+   "decision": "card_reward",
    "details": [
     "Play Strike",
-    "Fuzzy Wurm Crawler HP 20→14 (−6)"
+    "Fuzzy Wurm Crawler HP 2→0  ☠ defeated"
    ],
    "error": false,
    "floor": 2,
@@ -1036,7 +1041,7 @@
    "idx": 22,
    "label": "Play Strike → Fuzzy Wurm Crawler",
    "parent_id": 21,
-   "turn": 5,
+   "turn": null,
    "value": null
   },
   {
@@ -1044,62 +1049,18 @@
    "child_ids": [
     24
    ],
-   "combat_log": [
-    {
-     "actor": "Fuzzy Wurm Crawler",
-     "actor_side": "enemy",
-     "actor_uid": 2,
-     "amount": null,
-     "kind": "monster_move",
-     "noun": "Inhale",
-     "round": 5,
-     "side": "enemy",
-     "source": null,
-     "source_card": null,
-     "source_kind": null,
-     "source_monster": null,
-     "source_move_id": null,
-     "source_upgraded": null,
-     "target": null,
-     "target_side": null,
-     "target_uid": null,
-     "text": "Fuzzy Wurm Crawler used Inhale.",
-     "verb": "used"
-    },
-    {
-     "actor": "Fuzzy Wurm Crawler",
-     "actor_side": "enemy",
-     "actor_uid": 2,
-     "amount": 7,
-     "kind": "power",
-     "noun": "Strength",
-     "round": 5,
-     "side": "enemy",
-     "source": "Inhale",
-     "source_card": null,
-     "source_kind": "move",
-     "source_monster": "FuzzyWurmCrawler",
-     "source_move_id": "INHALE",
-     "source_upgraded": null,
-     "target": "Fuzzy Wurm Crawler",
-     "target_side": "enemy",
-     "target_uid": 2,
-     "text": "Fuzzy Wurm Crawler gained 7 Strength.",
-     "verb": "gained"
-    }
-   ],
-   "decision": "combat_play",
+   "combat_log": [],
+   "decision": "map_select",
    "details": [
-    "You Block 5→0",
-    "Fuzzy Wurm Crawler Strength 7→14"
+    "+Card Anger"
    ],
    "error": false,
    "floor": 2,
    "id": 23,
    "idx": 23,
-   "label": "End turn",
+   "label": "Take Anger",
    "parent_id": 22,
-   "turn": 6,
+   "turn": null,
    "value": null
   },
   {
@@ -1107,63 +1068,21 @@
    "child_ids": [
     25
    ],
-   "combat_log": [
-    {
-     "actor": "The Ironclad",
-     "actor_side": "player",
-     "actor_uid": null,
-     "amount": 6,
-     "kind": "block",
-     "noun": "Block",
-     "round": 6,
-     "side": "player",
-     "source": "Taunt",
-     "source_card": "TAUNT",
-     "source_kind": "card",
-     "source_monster": null,
-     "source_move_id": null,
-     "source_upgraded": false,
-     "target": null,
-     "target_side": null,
-     "target_uid": null,
-     "text": "The Ironclad gained 6 Block.",
-     "verb": "gained"
-    },
-    {
-     "actor": "Fuzzy Wurm Crawler",
-     "actor_side": "enemy",
-     "actor_uid": 2,
-     "amount": 1,
-     "kind": "power",
-     "noun": "Vulnerable",
-     "round": 6,
-     "side": "player",
-     "source": "Taunt",
-     "source_card": "TAUNT",
-     "source_kind": "card",
-     "source_monster": null,
-     "source_move_id": null,
-     "source_upgraded": false,
-     "target": "Fuzzy Wurm Crawler",
-     "target_side": "enemy",
-     "target_uid": 2,
-     "text": "Fuzzy Wurm Crawler gained 1 Vulnerable.",
-     "verb": "gained"
-    }
-   ],
+   "combat_log": [],
    "decision": "combat_play",
    "details": [
-    "Play Taunt",
-    "You Block 0→6",
-    "Fuzzy Wurm Crawler +1 Vulnerable"
+    "Spawned: Twig Slime (M)",
+    "Spawned: Leaf Slime (M)",
+    "Spawned: Leaf Slime (S)",
+    "Spawned: Twig Slime (S)"
    ],
    "error": false,
-   "floor": 2,
+   "floor": 3,
    "id": 24,
    "idx": 24,
-   "label": "Play Taunt → Fuzzy Wurm Crawler",
+   "label": "Map → (3,2)",
    "parent_id": 23,
-   "turn": 6,
+   "turn": 1,
    "value": null
   },
   {
@@ -1179,157 +1098,7 @@
      "amount": 5,
      "kind": "block",
      "noun": "Block",
-     "round": 6,
-     "side": "player",
-     "source": "Defend",
-     "source_card": "DEFEND_IRONCLAD",
-     "source_kind": "card",
-     "source_monster": null,
-     "source_move_id": null,
-     "source_upgraded": false,
-     "target": null,
-     "target_side": null,
-     "target_uid": null,
-     "text": "The Ironclad gained 5 Block.",
-     "verb": "gained"
-    }
-   ],
-   "decision": "combat_play",
-   "details": [
-    "Play Defend",
-    "You Block 6→11"
-   ],
-   "error": false,
-   "floor": 2,
-   "id": 25,
-   "idx": 25,
-   "label": "Play Defend",
-   "parent_id": 24,
-   "turn": 6,
-   "value": null
-  },
-  {
-   "act": 1,
-   "child_ids": [
-    27
-   ],
-   "combat_log": [
-    {
-     "actor": "The Ironclad",
-     "actor_side": "player",
-     "actor_uid": null,
-     "amount": 5,
-     "kind": "block",
-     "noun": "Block",
-     "round": 6,
-     "side": "player",
-     "source": "Defend",
-     "source_card": "DEFEND_IRONCLAD",
-     "source_kind": "card",
-     "source_monster": null,
-     "source_move_id": null,
-     "source_upgraded": false,
-     "target": null,
-     "target_side": null,
-     "target_uid": null,
-     "text": "The Ironclad gained 5 Block.",
-     "verb": "gained"
-    }
-   ],
-   "decision": "combat_play",
-   "details": [
-    "Play Defend",
-    "You Block 11→16"
-   ],
-   "error": false,
-   "floor": 2,
-   "id": 26,
-   "idx": 26,
-   "label": "Play Defend",
-   "parent_id": 25,
-   "turn": 6,
-   "value": null
-  },
-  {
-   "act": 1,
-   "child_ids": [
-    28
-   ],
-   "combat_log": [
-    {
-     "actor": "Fuzzy Wurm Crawler",
-     "actor_side": "enemy",
-     "actor_uid": 2,
-     "amount": null,
-     "kind": "monster_move",
-     "noun": "Acid Goop",
-     "round": 6,
-     "side": "enemy",
-     "source": null,
-     "source_card": null,
-     "source_kind": null,
-     "source_monster": null,
-     "source_move_id": null,
-     "source_upgraded": null,
-     "target": null,
-     "target_side": null,
-     "target_uid": null,
-     "text": "Fuzzy Wurm Crawler used Acid Goop.",
-     "verb": "used"
-    },
-    {
-     "actor": "Fuzzy Wurm Crawler",
-     "actor_side": "enemy",
-     "actor_uid": 2,
-     "amount": 2,
-     "blocked": 16,
-     "hp_after": 78,
-     "kind": "damage",
-     "noun": null,
-     "round": 6,
-     "side": "enemy",
-     "source": "Acid Goop",
-     "source_card": null,
-     "source_kind": "move",
-     "source_monster": "FuzzyWurmCrawler",
-     "source_move_id": "ACID_GOOP",
-     "source_upgraded": null,
-     "target": "The Ironclad",
-     "target_side": "player",
-     "target_uid": null,
-     "text": "Fuzzy Wurm Crawler dealt 2 damage to The Ironclad using Acid Goop.",
-     "verb": "dealt"
-    }
-   ],
-   "decision": "combat_play",
-   "details": [
-    "You HP 80→78 (−2)",
-    "You Block 16→0",
-    "Fuzzy Wurm Crawler −Vulnerable"
-   ],
-   "error": false,
-   "floor": 2,
-   "id": 27,
-   "idx": 27,
-   "label": "End turn",
-   "parent_id": 26,
-   "turn": 7,
-   "value": null
-  },
-  {
-   "act": 1,
-   "child_ids": [
-    29
-   ],
-   "combat_log": [
-    {
-     "actor": "The Ironclad",
-     "actor_side": "player",
-     "actor_uid": null,
-     "amount": 5,
-     "kind": "block",
-     "noun": "Block",
-     "round": 7,
+     "round": 1,
      "side": "player",
      "source": "Defend",
      "source_card": "DEFEND_IRONCLAD",
@@ -1350,167 +1119,18 @@
     "You Block 0→5"
    ],
    "error": false,
-   "floor": 2,
-   "id": 28,
-   "idx": 28,
+   "floor": 3,
+   "id": 25,
+   "idx": 25,
    "label": "Play Defend",
-   "parent_id": 27,
-   "turn": 7,
+   "parent_id": 24,
+   "turn": 1,
    "value": null
   },
   {
    "act": 1,
    "child_ids": [
-    30
-   ],
-   "combat_log": [
-    {
-     "actor": "The Ironclad",
-     "actor_side": "player",
-     "actor_uid": null,
-     "amount": 5,
-     "kind": "block",
-     "noun": "Block",
-     "round": 7,
-     "side": "player",
-     "source": "Defend",
-     "source_card": "DEFEND_IRONCLAD",
-     "source_kind": "card",
-     "source_monster": null,
-     "source_move_id": null,
-     "source_upgraded": false,
-     "target": null,
-     "target_side": null,
-     "target_uid": null,
-     "text": "The Ironclad gained 5 Block.",
-     "verb": "gained"
-    }
-   ],
-   "decision": "combat_play",
-   "details": [
-    "Play Defend",
-    "You Block 5→10"
-   ],
-   "error": false,
-   "floor": 2,
-   "id": 29,
-   "idx": 29,
-   "label": "Play Defend",
-   "parent_id": 28,
-   "turn": 7,
-   "value": null
-  },
-  {
-   "act": 1,
-   "child_ids": [
-    31
-   ],
-   "combat_log": [
-    {
-     "actor": "The Ironclad",
-     "actor_side": "player",
-     "actor_uid": null,
-     "amount": 5,
-     "kind": "block",
-     "noun": "Block",
-     "round": 7,
-     "side": "player",
-     "source": "Defend",
-     "source_card": "DEFEND_IRONCLAD",
-     "source_kind": "card",
-     "source_monster": null,
-     "source_move_id": null,
-     "source_upgraded": false,
-     "target": null,
-     "target_side": null,
-     "target_uid": null,
-     "text": "The Ironclad gained 5 Block.",
-     "verb": "gained"
-    }
-   ],
-   "decision": "combat_play",
-   "details": [
-    "Play Defend",
-    "You Block 10→15"
-   ],
-   "error": false,
-   "floor": 2,
-   "id": 30,
-   "idx": 30,
-   "label": "Play Defend",
-   "parent_id": 29,
-   "turn": 7,
-   "value": null
-  },
-  {
-   "act": 1,
-   "child_ids": [
-    32
-   ],
-   "combat_log": [
-    {
-     "actor": "Fuzzy Wurm Crawler",
-     "actor_side": "enemy",
-     "actor_uid": 2,
-     "amount": null,
-     "kind": "monster_move",
-     "noun": "First Acid Goop",
-     "round": 7,
-     "side": "enemy",
-     "source": null,
-     "source_card": null,
-     "source_kind": null,
-     "source_monster": null,
-     "source_move_id": null,
-     "source_upgraded": null,
-     "target": null,
-     "target_side": null,
-     "target_uid": null,
-     "text": "Fuzzy Wurm Crawler used First Acid Goop.",
-     "verb": "used"
-    },
-    {
-     "actor": "Fuzzy Wurm Crawler",
-     "actor_side": "enemy",
-     "actor_uid": 2,
-     "amount": 3,
-     "blocked": 15,
-     "hp_after": 75,
-     "kind": "damage",
-     "noun": null,
-     "round": 7,
-     "side": "enemy",
-     "source": "First Acid Goop",
-     "source_card": null,
-     "source_kind": "move",
-     "source_monster": "FuzzyWurmCrawler",
-     "source_move_id": "FIRST_ACID_GOOP",
-     "source_upgraded": null,
-     "target": "The Ironclad",
-     "target_side": "player",
-     "target_uid": null,
-     "text": "Fuzzy Wurm Crawler dealt 3 damage to The Ironclad using First Acid Goop.",
-     "verb": "dealt"
-    }
-   ],
-   "decision": "combat_play",
-   "details": [
-    "You HP 78→75 (−3)",
-    "You Block 15→0"
-   ],
-   "error": false,
-   "floor": 2,
-   "id": 31,
-   "idx": 31,
-   "label": "End turn",
-   "parent_id": 30,
-   "turn": 8,
-   "value": null
-  },
-  {
-   "act": 1,
-   "child_ids": [
-    33
+    27
    ],
    "combat_log": [
     {
@@ -1518,209 +1138,14 @@
      "actor_side": "player",
      "actor_uid": null,
      "amount": 6,
-     "kind": "block",
-     "noun": "Block",
-     "round": 8,
-     "side": "player",
-     "source": "Taunt",
-     "source_card": "TAUNT",
-     "source_kind": "card",
-     "source_monster": null,
-     "source_move_id": null,
-     "source_upgraded": false,
-     "target": null,
-     "target_side": null,
-     "target_uid": null,
-     "text": "The Ironclad gained 6 Block.",
-     "verb": "gained"
-    },
-    {
-     "actor": "Fuzzy Wurm Crawler",
-     "actor_side": "enemy",
-     "actor_uid": 2,
-     "amount": 1,
-     "kind": "power",
-     "noun": "Vulnerable",
-     "round": 8,
-     "side": "player",
-     "source": "Taunt",
-     "source_card": "TAUNT",
-     "source_kind": "card",
-     "source_monster": null,
-     "source_move_id": null,
-     "source_upgraded": false,
-     "target": "Fuzzy Wurm Crawler",
-     "target_side": "enemy",
-     "target_uid": 2,
-     "text": "Fuzzy Wurm Crawler gained 1 Vulnerable.",
-     "verb": "gained"
-    }
-   ],
-   "decision": "combat_play",
-   "details": [
-    "Play Taunt",
-    "You Block 0→6",
-    "Fuzzy Wurm Crawler +1 Vulnerable"
-   ],
-   "error": false,
-   "floor": 2,
-   "id": 32,
-   "idx": 32,
-   "label": "Play Taunt → Fuzzy Wurm Crawler",
-   "parent_id": 31,
-   "turn": 8,
-   "value": null
-  },
-  {
-   "act": 1,
-   "child_ids": [
-    34
-   ],
-   "combat_log": [
-    {
-     "actor": "The Ironclad",
-     "actor_side": "player",
-     "actor_uid": null,
-     "amount": 9,
      "blocked": 0,
-     "hp_after": 5,
-     "kind": "damage",
-     "noun": null,
-     "round": 8,
-     "side": "player",
-     "source": "Strike",
-     "source_card": "STRIKE_IRONCLAD",
-     "source_kind": "card",
-     "source_monster": null,
-     "source_move_id": null,
-     "source_upgraded": false,
-     "target": "Fuzzy Wurm Crawler",
-     "target_side": "enemy",
-     "target_uid": 2,
-     "text": "The Ironclad dealt 9 damage to Fuzzy Wurm Crawler using Strike.",
-     "verb": "dealt"
-    }
-   ],
-   "decision": "combat_play",
-   "details": [
-    "Play Strike",
-    "Fuzzy Wurm Crawler HP 14→5 (−9)"
-   ],
-   "error": false,
-   "floor": 2,
-   "id": 33,
-   "idx": 33,
-   "label": "Play Strike → Fuzzy Wurm Crawler",
-   "parent_id": 32,
-   "turn": 8,
-   "value": null
-  },
-  {
-   "act": 1,
-   "child_ids": [
-    35
-   ],
-   "combat_log": [
-    {
-     "actor": "The Ironclad",
-     "actor_side": "player",
-     "actor_uid": null,
-     "amount": 9,
-     "blocked": 0,
-     "hp_after": 0,
-     "kind": "damage",
-     "noun": null,
-     "round": 8,
-     "side": "player",
-     "source": "Strike",
-     "source_card": "STRIKE_IRONCLAD",
-     "source_kind": "card",
-     "source_monster": null,
-     "source_move_id": null,
-     "source_upgraded": false,
-     "target": "Fuzzy Wurm Crawler",
-     "target_side": "enemy",
-     "target_uid": 2,
-     "text": "The Ironclad dealt 9 damage to Fuzzy Wurm Crawler using Strike.",
-     "verb": "dealt"
-    }
-   ],
-   "decision": "card_reward",
-   "details": [
-    "Play Strike",
-    "You HP 75→80 (+5)",
-    "You Block 6→0",
-    "Fuzzy Wurm Crawler HP 5→0  ☠ defeated"
-   ],
-   "error": false,
-   "floor": 2,
-   "id": 34,
-   "idx": 34,
-   "label": "Play Strike → Fuzzy Wurm Crawler",
-   "parent_id": 33,
-   "turn": null,
-   "value": null
-  },
-  {
-   "act": 1,
-   "child_ids": [
-    36
-   ],
-   "combat_log": [],
-   "decision": "map_select",
-   "details": [
-    "+Card Anger"
-   ],
-   "error": false,
-   "floor": 2,
-   "id": 35,
-   "idx": 35,
-   "label": "Take Anger",
-   "parent_id": 34,
-   "turn": null,
-   "value": null
-  },
-  {
-   "act": 1,
-   "child_ids": [
-    37
-   ],
-   "combat_log": [],
-   "decision": "combat_play",
-   "details": [
-    "Spawned: Twig Slime (M)",
-    "Spawned: Leaf Slime (M)",
-    "Spawned: Leaf Slime (S)",
-    "Spawned: Twig Slime (S)"
-   ],
-   "error": false,
-   "floor": 3,
-   "id": 36,
-   "idx": 36,
-   "label": "Map → (3,2)",
-   "parent_id": 35,
-   "turn": 1,
-   "value": null
-  },
-  {
-   "act": 1,
-   "child_ids": [
-    38
-   ],
-   "combat_log": [
-    {
-     "actor": "The Ironclad",
-     "actor_side": "player",
-     "actor_uid": null,
-     "amount": 8,
-     "blocked": 0,
-     "hp_after": 0,
+     "hp_after": 1,
      "kind": "damage",
      "noun": null,
      "round": 1,
      "side": "player",
-     "source": "Bash",
-     "source_card": "BASH",
+     "source": "Strike",
+     "source_card": "STRIKE_IRONCLAD",
      "source_kind": "card",
      "source_monster": null,
      "source_move_id": null,
@@ -1728,28 +1153,28 @@
      "target": "Twig Slime (S)",
      "target_side": "enemy",
      "target_uid": 5,
-     "text": "The Ironclad dealt 8 damage to Twig Slime (S) using Bash.",
+     "text": "The Ironclad dealt 6 damage to Twig Slime (S) using Strike.",
      "verb": "dealt"
     }
    ],
    "decision": "combat_play",
    "details": [
-    "Play Bash",
-    "Twig Slime (S) HP 7→0  ☠ defeated"
+    "Play Strike",
+    "Twig Slime (S) HP 7→1 (−6)"
    ],
    "error": false,
    "floor": 3,
-   "id": 37,
-   "idx": 37,
-   "label": "Play Bash → Twig Slime (S)",
-   "parent_id": 36,
+   "id": 26,
+   "idx": 26,
+   "label": "Play Strike → Twig Slime (S)",
+   "parent_id": 25,
    "turn": 1,
    "value": null
   },
   {
    "act": 1,
    "child_ids": [
-    39
+    28
    ],
    "combat_log": [
     {
@@ -1757,128 +1182,43 @@
      "actor_side": "player",
      "actor_uid": null,
      "amount": 6,
-     "kind": "block",
-     "noun": "Block",
-     "round": 1,
-     "side": "player",
-     "source": "Taunt",
-     "source_card": "TAUNT",
-     "source_kind": "card",
-     "source_monster": null,
-     "source_move_id": null,
-     "source_upgraded": false,
-     "target": null,
-     "target_side": null,
-     "target_uid": null,
-     "text": "The Ironclad gained 6 Block.",
-     "verb": "gained"
-    },
-    {
-     "actor": "Leaf Slime (S)",
-     "actor_side": "enemy",
-     "actor_uid": 4,
-     "amount": 1,
-     "kind": "power",
-     "noun": "Vulnerable",
-     "round": 1,
-     "side": "player",
-     "source": "Taunt",
-     "source_card": "TAUNT",
-     "source_kind": "card",
-     "source_monster": null,
-     "source_move_id": null,
-     "source_upgraded": false,
-     "target": "Leaf Slime (S)",
-     "target_side": "enemy",
-     "target_uid": 4,
-     "text": "Leaf Slime (S) gained 1 Vulnerable.",
-     "verb": "gained"
-    }
-   ],
-   "decision": "combat_play",
-   "details": [
-    "Play Taunt",
-    "You Block 0→6",
-    "Leaf Slime (S) +1 Vulnerable"
-   ],
-   "error": false,
-   "floor": 3,
-   "id": 38,
-   "idx": 38,
-   "label": "Play Taunt → Leaf Slime (S)",
-   "parent_id": 37,
-   "turn": 1,
-   "value": null
-  },
-  {
-   "act": 1,
-   "child_ids": [
-    40
-   ],
-   "combat_log": [
-    {
-     "actor": "The Ironclad",
-     "actor_side": "player",
-     "actor_uid": null,
-     "amount": 9,
      "blocked": 0,
-     "hp_after": 5,
+     "hp_after": 0,
      "kind": "damage",
      "noun": null,
      "round": 1,
      "side": "player",
-     "source": "Anger",
-     "source_card": "ANGER",
+     "source": "Strike",
+     "source_card": "STRIKE_IRONCLAD",
      "source_kind": "card",
      "source_monster": null,
      "source_move_id": null,
      "source_upgraded": false,
-     "target": "Leaf Slime (S)",
+     "target": "Twig Slime (S)",
      "target_side": "enemy",
-     "target_uid": 4,
-     "text": "The Ironclad dealt 9 damage to Leaf Slime (S) using Anger.",
+     "target_uid": 5,
+     "text": "The Ironclad dealt 6 damage to Twig Slime (S) using Strike.",
      "verb": "dealt"
-    },
-    {
-     "actor": "The Ironclad",
-     "actor_side": "player",
-     "actor_uid": null,
-     "amount": null,
-     "kind": "card_generated",
-     "noun": "Anger",
-     "round": 1,
-     "side": "player",
-     "source": "Anger",
-     "source_card": "ANGER",
-     "source_kind": "card",
-     "source_monster": null,
-     "source_move_id": null,
-     "source_upgraded": false,
-     "target": null,
-     "target_side": null,
-     "target_uid": null,
-     "text": "The Ironclad generated Anger.",
-     "verb": "generated"
     }
    ],
    "decision": "combat_play",
    "details": [
-    "Play Anger",
-    "Leaf Slime (S) HP 14→5 (−9)"
+    "Play Strike",
+    "Twig Slime (S) HP 1→0  ☠ defeated"
    ],
    "error": false,
    "floor": 3,
-   "id": 39,
-   "idx": 39,
-   "label": "Play Anger → Leaf Slime (S)",
-   "parent_id": 38,
+   "id": 27,
+   "idx": 27,
+   "label": "Play Strike → Twig Slime (S)",
+   "parent_id": 26,
    "turn": 1,
    "value": null
   },
   {
    "act": 1,
    "child_ids": [
-    41
+    29
    ],
    "combat_log": [
     {
@@ -2033,35 +1373,55 @@
    ],
    "decision": "combat_play",
    "details": [
-    "You Block 6→0",
-    "Leaf Slime (S) −Vulnerable"
+    "You Block 5→0"
    ],
    "error": false,
    "floor": 3,
-   "id": 40,
-   "idx": 40,
+   "id": 28,
+   "idx": 28,
    "label": "End turn",
-   "parent_id": 39,
+   "parent_id": 27,
    "turn": 2,
    "value": null
   },
   {
    "act": 1,
-   "child_ids": [],
+   "child_ids": [
+    30
+   ],
    "combat_log": [
     {
      "actor": "The Ironclad",
      "actor_side": "player",
      "actor_uid": null,
      "amount": 6,
-     "blocked": 0,
-     "hp_after": 0,
-     "kind": "damage",
-     "noun": null,
+     "kind": "block",
+     "noun": "Block",
      "round": 2,
      "side": "player",
-     "source": "Strike",
-     "source_card": "STRIKE_IRONCLAD",
+     "source": "Taunt",
+     "source_card": "TAUNT",
+     "source_kind": "card",
+     "source_monster": null,
+     "source_move_id": null,
+     "source_upgraded": false,
+     "target": null,
+     "target_side": null,
+     "target_uid": null,
+     "text": "The Ironclad gained 6 Block.",
+     "verb": "gained"
+    },
+    {
+     "actor": "Leaf Slime (S)",
+     "actor_side": "enemy",
+     "actor_uid": 4,
+     "amount": 1,
+     "kind": "power",
+     "noun": "Vulnerable",
+     "round": 2,
+     "side": "player",
+     "source": "Taunt",
+     "source_card": "TAUNT",
      "source_kind": "card",
      "source_monster": null,
      "source_move_id": null,
@@ -2069,22 +1429,883 @@
      "target": "Leaf Slime (S)",
      "target_side": "enemy",
      "target_uid": 4,
-     "text": "The Ironclad dealt 6 damage to Leaf Slime (S) using Strike.",
+     "text": "Leaf Slime (S) gained 1 Vulnerable.",
+     "verb": "gained"
+    }
+   ],
+   "decision": "combat_play",
+   "details": [
+    "Play Taunt",
+    "You Block 0→6",
+    "Leaf Slime (S) +1 Vulnerable"
+   ],
+   "error": false,
+   "floor": 3,
+   "id": 29,
+   "idx": 29,
+   "label": "Play Taunt → Leaf Slime (S)",
+   "parent_id": 28,
+   "turn": 2,
+   "value": null
+  },
+  {
+   "act": 1,
+   "child_ids": [
+    31
+   ],
+   "combat_log": [
+    {
+     "actor": "The Ironclad",
+     "actor_side": "player",
+     "actor_uid": null,
+     "amount": 5,
+     "kind": "block",
+     "noun": "Block",
+     "round": 2,
+     "side": "player",
+     "source": "Defend",
+     "source_card": "DEFEND_IRONCLAD",
+     "source_kind": "card",
+     "source_monster": null,
+     "source_move_id": null,
+     "source_upgraded": false,
+     "target": null,
+     "target_side": null,
+     "target_uid": null,
+     "text": "The Ironclad gained 5 Block.",
+     "verb": "gained"
+    }
+   ],
+   "decision": "combat_play",
+   "details": [
+    "Play Defend",
+    "You Block 6→11"
+   ],
+   "error": false,
+   "floor": 3,
+   "id": 30,
+   "idx": 30,
+   "label": "Play Defend",
+   "parent_id": 29,
+   "turn": 2,
+   "value": null
+  },
+  {
+   "act": 1,
+   "child_ids": [
+    32
+   ],
+   "combat_log": [
+    {
+     "actor": "The Ironclad",
+     "actor_side": "player",
+     "actor_uid": null,
+     "amount": 5,
+     "kind": "block",
+     "noun": "Block",
+     "round": 2,
+     "side": "player",
+     "source": "Defend",
+     "source_card": "DEFEND_IRONCLAD",
+     "source_kind": "card",
+     "source_monster": null,
+     "source_move_id": null,
+     "source_upgraded": false,
+     "target": null,
+     "target_side": null,
+     "target_uid": null,
+     "text": "The Ironclad gained 5 Block.",
+     "verb": "gained"
+    }
+   ],
+   "decision": "combat_play",
+   "details": [
+    "Play Defend",
+    "You Block 11→16"
+   ],
+   "error": false,
+   "floor": 3,
+   "id": 31,
+   "idx": 31,
+   "label": "Play Defend",
+   "parent_id": 30,
+   "turn": 2,
+   "value": null
+  },
+  {
+   "act": 1,
+   "child_ids": [
+    33
+   ],
+   "combat_log": [
+    {
+     "actor": "The Ironclad",
+     "actor_side": "player",
+     "actor_uid": null,
+     "amount": 9,
+     "blocked": 0,
+     "hp_after": 5,
+     "kind": "damage",
+     "noun": null,
+     "round": 2,
+     "side": "player",
+     "source": "Anger",
+     "source_card": "ANGER",
+     "source_kind": "card",
+     "source_monster": null,
+     "source_move_id": null,
+     "source_upgraded": false,
+     "target": "Leaf Slime (S)",
+     "target_side": "enemy",
+     "target_uid": 4,
+     "text": "The Ironclad dealt 9 damage to Leaf Slime (S) using Anger.",
+     "verb": "dealt"
+    },
+    {
+     "actor": "The Ironclad",
+     "actor_side": "player",
+     "actor_uid": null,
+     "amount": null,
+     "kind": "card_generated",
+     "noun": "Anger",
+     "round": 2,
+     "side": "player",
+     "source": "Anger",
+     "source_card": "ANGER",
+     "source_kind": "card",
+     "source_monster": null,
+     "source_move_id": null,
+     "source_upgraded": false,
+     "target": null,
+     "target_side": null,
+     "target_uid": null,
+     "text": "The Ironclad generated Anger.",
+     "verb": "generated"
+    }
+   ],
+   "decision": "combat_play",
+   "details": [
+    "Play Anger",
+    "Leaf Slime (S) HP 14→5 (−9)"
+   ],
+   "error": false,
+   "floor": 3,
+   "id": 32,
+   "idx": 32,
+   "label": "Play Anger → Leaf Slime (S)",
+   "parent_id": 31,
+   "turn": 2,
+   "value": null
+  },
+  {
+   "act": 1,
+   "child_ids": [
+    34
+   ],
+   "combat_log": [
+    {
+     "actor": "Twig Slime (M)",
+     "actor_side": "enemy",
+     "actor_uid": 2,
+     "amount": null,
+     "kind": "monster_move",
+     "noun": "Clump Shot",
+     "round": 2,
+     "side": "enemy",
+     "source": null,
+     "source_card": null,
+     "source_kind": null,
+     "source_monster": null,
+     "source_move_id": null,
+     "source_upgraded": null,
+     "target": null,
+     "target_side": null,
+     "target_uid": null,
+     "text": "Twig Slime (M) used Clump Shot.",
+     "verb": "used"
+    },
+    {
+     "actor": "Twig Slime (M)",
+     "actor_side": "enemy",
+     "actor_uid": 2,
+     "amount": 0,
+     "blocked": 11,
+     "hp_after": 80,
+     "kind": "damage",
+     "noun": null,
+     "round": 2,
+     "side": "enemy",
+     "source": "Clump Shot",
+     "source_card": null,
+     "source_kind": "move",
+     "source_monster": "TwigSlimeM",
+     "source_move_id": "CLUMP_SHOT",
+     "source_upgraded": null,
+     "target": "The Ironclad",
+     "target_side": "player",
+     "target_uid": null,
+     "text": "Twig Slime (M) dealt 0 damage to The Ironclad using Clump Shot.",
+     "verb": "dealt"
+    },
+    {
+     "actor": "Leaf Slime (M)",
+     "actor_side": "enemy",
+     "actor_uid": 3,
+     "amount": null,
+     "kind": "monster_move",
+     "noun": "Clump Shot",
+     "round": 2,
+     "side": "enemy",
+     "source": null,
+     "source_card": null,
+     "source_kind": null,
+     "source_monster": null,
+     "source_move_id": null,
+     "source_upgraded": null,
+     "target": null,
+     "target_side": null,
+     "target_uid": null,
+     "text": "Leaf Slime (M) used Clump Shot.",
+     "verb": "used"
+    },
+    {
+     "actor": "Leaf Slime (M)",
+     "actor_side": "enemy",
+     "actor_uid": 3,
+     "amount": 3,
+     "blocked": 5,
+     "hp_after": 77,
+     "kind": "damage",
+     "noun": null,
+     "round": 2,
+     "side": "enemy",
+     "source": "Clump Shot",
+     "source_card": null,
+     "source_kind": "move",
+     "source_monster": "LeafSlimeM",
+     "source_move_id": "CLUMP_SHOT",
+     "source_upgraded": null,
+     "target": "The Ironclad",
+     "target_side": "player",
+     "target_uid": null,
+     "text": "Leaf Slime (M) dealt 3 damage to The Ironclad using Clump Shot.",
+     "verb": "dealt"
+    },
+    {
+     "actor": "Leaf Slime (S)",
+     "actor_side": "enemy",
+     "actor_uid": 4,
+     "amount": null,
+     "kind": "monster_move",
+     "noun": "Goop",
+     "round": 2,
+     "side": "enemy",
+     "source": null,
+     "source_card": null,
+     "source_kind": null,
+     "source_monster": null,
+     "source_move_id": null,
+     "source_upgraded": null,
+     "target": null,
+     "target_side": null,
+     "target_uid": null,
+     "text": "Leaf Slime (S) used Goop.",
+     "verb": "used"
+    },
+    {
+     "actor": "The Ironclad",
+     "actor_side": "player",
+     "actor_uid": null,
+     "amount": null,
+     "kind": "card_generated",
+     "noun": "Slimed",
+     "round": 2,
+     "side": "enemy",
+     "source": "Goop",
+     "source_card": null,
+     "source_kind": "move",
+     "source_monster": "LeafSlimeS",
+     "source_move_id": "GOOP",
+     "source_upgraded": null,
+     "target": null,
+     "target_side": null,
+     "target_uid": null,
+     "text": "The Ironclad generated Slimed.",
+     "verb": "generated"
+    }
+   ],
+   "decision": "combat_play",
+   "details": [
+    "You HP 80→77 (−3)",
+    "You Block 16→0",
+    "Leaf Slime (S) −Vulnerable"
+   ],
+   "error": false,
+   "floor": 3,
+   "id": 33,
+   "idx": 33,
+   "label": "End turn",
+   "parent_id": 32,
+   "turn": 3,
+   "value": null
+  },
+  {
+   "act": 1,
+   "child_ids": [
+    35
+   ],
+   "combat_log": [
+    {
+     "actor": "The Ironclad",
+     "actor_side": "player",
+     "actor_uid": null,
+     "amount": 10,
+     "blocked": 0,
+     "hp_after": 0,
+     "kind": "damage",
+     "noun": null,
+     "round": 3,
+     "side": "player",
+     "source": "Molten Fist",
+     "source_card": "MOLTEN_FIST",
+     "source_kind": "card",
+     "source_monster": null,
+     "source_move_id": null,
+     "source_upgraded": false,
+     "target": "Leaf Slime (S)",
+     "target_side": "enemy",
+     "target_uid": 4,
+     "text": "The Ironclad dealt 10 damage to Leaf Slime (S) using Molten Fist.",
+     "verb": "dealt"
+    }
+   ],
+   "decision": "combat_play",
+   "details": [
+    "Play Molten Fist",
+    "Leaf Slime (S) HP 5→0  ☠ defeated"
+   ],
+   "error": false,
+   "floor": 3,
+   "id": 34,
+   "idx": 34,
+   "label": "Play Molten Fist → Leaf Slime (S)",
+   "parent_id": 33,
+   "turn": 3,
+   "value": null
+  },
+  {
+   "act": 1,
+   "child_ids": [
+    36
+   ],
+   "combat_log": [
+    {
+     "actor": "The Ironclad",
+     "actor_side": "player",
+     "actor_uid": null,
+     "amount": 5,
+     "kind": "block",
+     "noun": "Block",
+     "round": 3,
+     "side": "player",
+     "source": "Defend",
+     "source_card": "DEFEND_IRONCLAD",
+     "source_kind": "card",
+     "source_monster": null,
+     "source_move_id": null,
+     "source_upgraded": false,
+     "target": null,
+     "target_side": null,
+     "target_uid": null,
+     "text": "The Ironclad gained 5 Block.",
+     "verb": "gained"
+    }
+   ],
+   "decision": "combat_play",
+   "details": [
+    "Play Defend",
+    "You Block 0→5"
+   ],
+   "error": false,
+   "floor": 3,
+   "id": 35,
+   "idx": 35,
+   "label": "Play Defend",
+   "parent_id": 34,
+   "turn": 3,
+   "value": null
+  },
+  {
+   "act": 1,
+   "child_ids": [
+    37
+   ],
+   "combat_log": [
+    {
+     "actor": "The Ironclad",
+     "actor_side": "player",
+     "actor_uid": null,
+     "amount": 6,
+     "blocked": 0,
+     "hp_after": 22,
+     "kind": "damage",
+     "noun": null,
+     "round": 3,
+     "side": "player",
+     "source": "Strike",
+     "source_card": "STRIKE_IRONCLAD",
+     "source_kind": "card",
+     "source_monster": null,
+     "source_move_id": null,
+     "source_upgraded": false,
+     "target": "Twig Slime (M)",
+     "target_side": "enemy",
+     "target_uid": 2,
+     "text": "The Ironclad dealt 6 damage to Twig Slime (M) using Strike.",
      "verb": "dealt"
     }
    ],
    "decision": "combat_play",
    "details": [
     "Play Strike",
-    "Leaf Slime (S) HP 5→0  ☠ defeated"
+    "Twig Slime (M) HP 28→22 (−6)"
+   ],
+   "error": false,
+   "floor": 3,
+   "id": 36,
+   "idx": 36,
+   "label": "Play Strike → Twig Slime (M)",
+   "parent_id": 35,
+   "turn": 3,
+   "value": null
+  },
+  {
+   "act": 1,
+   "child_ids": [
+    38
+   ],
+   "combat_log": [
+    {
+     "actor": "The Ironclad",
+     "actor_side": "player",
+     "actor_uid": null,
+     "amount": 6,
+     "blocked": 0,
+     "hp_after": 16,
+     "kind": "damage",
+     "noun": null,
+     "round": 3,
+     "side": "player",
+     "source": "Anger",
+     "source_card": "ANGER",
+     "source_kind": "card",
+     "source_monster": null,
+     "source_move_id": null,
+     "source_upgraded": false,
+     "target": "Twig Slime (M)",
+     "target_side": "enemy",
+     "target_uid": 2,
+     "text": "The Ironclad dealt 6 damage to Twig Slime (M) using Anger.",
+     "verb": "dealt"
+    },
+    {
+     "actor": "The Ironclad",
+     "actor_side": "player",
+     "actor_uid": null,
+     "amount": null,
+     "kind": "card_generated",
+     "noun": "Anger",
+     "round": 3,
+     "side": "player",
+     "source": "Anger",
+     "source_card": "ANGER",
+     "source_kind": "card",
+     "source_monster": null,
+     "source_move_id": null,
+     "source_upgraded": false,
+     "target": null,
+     "target_side": null,
+     "target_uid": null,
+     "text": "The Ironclad generated Anger.",
+     "verb": "generated"
+    }
+   ],
+   "decision": "combat_play",
+   "details": [
+    "Play Anger",
+    "Twig Slime (M) HP 22→16 (−6)"
+   ],
+   "error": false,
+   "floor": 3,
+   "id": 37,
+   "idx": 37,
+   "label": "Play Anger → Twig Slime (M)",
+   "parent_id": 36,
+   "turn": 3,
+   "value": null
+  },
+  {
+   "act": 1,
+   "child_ids": [
+    39
+   ],
+   "combat_log": [
+    {
+     "actor": "Twig Slime (M)",
+     "actor_side": "enemy",
+     "actor_uid": 2,
+     "amount": null,
+     "kind": "monster_move",
+     "noun": "Clump Shot",
+     "round": 3,
+     "side": "enemy",
+     "source": null,
+     "source_card": null,
+     "source_kind": null,
+     "source_monster": null,
+     "source_move_id": null,
+     "source_upgraded": null,
+     "target": null,
+     "target_side": null,
+     "target_uid": null,
+     "text": "Twig Slime (M) used Clump Shot.",
+     "verb": "used"
+    },
+    {
+     "actor": "Twig Slime (M)",
+     "actor_side": "enemy",
+     "actor_uid": 2,
+     "amount": 6,
+     "blocked": 5,
+     "hp_after": 71,
+     "kind": "damage",
+     "noun": null,
+     "round": 3,
+     "side": "enemy",
+     "source": "Clump Shot",
+     "source_card": null,
+     "source_kind": "move",
+     "source_monster": "TwigSlimeM",
+     "source_move_id": "CLUMP_SHOT",
+     "source_upgraded": null,
+     "target": "The Ironclad",
+     "target_side": "player",
+     "target_uid": null,
+     "text": "Twig Slime (M) dealt 6 damage to The Ironclad using Clump Shot.",
+     "verb": "dealt"
+    },
+    {
+     "actor": "Leaf Slime (M)",
+     "actor_side": "enemy",
+     "actor_uid": 3,
+     "amount": null,
+     "kind": "monster_move",
+     "noun": "Sticky Shot",
+     "round": 3,
+     "side": "enemy",
+     "source": null,
+     "source_card": null,
+     "source_kind": null,
+     "source_monster": null,
+     "source_move_id": null,
+     "source_upgraded": null,
+     "target": null,
+     "target_side": null,
+     "target_uid": null,
+     "text": "Leaf Slime (M) used Sticky Shot.",
+     "verb": "used"
+    },
+    {
+     "actor": "The Ironclad",
+     "actor_side": "player",
+     "actor_uid": null,
+     "amount": null,
+     "kind": "card_generated",
+     "noun": "Slimed",
+     "round": 3,
+     "side": "enemy",
+     "source": "Sticky Shot",
+     "source_card": null,
+     "source_kind": "move",
+     "source_monster": "LeafSlimeM",
+     "source_move_id": "STICKY_SHOT",
+     "source_upgraded": null,
+     "target": null,
+     "target_side": null,
+     "target_uid": null,
+     "text": "The Ironclad generated Slimed.",
+     "verb": "generated"
+    },
+    {
+     "actor": "The Ironclad",
+     "actor_side": "player",
+     "actor_uid": null,
+     "amount": null,
+     "kind": "card_generated",
+     "noun": "Slimed",
+     "round": 3,
+     "side": "enemy",
+     "source": "Sticky Shot",
+     "source_card": null,
+     "source_kind": "move",
+     "source_monster": "LeafSlimeM",
+     "source_move_id": "STICKY_SHOT",
+     "source_upgraded": null,
+     "target": null,
+     "target_side": null,
+     "target_uid": null,
+     "text": "The Ironclad generated Slimed.",
+     "verb": "generated"
+    }
+   ],
+   "decision": "combat_play",
+   "details": [
+    "You HP 77→71 (−6)",
+    "You Block 5→0"
+   ],
+   "error": false,
+   "floor": 3,
+   "id": 38,
+   "idx": 38,
+   "label": "End turn",
+   "parent_id": 37,
+   "turn": 4,
+   "value": null
+  },
+  {
+   "act": 1,
+   "child_ids": [
+    40
+   ],
+   "combat_log": [
+    {
+     "actor": "The Ironclad",
+     "actor_side": "player",
+     "actor_uid": null,
+     "amount": 6,
+     "kind": "block",
+     "noun": "Block",
+     "round": 4,
+     "side": "player",
+     "source": "Taunt",
+     "source_card": "TAUNT",
+     "source_kind": "card",
+     "source_monster": null,
+     "source_move_id": null,
+     "source_upgraded": false,
+     "target": null,
+     "target_side": null,
+     "target_uid": null,
+     "text": "The Ironclad gained 6 Block.",
+     "verb": "gained"
+    },
+    {
+     "actor": "Twig Slime (M)",
+     "actor_side": "enemy",
+     "actor_uid": 2,
+     "amount": 1,
+     "kind": "power",
+     "noun": "Vulnerable",
+     "round": 4,
+     "side": "player",
+     "source": "Taunt",
+     "source_card": "TAUNT",
+     "source_kind": "card",
+     "source_monster": null,
+     "source_move_id": null,
+     "source_upgraded": false,
+     "target": "Twig Slime (M)",
+     "target_side": "enemy",
+     "target_uid": 2,
+     "text": "Twig Slime (M) gained 1 Vulnerable.",
+     "verb": "gained"
+    }
+   ],
+   "decision": "combat_play",
+   "details": [
+    "Play Taunt",
+    "You Block 0→6",
+    "Twig Slime (M) +1 Vulnerable"
+   ],
+   "error": false,
+   "floor": 3,
+   "id": 39,
+   "idx": 39,
+   "label": "Play Taunt → Twig Slime (M)",
+   "parent_id": 38,
+   "turn": 4,
+   "value": null
+  },
+  {
+   "act": 1,
+   "child_ids": [
+    41
+   ],
+   "combat_log": [
+    {
+     "actor": "The Ironclad",
+     "actor_side": "player",
+     "actor_uid": null,
+     "amount": 12,
+     "blocked": 0,
+     "hp_after": 4,
+     "kind": "damage",
+     "noun": null,
+     "round": 4,
+     "side": "player",
+     "source": "Bash",
+     "source_card": "BASH",
+     "source_kind": "card",
+     "source_monster": null,
+     "source_move_id": null,
+     "source_upgraded": false,
+     "target": "Twig Slime (M)",
+     "target_side": "enemy",
+     "target_uid": 2,
+     "text": "The Ironclad dealt 12 damage to Twig Slime (M) using Bash.",
+     "verb": "dealt"
+    },
+    {
+     "actor": "Twig Slime (M)",
+     "actor_side": "enemy",
+     "actor_uid": 2,
+     "amount": 2,
+     "kind": "power",
+     "noun": "Vulnerable",
+     "round": 4,
+     "side": "player",
+     "source": "Bash",
+     "source_card": "BASH",
+     "source_kind": "card",
+     "source_monster": null,
+     "source_move_id": null,
+     "source_upgraded": false,
+     "target": "Twig Slime (M)",
+     "target_side": "enemy",
+     "target_uid": 2,
+     "text": "Twig Slime (M) gained 2 Vulnerable.",
+     "verb": "gained"
+    }
+   ],
+   "decision": "combat_play",
+   "details": [
+    "Play Bash",
+    "Twig Slime (M) HP 16→4 (−12)",
+    "Twig Slime (M) Vulnerable 1→3"
+   ],
+   "error": false,
+   "floor": 3,
+   "id": 40,
+   "idx": 40,
+   "label": "Play Bash → Twig Slime (M)",
+   "parent_id": 39,
+   "turn": 4,
+   "value": null
+  },
+  {
+   "act": 1,
+   "child_ids": [],
+   "combat_log": [
+    {
+     "actor": "Twig Slime (M)",
+     "actor_side": "enemy",
+     "actor_uid": 2,
+     "amount": null,
+     "kind": "monster_move",
+     "noun": "Sticky Shot",
+     "round": 4,
+     "side": "enemy",
+     "source": null,
+     "source_card": null,
+     "source_kind": null,
+     "source_monster": null,
+     "source_move_id": null,
+     "source_upgraded": null,
+     "target": null,
+     "target_side": null,
+     "target_uid": null,
+     "text": "Twig Slime (M) used Sticky Shot.",
+     "verb": "used"
+    },
+    {
+     "actor": "The Ironclad",
+     "actor_side": "player",
+     "actor_uid": null,
+     "amount": null,
+     "kind": "card_generated",
+     "noun": "Slimed",
+     "round": 4,
+     "side": "enemy",
+     "source": "Sticky Shot",
+     "source_card": null,
+     "source_kind": "move",
+     "source_monster": "TwigSlimeM",
+     "source_move_id": "STICKY_SHOT",
+     "source_upgraded": null,
+     "target": null,
+     "target_side": null,
+     "target_uid": null,
+     "text": "The Ironclad generated Slimed.",
+     "verb": "generated"
+    },
+    {
+     "actor": "Leaf Slime (M)",
+     "actor_side": "enemy",
+     "actor_uid": 3,
+     "amount": null,
+     "kind": "monster_move",
+     "noun": "Clump Shot",
+     "round": 4,
+     "side": "enemy",
+     "source": null,
+     "source_card": null,
+     "source_kind": null,
+     "source_monster": null,
+     "source_move_id": null,
+     "source_upgraded": null,
+     "target": null,
+     "target_side": null,
+     "target_uid": null,
+     "text": "Leaf Slime (M) used Clump Shot.",
+     "verb": "used"
+    },
+    {
+     "actor": "Leaf Slime (M)",
+     "actor_side": "enemy",
+     "actor_uid": 3,
+     "amount": 2,
+     "blocked": 6,
+     "hp_after": 69,
+     "kind": "damage",
+     "noun": null,
+     "round": 4,
+     "side": "enemy",
+     "source": "Clump Shot",
+     "source_card": null,
+     "source_kind": "move",
+     "source_monster": "LeafSlimeM",
+     "source_move_id": "CLUMP_SHOT",
+     "source_upgraded": null,
+     "target": "The Ironclad",
+     "target_side": "player",
+     "target_uid": null,
+     "text": "Leaf Slime (M) dealt 2 damage to The Ironclad using Clump Shot.",
+     "verb": "dealt"
+    }
+   ],
+   "decision": "combat_play",
+   "details": [
+    "You HP 71→69 (−2)",
+    "You Block 6→0",
+    "Twig Slime (M) Vulnerable 3→2"
    ],
    "error": false,
    "floor": 3,
    "id": 41,
    "idx": 41,
-   "label": "Play Strike → Leaf Slime (S)",
+   "label": "End turn",
    "parent_id": 40,
-   "turn": 2,
+   "turn": 5,
    "value": null
   }
  ]

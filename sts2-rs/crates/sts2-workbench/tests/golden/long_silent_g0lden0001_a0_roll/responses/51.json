@@ -324,65 +324,6 @@
      "actor": "The Silent",
      "actor_side": "player",
      "actor_uid": null,
-     "amount": 8,
-     "kind": "block",
-     "noun": "Block",
-     "round": 2,
-     "side": "player",
-     "source": "Survivor",
-     "source_card": "SURVIVOR",
-     "source_kind": "card",
-     "source_monster": null,
-     "source_move_id": null,
-     "source_upgraded": false,
-     "target": null,
-     "target_side": null,
-     "target_uid": null,
-     "text": "The Silent gained 8 Block.",
-     "verb": "gained"
-    }
-   ],
-   "decision": "card_select",
-   "details": [
-    "Play Survivor",
-    "You Block 0→8"
-   ],
-   "error": false,
-   "floor": 2,
-   "id": 8,
-   "idx": 8,
-   "label": "Play Survivor",
-   "parent_id": 7,
-   "turn": null,
-   "value": null
-  },
-  {
-   "act": 1,
-   "child_ids": [
-    10
-   ],
-   "combat_log": [],
-   "decision": "combat_play",
-   "details": [],
-   "error": false,
-   "floor": 2,
-   "id": 9,
-   "idx": 9,
-   "label": "Select Strike",
-   "parent_id": 8,
-   "turn": 2,
-   "value": null
-  },
-  {
-   "act": 1,
-   "child_ids": [
-    11
-   ],
-   "combat_log": [
-    {
-     "actor": "The Silent",
-     "actor_side": "player",
-     "actor_uid": null,
      "amount": 6,
      "blocked": 0,
      "hp_after": 31,
@@ -410,17 +351,17 @@
    ],
    "error": false,
    "floor": 2,
-   "id": 10,
-   "idx": 10,
+   "id": 8,
+   "idx": 8,
    "label": "Play Strike → Fuzzy Wurm Crawler",
-   "parent_id": 9,
+   "parent_id": 7,
    "turn": 2,
    "value": null
   },
   {
    "act": 1,
    "child_ids": [
-    12
+    10
    ],
    "combat_log": [
     {
@@ -454,17 +395,61 @@
    ],
    "error": false,
    "floor": 2,
-   "id": 11,
-   "idx": 11,
+   "id": 9,
+   "idx": 9,
    "label": "Play Strike → Fuzzy Wurm Crawler",
-   "parent_id": 10,
+   "parent_id": 8,
    "turn": 2,
    "value": null
   },
   {
    "act": 1,
    "child_ids": [
-    13
+    11
+   ],
+   "combat_log": [
+    {
+     "actor": "The Silent",
+     "actor_side": "player",
+     "actor_uid": null,
+     "amount": 6,
+     "blocked": 0,
+     "hp_after": 19,
+     "kind": "damage",
+     "noun": null,
+     "round": 2,
+     "side": "player",
+     "source": "Strike",
+     "source_card": "STRIKE_SILENT",
+     "source_kind": "card",
+     "source_monster": null,
+     "source_move_id": null,
+     "source_upgraded": false,
+     "target": "Fuzzy Wurm Crawler",
+     "target_side": "enemy",
+     "target_uid": 2,
+     "text": "The Silent dealt 6 damage to Fuzzy Wurm Crawler using Strike.",
+     "verb": "dealt"
+    }
+   ],
+   "decision": "combat_play",
+   "details": [
+    "Play Strike",
+    "Fuzzy Wurm Crawler HP 25→19 (−6)"
+   ],
+   "error": false,
+   "floor": 2,
+   "id": 10,
+   "idx": 10,
+   "label": "Play Strike → Fuzzy Wurm Crawler",
+   "parent_id": 9,
+   "turn": 2,
+   "value": null
+  },
+  {
+   "act": 1,
+   "child_ids": [
+    12
    ],
    "combat_log": [
     {
@@ -473,7 +458,7 @@
      "actor_uid": null,
      "amount": 3,
      "blocked": 0,
-     "hp_after": 22,
+     "hp_after": 16,
      "kind": "damage",
      "noun": null,
      "round": 2,
@@ -515,22 +500,22 @@
    "decision": "combat_play",
    "details": [
     "Play Neutralize",
-    "Fuzzy Wurm Crawler HP 25→22 (−3)",
+    "Fuzzy Wurm Crawler HP 19→16 (−3)",
     "Fuzzy Wurm Crawler +1 Weak"
    ],
    "error": false,
    "floor": 2,
-   "id": 12,
-   "idx": 12,
+   "id": 11,
+   "idx": 11,
    "label": "Play Neutralize → Fuzzy Wurm Crawler",
-   "parent_id": 11,
+   "parent_id": 10,
    "turn": 2,
    "value": null
   },
   {
    "act": 1,
    "child_ids": [
-    14
+    13
    ],
    "combat_log": [
     {
@@ -578,23 +563,22 @@
    ],
    "decision": "combat_play",
    "details": [
-    "You Block 8→0",
     "Fuzzy Wurm Crawler +7 Strength",
     "Fuzzy Wurm Crawler −Weak"
    ],
    "error": false,
    "floor": 2,
-   "id": 13,
-   "idx": 13,
+   "id": 12,
+   "idx": 12,
    "label": "End turn",
-   "parent_id": 12,
+   "parent_id": 11,
    "turn": 3,
    "value": null
   },
   {
    "act": 1,
    "child_ids": [
-    15
+    14
    ],
    "combat_log": [
     {
@@ -626,34 +610,34 @@
    ],
    "error": false,
    "floor": 2,
-   "id": 14,
-   "idx": 14,
+   "id": 13,
+   "idx": 13,
    "label": "Play Survivor",
-   "parent_id": 13,
+   "parent_id": 12,
    "turn": null,
    "value": null
   },
   {
    "act": 1,
    "child_ids": [
-    16
+    15
    ],
    "combat_log": [],
    "decision": "combat_play",
    "details": [],
    "error": false,
    "floor": 2,
-   "id": 15,
-   "idx": 15,
+   "id": 14,
+   "idx": 14,
    "label": "Select Defend",
-   "parent_id": 14,
+   "parent_id": 13,
    "turn": 3,
    "value": null
   },
   {
    "act": 1,
    "child_ids": [
-    17
+    16
    ],
    "combat_log": [
     {
@@ -685,17 +669,17 @@
    ],
    "error": false,
    "floor": 2,
-   "id": 16,
-   "idx": 16,
+   "id": 15,
+   "idx": 15,
    "label": "Play Defend",
-   "parent_id": 15,
+   "parent_id": 14,
    "turn": 3,
    "value": null
   },
   {
    "act": 1,
    "child_ids": [
-    18
+    17
    ],
    "combat_log": [
     {
@@ -704,7 +688,7 @@
      "actor_uid": null,
      "amount": 6,
      "blocked": 0,
-     "hp_after": 16,
+     "hp_after": 10,
      "kind": "damage",
      "noun": null,
      "round": 3,
@@ -725,21 +709,21 @@
    "decision": "combat_play",
    "details": [
     "Play Strike",
-    "Fuzzy Wurm Crawler HP 22→16 (−6)"
+    "Fuzzy Wurm Crawler HP 16→10 (−6)"
    ],
    "error": false,
    "floor": 2,
-   "id": 17,
-   "idx": 17,
+   "id": 16,
+   "idx": 16,
    "label": "Play Strike → Fuzzy Wurm Crawler",
-   "parent_id": 16,
+   "parent_id": 15,
    "turn": 3,
    "value": null
   },
   {
    "act": 1,
    "child_ids": [
-    19
+    18
    ],
    "combat_log": [
     {
@@ -793,9 +777,51 @@
    ],
    "error": false,
    "floor": 2,
+   "id": 17,
+   "idx": 17,
+   "label": "End turn",
+   "parent_id": 16,
+   "turn": 4,
+   "value": null
+  },
+  {
+   "act": 1,
+   "child_ids": [
+    19
+   ],
+   "combat_log": [
+    {
+     "actor": "The Silent",
+     "actor_side": "player",
+     "actor_uid": null,
+     "amount": 5,
+     "kind": "block",
+     "noun": "Block",
+     "round": 4,
+     "side": "player",
+     "source": "Defend",
+     "source_card": "DEFEND_SILENT",
+     "source_kind": "card",
+     "source_monster": null,
+     "source_move_id": null,
+     "source_upgraded": false,
+     "target": null,
+     "target_side": null,
+     "target_uid": null,
+     "text": "The Silent gained 5 Block.",
+     "verb": "gained"
+    }
+   ],
+   "decision": "combat_play",
+   "details": [
+    "Play Defend",
+    "You Block 0→5"
+   ],
+   "error": false,
+   "floor": 2,
    "id": 18,
    "idx": 18,
-   "label": "End turn",
+   "label": "Play Defend",
    "parent_id": 17,
    "turn": 4,
    "value": null
@@ -831,7 +857,7 @@
    "decision": "combat_play",
    "details": [
     "Play Defend",
-    "You Block 0→5"
+    "You Block 5→10"
    ],
    "error": false,
    "floor": 2,
@@ -852,51 +878,9 @@
      "actor": "The Silent",
      "actor_side": "player",
      "actor_uid": null,
-     "amount": 5,
-     "kind": "block",
-     "noun": "Block",
-     "round": 4,
-     "side": "player",
-     "source": "Defend",
-     "source_card": "DEFEND_SILENT",
-     "source_kind": "card",
-     "source_monster": null,
-     "source_move_id": null,
-     "source_upgraded": false,
-     "target": null,
-     "target_side": null,
-     "target_uid": null,
-     "text": "The Silent gained 5 Block.",
-     "verb": "gained"
-    }
-   ],
-   "decision": "combat_play",
-   "details": [
-    "Play Defend",
-    "You Block 5→10"
-   ],
-   "error": false,
-   "floor": 2,
-   "id": 20,
-   "idx": 20,
-   "label": "Play Defend",
-   "parent_id": 19,
-   "turn": 4,
-   "value": null
-  },
-  {
-   "act": 1,
-   "child_ids": [
-    22
-   ],
-   "combat_log": [
-    {
-     "actor": "The Silent",
-     "actor_side": "player",
-     "actor_uid": null,
      "amount": 6,
      "blocked": 0,
-     "hp_after": 10,
+     "hp_after": 4,
      "kind": "damage",
      "noun": null,
      "round": 4,
@@ -917,21 +901,21 @@
    "decision": "combat_play",
    "details": [
     "Play Strike",
-    "Fuzzy Wurm Crawler HP 16→10 (−6)"
+    "Fuzzy Wurm Crawler HP 10→4 (−6)"
    ],
    "error": false,
    "floor": 2,
-   "id": 21,
-   "idx": 21,
+   "id": 20,
+   "idx": 20,
    "label": "Play Strike → Fuzzy Wurm Crawler",
-   "parent_id": 20,
+   "parent_id": 19,
    "turn": 4,
    "value": null
   },
   {
    "act": 1,
    "child_ids": [
-    23
+    22
    ],
    "combat_log": [
     {
@@ -986,17 +970,17 @@
    ],
    "error": false,
    "floor": 2,
-   "id": 22,
-   "idx": 22,
+   "id": 21,
+   "idx": 21,
    "label": "End turn",
-   "parent_id": 21,
+   "parent_id": 20,
    "turn": 5,
    "value": null
   },
   {
    "act": 1,
    "child_ids": [
-    24
+    23
    ],
    "combat_log": [
     {
@@ -1026,14 +1010,33 @@
    "decision": "card_reward",
    "details": [
     "Play Ultimate Strike",
-    "Fuzzy Wurm Crawler HP 10→0  ☠ defeated",
+    "Fuzzy Wurm Crawler HP 4→0  ☠ defeated",
     "Gold 99→110"
+   ],
+   "error": false,
+   "floor": 2,
+   "id": 22,
+   "idx": 22,
+   "label": "Play Ultimate Strike → Fuzzy Wurm Crawler",
+   "parent_id": 21,
+   "turn": null,
+   "value": null
+  },
+  {
+   "act": 1,
+   "child_ids": [
+    24
+   ],
+   "combat_log": [],
+   "decision": "map_select",
+   "details": [
+    "+Card Cloak and Dagger"
    ],
    "error": false,
    "floor": 2,
    "id": 23,
    "idx": 23,
-   "label": "Play Ultimate Strike → Fuzzy Wurm Crawler",
+   "label": "Take Cloak and Dagger",
    "parent_id": 22,
    "turn": null,
    "value": null
@@ -1044,42 +1047,23 @@
     25
    ],
    "combat_log": [],
-   "decision": "map_select",
-   "details": [
-    "+Card Cloak and Dagger"
-   ],
-   "error": false,
-   "floor": 2,
-   "id": 24,
-   "idx": 24,
-   "label": "Take Cloak and Dagger",
-   "parent_id": 23,
-   "turn": null,
-   "value": null
-  },
-  {
-   "act": 1,
-   "child_ids": [
-    26
-   ],
-   "combat_log": [],
    "decision": "combat_play",
    "details": [
     "Spawned: Shrinker Beetle"
    ],
    "error": false,
    "floor": 3,
-   "id": 25,
-   "idx": 25,
+   "id": 24,
+   "idx": 24,
    "label": "Map → (2,2)",
-   "parent_id": 24,
+   "parent_id": 23,
    "turn": 1,
    "value": null
   },
   {
    "act": 1,
    "child_ids": [
-    27
+    26
    ],
    "combat_log": [
     {
@@ -1113,17 +1097,17 @@
    ],
    "error": false,
    "floor": 3,
-   "id": 26,
-   "idx": 26,
+   "id": 25,
+   "idx": 25,
    "label": "Play Strike → Shrinker Beetle",
-   "parent_id": 25,
+   "parent_id": 24,
    "turn": 1,
    "value": null
   },
   {
    "act": 1,
    "child_ids": [
-    28
+    27
    ],
    "combat_log": [
     {
@@ -1157,17 +1141,17 @@
    ],
    "error": false,
    "floor": 3,
-   "id": 27,
-   "idx": 27,
+   "id": 26,
+   "idx": 26,
    "label": "Play Strike → Shrinker Beetle",
-   "parent_id": 26,
+   "parent_id": 25,
    "turn": 1,
    "value": null
   },
   {
    "act": 1,
    "child_ids": [
-    29
+    28
    ],
    "combat_log": [
     {
@@ -1199,17 +1183,17 @@
    ],
    "error": false,
    "floor": 3,
-   "id": 28,
-   "idx": 28,
+   "id": 27,
+   "idx": 27,
    "label": "Play Defend",
-   "parent_id": 27,
+   "parent_id": 26,
    "turn": 1,
    "value": null
   },
   {
    "act": 1,
    "child_ids": [
-    30
+    29
    ],
    "combat_log": [
     {
@@ -1241,9 +1225,51 @@
    ],
    "error": false,
    "floor": 3,
+   "id": 28,
+   "idx": 28,
+   "label": "End turn",
+   "parent_id": 27,
+   "turn": 2,
+   "value": null
+  },
+  {
+   "act": 1,
+   "child_ids": [
+    30
+   ],
+   "combat_log": [
+    {
+     "actor": "The Silent",
+     "actor_side": "player",
+     "actor_uid": null,
+     "amount": 5,
+     "kind": "block",
+     "noun": "Block",
+     "round": 2,
+     "side": "player",
+     "source": "Defend",
+     "source_card": "DEFEND_SILENT",
+     "source_kind": "card",
+     "source_monster": null,
+     "source_move_id": null,
+     "source_upgraded": false,
+     "target": null,
+     "target_side": null,
+     "target_uid": null,
+     "text": "The Silent gained 5 Block.",
+     "verb": "gained"
+    }
+   ],
+   "decision": "combat_play",
+   "details": [
+    "Play Defend",
+    "You Block 0→5"
+   ],
+   "error": false,
+   "floor": 3,
    "id": 29,
    "idx": 29,
-   "label": "End turn",
+   "label": "Play Defend",
    "parent_id": 28,
    "turn": 2,
    "value": null
@@ -1279,7 +1305,7 @@
    "decision": "combat_play",
    "details": [
     "Play Defend",
-    "You Block 0→5"
+    "You Block 5→10"
    ],
    "error": false,
    "floor": 3,
@@ -1294,48 +1320,6 @@
    "act": 1,
    "child_ids": [
     32
-   ],
-   "combat_log": [
-    {
-     "actor": "The Silent",
-     "actor_side": "player",
-     "actor_uid": null,
-     "amount": 5,
-     "kind": "block",
-     "noun": "Block",
-     "round": 2,
-     "side": "player",
-     "source": "Defend",
-     "source_card": "DEFEND_SILENT",
-     "source_kind": "card",
-     "source_monster": null,
-     "source_move_id": null,
-     "source_upgraded": false,
-     "target": null,
-     "target_side": null,
-     "target_uid": null,
-     "text": "The Silent gained 5 Block.",
-     "verb": "gained"
-    }
-   ],
-   "decision": "combat_play",
-   "details": [
-    "Play Defend",
-    "You Block 5→10"
-   ],
-   "error": false,
-   "floor": 3,
-   "id": 31,
-   "idx": 31,
-   "label": "Play Defend",
-   "parent_id": 30,
-   "turn": 2,
-   "value": null
-  },
-  {
-   "act": 1,
-   "child_ids": [
-    33
    ],
    "combat_log": [
     {
@@ -1369,17 +1353,17 @@
    ],
    "error": false,
    "floor": 3,
-   "id": 32,
-   "idx": 32,
+   "id": 31,
+   "idx": 31,
    "label": "Play Ultimate Strike → Shrinker Beetle",
-   "parent_id": 31,
+   "parent_id": 30,
    "turn": 2,
    "value": null
   },
   {
    "act": 1,
    "child_ids": [
-    34
+    33
    ],
    "combat_log": [
     {
@@ -1433,17 +1417,17 @@
    ],
    "error": false,
    "floor": 3,
-   "id": 33,
-   "idx": 33,
+   "id": 32,
+   "idx": 32,
    "label": "End turn",
-   "parent_id": 32,
+   "parent_id": 31,
    "turn": 3,
    "value": null
   },
   {
    "act": 1,
    "child_ids": [
-    35
+    34
    ],
    "combat_log": [
     {
@@ -1477,17 +1461,17 @@
    ],
    "error": false,
    "floor": 3,
-   "id": 34,
-   "idx": 34,
+   "id": 33,
+   "idx": 33,
    "label": "Play Strike → Shrinker Beetle",
-   "parent_id": 33,
+   "parent_id": 32,
    "turn": 3,
    "value": null
   },
   {
    "act": 1,
    "child_ids": [
-    36
+    35
    ],
    "combat_log": [
     {
@@ -1521,17 +1505,17 @@
    ],
    "error": false,
    "floor": 3,
-   "id": 35,
-   "idx": 35,
+   "id": 34,
+   "idx": 34,
    "label": "Play Strike → Shrinker Beetle",
-   "parent_id": 34,
+   "parent_id": 33,
    "turn": 3,
    "value": null
   },
   {
    "act": 1,
    "child_ids": [
-    37
+    36
    ],
    "combat_log": [
     {
@@ -1565,17 +1549,17 @@
    ],
    "error": false,
    "floor": 3,
-   "id": 36,
-   "idx": 36,
+   "id": 35,
+   "idx": 35,
    "label": "Play Strike → Shrinker Beetle",
-   "parent_id": 35,
+   "parent_id": 34,
    "turn": 3,
    "value": null
   },
   {
    "act": 1,
    "child_ids": [
-    38
+    37
    ],
    "combat_log": [
     {
@@ -1631,17 +1615,17 @@
    ],
    "error": false,
    "floor": 3,
-   "id": 37,
-   "idx": 37,
+   "id": 36,
+   "idx": 36,
    "label": "Play Neutralize → Shrinker Beetle",
-   "parent_id": 36,
+   "parent_id": 35,
    "turn": 3,
    "value": null
   },
   {
    "act": 1,
    "child_ids": [
-    39
+    38
    ],
    "combat_log": [
     {
@@ -1696,17 +1680,17 @@
    ],
    "error": false,
    "floor": 3,
-   "id": 38,
-   "idx": 38,
+   "id": 37,
+   "idx": 37,
    "label": "End turn",
-   "parent_id": 37,
+   "parent_id": 36,
    "turn": 4,
    "value": null
   },
   {
    "act": 1,
    "child_ids": [
-    40
+    39
    ],
    "combat_log": [
     {
@@ -1742,9 +1726,28 @@
    ],
    "error": false,
    "floor": 3,
+   "id": 38,
+   "idx": 38,
+   "label": "Play Ultimate Strike → Shrinker Beetle",
+   "parent_id": 37,
+   "turn": null,
+   "value": null
+  },
+  {
+   "act": 1,
+   "child_ids": [
+    40
+   ],
+   "combat_log": [],
+   "decision": "map_select",
+   "details": [
+    "+Card Sucker Punch"
+   ],
+   "error": false,
+   "floor": 3,
    "id": 39,
    "idx": 39,
-   "label": "Play Ultimate Strike → Shrinker Beetle",
+   "label": "Take Sucker Punch",
    "parent_id": 38,
    "turn": null,
    "value": null
@@ -1755,15 +1758,13 @@
     41
    ],
    "combat_log": [],
-   "decision": "map_select",
-   "details": [
-    "+Card Sucker Punch"
-   ],
+   "decision": "event_choice",
+   "details": [],
    "error": false,
-   "floor": 3,
+   "floor": 4,
    "id": 40,
    "idx": 40,
-   "label": "Take Sucker Punch",
+   "label": "Map → (2,3)",
    "parent_id": 39,
    "turn": null,
    "value": null
@@ -1774,13 +1775,16 @@
     42
    ],
    "combat_log": [],
-   "decision": "event_choice",
-   "details": [],
+   "decision": "map_select",
+   "details": [
+    "You HP 60→52 (−8)",
+    "Gold 125→193"
+   ],
    "error": false,
    "floor": 4,
    "id": 41,
    "idx": 41,
-   "label": "Map → (2,3)",
+   "label": "Choose: Trudge On",
    "parent_id": 40,
    "turn": null,
    "value": null
@@ -1789,18 +1793,17 @@
    "act": 1,
    "child_ids": [],
    "combat_log": [],
-   "decision": "map_select",
+   "decision": "combat_play",
    "details": [
-    "You HP 60→52 (−8)",
-    "Gold 125→193"
+    "Spawned: Nibbit"
    ],
    "error": false,
-   "floor": 4,
+   "floor": 5,
    "id": 42,
    "idx": 42,
-   "label": "Choose: Trudge On",
+   "label": "Map → (3,4)",
    "parent_id": 41,
-   "turn": null,
+   "turn": 1,
    "value": null
   }
  ]

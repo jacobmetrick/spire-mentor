@@ -1,0 +1,160 @@
+{
+ "points": [
+  {
+   "act": 1,
+   "deck_size": 10,
+   "floor": 1,
+   "idx": 0,
+   "scores": {
+    "block": 38.9,
+    "damage": 31.4,
+    "velocity": 0.0,
+    "volume": 0.0
+   }
+  },
+  {
+   "act": 1,
+   "deck_size": 11,
+   "floor": 1,
+   "idx": 2,
+   "scores": {
+    "block": 36.3,
+    "damage": 36.8,
+    "velocity": 3.3,
+    "volume": 16.4
+   }
+  },
+  {
+   "act": 1,
+   "deck_size": 12,
+   "floor": 2,
+   "idx": 12,
+   "scores": {
+    "block": 34.1,
+    "damage": 37.7,
+    "velocity": 42.0,
+    "volume": 37.8
+   }
+  },
+  {
+   "act": 1,
+   "deck_size": 13,
+   "floor": 3,
+   "idx": 25,
+   "scores": {
+    "block": 39.7,
+    "damage": 35.3,
+    "velocity": 38.3,
+    "volume": 37.7
+   }
+  },
+  {
+   "act": 1,
+   "deck_size": 14,
+   "floor": 5,
+   "idx": 43,
+   "scores": {
+    "block": 39.1,
+    "damage": 35.0,
+    "velocity": 33.1,
+    "volume": 35.6
+   }
+  },
+  {
+   "act": 1,
+   "deck_size": 15,
+   "floor": 6,
+   "idx": 45,
+   "scores": {
+    "block": 37.4,
+    "damage": 33.3,
+    "velocity": 29.5,
+    "volume": 33.2
+   }
+  },
+  {
+   "act": 1,
+   "deck_size": 16,
+   "floor": 7,
+   "idx": 69,
+   "scores": {
+    "block": 36.0,
+    "damage": 34.5,
+    "velocity": 28.8,
+    "volume": 32.9
+   }
+  },
+  {
+   "act": 1,
+   "deck_size": 17,
+   "floor": 9,
+   "idx": 73,
+   "scores": {
+    "block": 34.6,
+    "damage": 37.7,
+    "velocity": 28.5,
+    "volume": 33.4
+   }
+  },
+  {
+   "act": 1,
+   "deck_size": 16,
+   "floor": 9,
+   "idx": 76,
+   "scores": {
+    "block": 37.5,
+    "damage": 37.4,
+    "velocity": 37.3,
+    "volume": 37.4
+   }
+  },
+  {
+   "act": 1,
+   "deck_size": 16,
+   "floor": 11,
+   "idx": 81,
+   "scores": {
+    "block": 37.5,
+    "damage": 38.9,
+    "velocity": 37.3,
+    "volume": 37.9
+   }
+  },
+  {
+   "act": 1,
+   "deck_size": 17,
+   "floor": 12,
+   "idx": 121,
+   "scores": {
+    "block": 35.7,
+    "damage": 41.6,
+    "velocity": 30.2,
+    "volume": 35.5
+   }
+  },
+  {
+   "act": 1,
+   "deck_size": 18,
+   "floor": 13,
+   "idx": 145,
+   "scores": {
+    "block": 37.9,
+    "damage": 39.9,
+    "velocity": 25.3,
+    "volume": 33.7
+   }
+  },
+  {
+   "act": 1,
+   "deck_size": 19,
+   "floor": 14,
+   "idx": 156,
+   "scores": {
+    "block": 45.3,
+    "damage": 38.8,
+    "velocity": 28.0,
+    "volume": 36.6
+   }
+  }
+ ]
+}

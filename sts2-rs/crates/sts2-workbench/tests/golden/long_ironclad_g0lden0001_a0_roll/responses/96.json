@@ -1,3 +1,8 @@
 {
- "detail": "no recommendation here"
+ "action": "select_card_reward",
+ "args": {
+  "card_index": 0
+ },
+ "fallback": true,
+ "policy": "ppo"
 }
