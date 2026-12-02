@@ -5,6 +5,7 @@ import { markFor, useAdviceMarks } from "../advice/useAdviceMarks";
 import { useHints } from "../hints/useHints";
 import "../skins/map.css";
 import { nodeMeta, bossArt } from "./mapArt";
+import { LEGEND } from "./mapLegend";
 import { usePhone } from "../phone";
 import { t } from "../i18n";
 
@@ -12,6 +13,25 @@ const coordKey = (c: { col: number; row: number }) => `${c.col},${c.row}`;
 /** Undirected edge key so the plan-route highlight matches drawn edges. */
 const edgeKey = (a: { col: number; row: number }, b: { col: number; row: number }) =>
   `${coordKey(a)}|${coordKey(b)}`;
+
+/** A colored path drawn over the map (the pathing trainer's candidate,
+ *  drawn and best paths). Coordinates run from the first room to the last
+ *  room before the boss; the leg into the boss is drawn too. */
+export interface MapRoute {
+  id: string;
+  coords: { col: number; row: number }[];
+  color: string;
+  /** Stroke width as a fraction of the node radius (default 0.16). */
+  width?: number;
+  /** A short dash pattern instead of the near-continuous pencil. */
+  dashed?: boolean;
+  /** Stroke opacity (default 0.85; the room dots use it + 0.05). */
+  opacity?: number;
+  /** Rendered as `data-emphasis` on the route's group (e.g. "selected"). */
+  emphasis?: string;
+  /** Mark the rooms with a ring instead of drawing a line through them. */
+  ring?: boolean;
+}
 
 /** Deterministic 0..1 hash from small integers. All the hand-drawn wobble on
  *  the map (node placement, path dot jitter) is seeded from node coordinates
@@ -142,6 +162,15 @@ const RICH_TOP_PAD = 128;
 
 /** Natural (scale-1) extent of the rich lattice, so {@link MapView} can size
  *  the sheet to it without a two-pass render. */
+/** The plain (non-rich) lattice's size at scale 1: the same rows and columns
+ *  on the denser COLW × ROWH grid the minimap uses. */
+function denseExtent(fm: FullMap) {
+  const nodes: FullMapNode[] = (fm.rows || []).flat();
+  const cols = nodes.map((n) => n.col).concat(fm.boss ? [fm.boss.col] : []);
+  const rows = nodes.map((n) => n.row).concat(fm.boss ? [fm.boss.row] : []);
+  return { w: (Math.max(0, ...cols) + 1) * COLW, h: (Math.max(0, ...rows) + 1) * ROWH + 26 };
+}
+
 function richExtent(fm: FullMap) {
   const nodes: FullMapNode[] = (fm.rows || []).flat();
   const cols = nodes.map((n) => n.col).concat(fm.boss ? [fm.boss.col] : []);
@@ -273,8 +302,10 @@ function InkDefs({ fid }: { fid: string }) {
  *
  * ``rich`` (the parchment map screen / overlay) draws the act boss as a large
  * ink silhouette at the top of the scroll instead of a small node stamp. */
-function FullMapGraph({ fm, selectable, onSelect, jumpTargets, onJump, scale = 1, colScale, showPlan = true, rich = false, gameVersion }: {
+function FullMapGraph({ fm, selectable, onSelect, jumpTargets, onJump, scale = 1, colScale, spread = 1, showPlan = true, rich = false, routes, gameVersion }: {
   fm: FullMap;
+  /** Extra colored paths over the printed edges (see {@link MapRoute}). */
+  routes?: MapRoute[];
   selectable?: Set<string>;
   onSelect?: (col: number, row: number) => void;
   /** Replay: ``"col,row" → {idx, floor}`` of the map decision that chose the
@@ -285,6 +316,10 @@ function FullMapGraph({ fm, selectable, onSelect, jumpTargets, onJump, scale = 1
   /** The column pitch's own scale, where it differs from `scale` (a narrow
    *  phone: the columns close up to the sheet, the rows keep their scale). */
   colScale?: number;
+  /** Extra horizontal stretch of the column pitch on top of ``scale`` (the
+   *  stamps keep their size): a 7-column act is tall and narrow, so a sheet
+   *  fitted to its height has width to spare. */
+  spread?: number;
   /** Draw the run-AI's planned route to the boss. Off during unadvised live
    *  play — see {@link MapView}. */
   showPlan?: boolean;
@@ -297,7 +332,7 @@ function FullMapGraph({ fm, selectable, onSelect, jumpTargets, onJump, scale = 1
   const fid = useId().replace(/[^a-zA-Z0-9]/g, "");
   // The run policy's mark on the node to pick next (advice/marks.ts).
   const { marks } = useAdviceMarks();
-  const COL = (rich ? RICH_COLW : COLW) * (colScale ?? scale);
+  const COL = (rich ? RICH_COLW : COLW) * (colScale ?? scale) * spread;
   const ROW = (rich ? RICH_ROWH : ROWH) * scale;
   const R = (rich ? RICH_R : R_BASE) * scale;
   const fs = (px: number) => px * scale;
@@ -452,6 +487,45 @@ function FullMapGraph({ fm, selectable, onSelect, jumpTargets, onJump, scale = 1
           </g>
         );
       })()}
+      {(routes ?? []).map((rt, ri) => {
+        // The route's own pencil, offset a hair per route so two routes that
+        // share an edge stay visible side by side instead of one hiding the other.
+        const off = (ri - ((routes?.length ?? 1) - 1) / 2) * 0.28 * R;
+        const pts = rt.coords.map(pos);
+        if (fm.boss && rt.coords.length > 0) {
+          const last = rt.coords[rt.coords.length - 1];
+          if (fm.boss.row - last.row === 1) pts.push(pos(fm.boss));
+        }
+        const w = (rt.width ?? 0.16) * R;
+        if (rt.ring) {
+          return (
+            <g key={`route-${rt.id}`} data-testid={`route-${rt.id}`} data-emphasis={rt.emphasis} pointerEvents="none">
+              {rt.coords.map((c, i) => {
+                const p = pos(c);
+                return <circle key={i} cx={p.x} cy={p.y} r={1.15 * R} fill="none" stroke={rt.color}
+                  strokeWidth={w} opacity={rt.opacity ?? 0.9} />;
+              })}
+            </g>
+          );
+        }
+        return (
+          <g key={`route-${rt.id}`} data-testid={`route-${rt.id}`} data-emphasis={rt.emphasis} pointerEvents="none">
+            {pts.slice(1).map((b, i) => {
+              const a = pts[i];
+              return (
+                <line key={i} x1={a.x + off} y1={a.y} x2={b.x + off} y2={b.y}
+                  stroke={rt.color} strokeWidth={w} strokeLinecap="round"
+                  strokeDasharray={rt.dashed ? `${0.5 * R} ${0.35 * R}` : undefined}
+                  opacity={rt.opacity ?? 0.85} />
+              );
+            })}
+            {rt.coords.map((c, i) => {
+              const p = pos(c);
+              return <circle key={`d${i}`} cx={p.x + off} cy={p.y} r={w * 0.9} fill={rt.color} opacity={Math.min(1, (rt.opacity ?? 0.85) + 0.05)} />;
+            })}
+          </g>
+        );
+      })}
       {/* No caption on the route. r4 lettered "route" beside its first step;
           the line is already the only red-pencil mark on a sheet of black
           print, and a word naming it says nothing the mark does not. The
@@ -701,18 +775,6 @@ function ReconstructedRows({ rows, currentIdx, onJump }: {
   );
 }
 
-/** Legend slip entries — the game's own room stamps with its labels. On the
- *  slip these keep their full saturation (that is how the game's legend prints
- *  them too); only the stamps ON the paper get the duotone. `coin` marks the
- *  rows the game strikes as a filled disc. */
-const LEGEND: { label: string; rel: string; coin?: boolean }[] = [
-  { label: "Unknown", rel: "run_history/event.png", coin: true },
-  { label: "Merchant", rel: "run_history/shop.png" },
-  { label: "Treasure", rel: "run_history/treasure.png" },
-  { label: "Rest", rel: "run_history/rest_site.png" },
-  { label: "Enemy", rel: "run_history/monster.png" },
-  { label: "Elite", rel: "run_history/elite.png" },
-];
 
 /** Horizontal padding inside .gsm-parch-body — the fallback when the computed
  *  style cannot be read (jsdom); the measurement below reads the real value,
@@ -766,8 +828,16 @@ function regionFor(actName: string | null): string {
   return "overgrowth";
 }
 
-export default function MapView({ rows, graphs, currentIdx, selectable, onSelect, onJump, scale = 1, compact = false, live = false, gameVersion }: {
+export default function MapView({ rows, graphs, currentIdx, selectable, onSelect, onJump, scale = 1, compact = false, live = false, routes, legend = true, fitAll = false, gameVersion }: {
   rows: MapRow[]; graphs: MapGraph[]; currentIdx: number;
+  /** Colored paths over the map (the pathing trainer). */
+  routes?: MapRoute[];
+  /** Show the room-type legend slip beside the sheet (default on). */
+  legend?: boolean;
+  /** The whole act on the sheet at once (the pathing trainer): the denser
+   *  lattice, scaled to fit the sheet's width AND height, and no Proceed
+   *  banner (there is no replay to advance). */
+  fitAll?: boolean;
   selectable?: Set<string>; onSelect?: (col: number, row: number) => void;
   /** Replay: seek the timeline to a map decision step (click a visited node / floor row). */
   onJump?: (idx: number) => void;
@@ -813,8 +883,11 @@ export default function MapView({ rows, graphs, currentIdx, selectable, onSelect
   // torn deckle. Quantised to 1/50 so a resize can't oscillate and so a
   // replay capture at a given viewport renders identically every time.
   const [fit, setFit] = useState(1);
+  const [spread, setSpread] = useState(1);
   const [colFit, setColFit] = useState<number | undefined>(undefined);
-  const natW = graph?.full_map ? richExtent(graph.full_map).w : 0;
+  const ext = graph?.full_map ? (fitAll ? denseExtent(graph.full_map) : richExtent(graph.full_map)) : null;
+  const natW = ext?.w ?? 0;
+  const natH = ext?.h ?? 0;
   useLayoutEffect(() => {
     if (compact || !natW) return;
     const measure = () => {
@@ -828,6 +901,14 @@ export default function MapView({ rows, graphs, currentIdx, selectable, onSelect
         : PARCH_PAD_X * 2;
       const avail = el.clientWidth * (1 - 2 * SHEET_INSET) - padX;
       if (avail <= 0) return;
+      if (fitAll) {
+        const padY = cs ? (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0) : 0;
+        const availH = el.clientHeight - padY;
+        const f = Math.max(0.45, Math.min(1.6, Math.floor((availH > 0 ? Math.min(avail / natW, availH / natH) : avail / natW) * 50) / 50));
+        setFit(f);
+        setSpread(Math.max(1, Math.min(2, Math.floor((avail / (natW * f)) * 20) / 20)));
+        return;
+      }
       const floor = el.clientWidth < 760 ? MIN_FIT_NARROW : MIN_FIT;
       const next = Math.max(floor, Math.min(1.12, Math.round((avail / natW) * 50) / 50));
       setFit(next);
@@ -838,7 +919,7 @@ export default function MapView({ rows, graphs, currentIdx, selectable, onSelect
     measure();
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
-  }, [compact, natW]);
+  }, [compact, natW, natH, fitAll]);
 
   useLayoutEffect(() => {
     if (compact) return;
@@ -894,7 +975,7 @@ export default function MapView({ rows, graphs, currentIdx, selectable, onSelect
       <div className="gs-map gs-map--compact" style={{ padding: 8, ...parchVars }}>
         {graph
           ? <FullMapGraph fm={graph.full_map} selectable={selectable} onSelect={onSelect}
-              jumpTargets={jumpTargets} onJump={onJump} scale={scale} showPlan={showPlan} gameVersion={gameVersion} />
+              jumpTargets={jumpTargets} onJump={onJump} scale={scale} showPlan={showPlan} routes={routes} gameVersion={gameVersion} />
           : <ReconstructedRows rows={rows} currentIdx={currentIdx} onJump={onJump} />}
       </div>
     );
@@ -921,7 +1002,7 @@ export default function MapView({ rows, graphs, currentIdx, selectable, onSelect
   // between, until you scrolled (#1443). It is left out there, and the sheet's
   // bottom padding, which exists to scroll past it, shrinks with it (map.css,
   // `.gs-map--no-proceed`). Replay keeps it whenever it can jump.
-  const showProceed = !!graph && (nextMapIdx != null || !phone);
+  const showProceed = !!graph && !fitAll && (nextMapIdx != null || !phone);
   return (
     <div ref={sceneRef} className={`gs-map gs-map--scene${graph && !showProceed ? " gs-map--no-proceed" : ""}`} style={parchVars}
       title={mapHint(!!graph, !!onSelect && (selectable?.size ?? 0) > 0,
@@ -941,10 +1022,10 @@ export default function MapView({ rows, graphs, currentIdx, selectable, onSelect
                 single tiled texture cannot vary across the sheet */}
             <div className="gsm-parch-grain" />
           </div>
-          <div ref={bodyRef} className="gsm-parch-body">
+          <div ref={bodyRef} className={fitAll ? "gsm-parch-body gsm-parch-body--fit" : "gsm-parch-body"}>
             {graph
               ? <FullMapGraph fm={graph.full_map} selectable={selectable} onSelect={onSelect}
-                  jumpTargets={jumpTargets} onJump={onJump} scale={fit} colScale={colFit} showPlan={showPlan} rich gameVersion={gameVersion} />
+                  jumpTargets={jumpTargets} onJump={onJump} scale={fit} colScale={fitAll ? undefined : colFit} spread={fitAll ? spread : 1} showPlan={showPlan} rich={!fitAll} routes={routes} gameVersion={gameVersion} />
               : <ReconstructedRows rows={rows} currentIdx={currentIdx} onJump={onJump} />}
           </div>
           {/* … and its two torn deckle edges pinned OVER it, so an act taller
@@ -959,7 +1040,7 @@ export default function MapView({ rows, graphs, currentIdx, selectable, onSelect
             <div className="gsm-parch-bot" />
           </div>
         </div>
-        {graph && (
+        {graph && legend && (
           <aside className="gsm-legend" aria-label={t("Legend")}>
             <div className="gsm-legend-title">{t("Legend")}</div>
             {LEGEND.map(({ label, rel, coin }) => (

@@ -17,7 +17,7 @@
 #
 # Skip flags (env):
 #   STS2_SKIP_RUST=1              # Skip the maturin step (DLL-only setup)
-#   STS2_SKIP_DOTNET=1            # Skip the .NET copy + IL-patch + build steps
+#   STS2_SKIP_DOTNET=1            # Skip the .NET copy + build steps
 
 set -e
 
@@ -56,9 +56,9 @@ if [ -z "$GAME_DIR" ]; then
     esac
 fi
 
-# Copy the DLLs into lib/, IL-patch sts2.dll and build the harness: shared with
+# Copy the DLLs into lib/ and build the harness: shared with
 # `just import-game` (scripts/setup_oracle.py — cross-platform, stdlib only).
-# No game dir + a vendored, pre-patched lib/sts2.dll (git-lfs) = build only.
+# No game dir + a vendored lib/sts2.dll (git-lfs) = build only.
 ORACLE_ARGS=()
 [ -d "$GAME_DIR" ] && ORACLE_ARGS=("$GAME_DIR")
 [ -n "${STS2_INSTALL_ROOT:-}" ] && ORACLE_ARGS+=(--install-root "$STS2_INSTALL_ROOT")

@@ -51,6 +51,14 @@ class WorkerError(RuntimeError):
 class RefereeWorker:
     """An async handle on one referee host process."""
 
+    #: Seconds ``close`` waits for the host to exit after ``quit``, for it to
+    #: be reaped after a kill, and for the stderr drain to finish. Every wait
+    #: in ``close`` is bounded: it runs in ``finally`` blocks, where a hang
+    #: would hide the error that got there (GH #1973).
+    QUIT_WAIT = 10.0
+    KILL_WAIT = 10.0
+    STDERR_WAIT = 5.0
+
     def __init__(self, proc: asyncio.subprocess.Process, reply_timeout: float) -> None:
         self._proc = proc
         self._timeout = reply_timeout
@@ -73,7 +81,12 @@ class RefereeWorker:
             limit=64 * 1024 * 1024,
         )
         worker = cls(proc, reply_timeout or sts2_client.reply_timeout())
-        ready = await worker._read()
+        try:
+            ready = await worker._read()
+        except WorkerError:
+            # A host that never said ready is still running: stop it.
+            await worker.close()
+            raise
         if ready.get("type") != "ready" or ready.get("referee") is not True:
             await worker.close()
             raise WorkerError(f"host did not start in referee mode: {ready}", "start")
@@ -118,11 +131,23 @@ class RefereeWorker:
                 assert self._proc.stdin is not None
                 self._proc.stdin.write(b'{"cmd":"quit"}\n')
                 await self._proc.stdin.drain()
-                await asyncio.wait_for(self._proc.wait(), 10)
+                await asyncio.wait_for(self._proc.wait(), self.QUIT_WAIT)
             except (OSError, TimeoutError, AssertionError):
-                self._proc.kill()
-                await self._proc.wait()
+                try:
+                    self._proc.kill()
+                except ProcessLookupError:
+                    pass
+                # ``Process.wait`` also waits for the pipes to close (Python
+                # 3.12+), so a process that handed them to a child of its own
+                # (``dotnet run``) is never "done" after the kill: close our
+                # ends instead of waiting on the child.
+                try:
+                    await asyncio.wait_for(self._proc.wait(), self.KILL_WAIT)
+                except TimeoutError:
+                    transport = getattr(self._proc, "_transport", None)
+                    if transport is not None:
+                        transport.close()
         try:
-            await asyncio.wait_for(self._stderr_task, 5)
+            await asyncio.wait_for(self._stderr_task, self.STDERR_WAIT)
         except TimeoutError:
             self._stderr_task.cancel()

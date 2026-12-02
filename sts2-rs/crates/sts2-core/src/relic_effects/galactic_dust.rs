@@ -11,20 +11,27 @@ pub(crate) fn on_on_stars_spent_galactic_dust(
     if ctx.amount <= 0 {
         return EffectResult::NotImplemented;
     }
-    let mut block_triggers = 0_i32;
-    if let Some(r) = galactic_dust_relic_mut(state) {
+    // C# `GalacticDust.AfterStarsSpent` (GalacticDust.cs:88-99): once the
+    // tally reaches 10, ONE unpowered `GainBlock(floor(tally / 10) * 10)`,
+    // then `tally %= 10`. A spend that crosses several thresholds is still a
+    // single gain, so `AfterBlockGained` (Juggernaut, ...) fires once
+    // (GH #2056).
+    let block = if let Some(r) = galactic_dust_relic_mut(state) {
         r.counter = r.counter.saturating_add(ctx.amount);
-        while r.counter >= GALACTIC_DUST_STARS_THRESHOLD {
-            r.counter -= GALACTIC_DUST_STARS_THRESHOLD;
-            block_triggers += 1;
+        if r.counter < GALACTIC_DUST_STARS_THRESHOLD {
+            0
+        } else {
+            let triggers = r.counter / GALACTIC_DUST_STARS_THRESHOLD;
+            r.counter %= GALACTIC_DUST_STARS_THRESHOLD;
+            triggers.saturating_mul(GALACTIC_DUST_BLOCK)
         }
     } else {
         return EffectResult::NotImplemented;
-    }
-    for _ in 0..block_triggers {
-        // C# `GalacticDust.cs`: `BlockVar(10m, ValueProp.Unpowered)`
-        // — bypass Frail/Dexterity (bead `sts2-rs-fkwls`).
-        gain_block_player_unpowered(state, GALACTIC_DUST_BLOCK);
+    };
+    if block > 0 {
+        // `BlockVar(10m, ValueProp.Unpowered)`: bypasses Frail / Dexterity
+        // (bead `sts2-rs-fkwls`).
+        gain_block_player_unpowered(state, block);
     }
     EffectResult::Resolved
 }

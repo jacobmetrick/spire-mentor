@@ -1157,7 +1157,7 @@
   },
   {
    "act": 1,
-   "best_label": "Strike",
+   "best_label": "Negative Pulse",
    "best_line": [],
    "best_mean_hp": null,
    "best_win_prob": 1.0,
@@ -1166,8 +1166,8 @@
    "hp_drop": null,
    "idx": 68,
    "is_blunder": false,
-   "matched_best": false,
-   "message": "Turn 1: Negative Pulse instead of Strike dropped P(win) 100%→100% (−0 pts)",
+   "matched_best": true,
+   "message": "Turn 1: Negative Pulse matched the MCTS line (P(win) 100%)",
    "n_actions": 4,
    "node_id": 68,
    "played_label": "Negative Pulse",
@@ -1177,7 +1177,7 @@
    "regret": 0.0,
    "severity": 0.0,
    "turn": 1,
-   "verdict": "uncertain",
+   "verdict": "best",
    "visits": 4
   },
   {
@@ -1232,7 +1232,7 @@
   },
   {
    "act": 1,
-   "best_label": "Strike",
+   "best_label": "Defend",
    "best_line": [],
    "best_mean_hp": null,
    "best_win_prob": 1.0,
@@ -1242,7 +1242,7 @@
    "idx": 72,
    "is_blunder": false,
    "matched_best": false,
-   "message": "Turn 2: Scourge instead of Strike dropped P(win) 100%→100% (−0 pts)",
+   "message": "Turn 2: Scourge instead of Defend dropped P(win) 100%→100% (−0 pts)",
    "n_actions": 4,
    "node_id": 72,
    "played_label": "Scourge",
@@ -1553,7 +1553,7 @@
    "severity": 0.0,
    "turn": 6,
    "verdict": "uncertain",
-   "visits": 4
+   "visits": 5
   },
   {
    "act": 1,

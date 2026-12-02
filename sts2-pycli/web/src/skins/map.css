@@ -264,6 +264,9 @@
   scrollbar-width: thin;
   scrollbar-color: rgba(36, 27, 15, 0.34) transparent;
 }
+/* The pathing trainer shows the whole act with no pinned controls over the
+   sheet, so it needs only enough bottom room to clear the torn edge. */
+.gsm-parch-body--fit { padding-bottom: 56px; }
 .gsm-parch-body::-webkit-scrollbar { width: 9px; height: 9px; }
 /* The lattice is an <svg> sized in px by MapView. As a flex item it SHRANK to
    the box (flex-shrink: 1, and an SVG's min-width is 0), and an SVG clips its

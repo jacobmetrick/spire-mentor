@@ -29,7 +29,8 @@ pub(crate) fn play_adaptive_strike(
     // `CreateClone()` deep-copies the live cost modifiers, then
     // `EnergyCost.SetThisCombat(0)` appends an Absolute 0 that folds last
     // (loadout Defect 1035: the clone reads 0 after turn end).
-    let mut clone = state.cards[src_uid.0.get() as usize - 1].create_clone();
+    let version = state.game_version;
+    let mut clone = state.cards[src_uid.0.get() as usize - 1].create_clone_for(version);
     clone.cost.set_this_combat(0, false);
     let copy = sts2_core::card_effects::spawn_card_into_pile(state, clone, PileKind::Discard);
     // `CreateClone` keeps the source's Retain / Sly flags.

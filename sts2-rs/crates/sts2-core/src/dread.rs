@@ -460,7 +460,9 @@ pub(crate) fn aeonglass_dominion_before_hand_draw(state: &mut CombatState) {
 
 /// `YouAreMinePower.AfterPlayerTurnStart` (`YouAreMinePower.cs:33-45`): from
 /// the owner's second turn on, `Amount` Weak, Vulnerable and Frail, then the
-/// power removes itself.
+/// power removes itself. The applies carry no applier (`.., null, null`), so
+/// the player's Vicious does not draw on the Vulnerable (Dread Ironclad
+/// v0.114.0 2102: hand cs=5 rs=6).
 pub(crate) fn you_are_mine_after_player_turn_start(state: &mut CombatState, power: PowerUid) {
     if state.turn_number() < 2 {
         return;
@@ -470,7 +472,12 @@ pub(crate) fn you_are_mine_after_player_turn_start(state: &mut CombatState, powe
     };
     if let Some(uid) = state.player.creature_uid {
         for kind in [PowerKind::Weak, PowerKind::Vulnerable, PowerKind::Frail] {
-            apply_power_to_creature(state, uid, kind, amount);
+            // `applier: null` (YouAreMinePower.cs:40): Vicious (`applier ==
+            // Owner`, ViciousPower.cs:19-25) does not draw off this
+            // Vulnerable (GH #2049).
+            crate::card_effects::apply_power_to_creature_with_applier(
+                state, uid, kind, amount, None,
+            );
         }
     }
     state.drop_power(power.0);

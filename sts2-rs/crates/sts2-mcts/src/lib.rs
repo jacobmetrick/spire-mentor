@@ -932,7 +932,7 @@ pub enum HiddenInfoMode {
     /// `CardPile` port): instead of DrawChance's per-outcome
     /// re-materialized full pile order (which is clairvoyant-within-the-
     /// determinization for every draw AFTER the first), the unknown
-    /// draw-pile segment stays a CANONICAL (uid-sorted) belief-state
+    /// draw-pile segment stays a CANONICAL (content-sorted) belief-state
     /// multiset for the entire search — see
     /// [`sts2_core::blindfold::belief_root`] and
     /// [`sts2_core::cards::draw`]'s `deferred_draw_order` branch.
@@ -5622,7 +5622,13 @@ impl<P: Policy> Mcts<P> {
         reshuffle_pile: bool,
     ) -> Box<CombatState> {
         if reshuffle_pile {
-            sts2_core::blindfold::shuffle_unknown_pile_for_outcome(&mut pre_action.player, base, n);
+            let st = &mut *pre_action;
+            sts2_core::blindfold::shuffle_unknown_pile_for_outcome(
+                &mut st.player,
+                &st.cards,
+                base,
+                n,
+            );
         }
         reseed_for_outcome(&mut pre_action, base, n);
         if let Some(action) = action_edge.resolve(&pre_action) {
@@ -8445,7 +8451,7 @@ mod tests {
             // Mirror the per-sim seed derivation in `Mcts::one_simulation`.
             let seed = 0x2au64 ^ u64::from(sim_index).wrapping_mul(0x9E37_79B9_7F4A_7C15);
             let mut rng = sts2_core::dotnet_rng::Rng::new(seed as i32);
-            sts2_core::cards::shuffle(&mut player, &mut rng);
+            sts2_core::cards::shuffle(&mut player, &[], &mut rng);
 
             assert_eq!(
                 player.draw.first().copied(),
@@ -8538,7 +8544,6 @@ mod tests {
                 powered_hits_this_turn: 0,
                 powered_hits_by_target_this_turn: smallvec::SmallVec::new(),
                 powered_hits_at_card_play_start: 0,
-                attack_command_suppressed_this_play: false,
                 vigor_latch_card: None,
                 fool: None,
                 generated_cards_this_combat: 0,
@@ -8829,7 +8834,6 @@ mod tests {
             powered_hits_this_turn: 0,
             powered_hits_by_target_this_turn: smallvec::SmallVec::new(),
             powered_hits_at_card_play_start: 0,
-            attack_command_suppressed_this_play: false,
             vigor_latch_card: None,
             fool: None,
             generated_cards_this_combat: 0,
@@ -9196,7 +9200,6 @@ mod tests {
                 powered_hits_this_turn: 0,
                 powered_hits_by_target_this_turn: smallvec::SmallVec::new(),
                 powered_hits_at_card_play_start: 0,
-                attack_command_suppressed_this_play: false,
                 vigor_latch_card: None,
                 fool: None,
                 generated_cards_this_combat: 0,
@@ -9403,7 +9406,6 @@ mod tests {
             powered_hits_this_turn: 0,
             powered_hits_by_target_this_turn: smallvec::SmallVec::new(),
             powered_hits_at_card_play_start: 0,
-            attack_command_suppressed_this_play: false,
             vigor_latch_card: None,
             fool: None,
             generated_cards_this_combat: 0,
@@ -9588,7 +9590,6 @@ mod tests {
             powered_hits_this_turn: 0,
             powered_hits_by_target_this_turn: smallvec::SmallVec::new(),
             powered_hits_at_card_play_start: 0,
-            attack_command_suppressed_this_play: false,
             vigor_latch_card: None,
             fool: None,
             generated_cards_this_combat: 0,
@@ -12398,8 +12399,8 @@ mod tests {
             .collect()
     }
 
-    /// Under BeliefDraw the unknown middle is kept uid-sorted, so Havoc used
-    /// to auto-play its lowest-uid card with no RNG read: the search built
+    /// Under BeliefDraw the unknown middle is kept sorted, so Havoc used
+    /// to auto-play its first card with no RNG read: the search built
     /// no chance node and treated that one card as certain. Havoc must now
     /// be a chance node. The `Clairvoyant` control must stay a decision
     /// node — proving the chance comes from the draw-top resolution, not
@@ -12457,23 +12458,23 @@ mod tests {
 
     /// The discriminating honesty check for GH #785. A permutation of the
     /// hidden pile cannot detect the old bias: `belief_root` sorts the
-    /// unknown middle by uid and reseeds the streams, so two states that
-    /// differ only in physical order are byte-identical before the search
-    /// starts (see `honest_search_is_invariant_to_draw_pile_permutation`).
-    /// The old bias rode on the uid LABELS instead: Havoc took `draw[0]` of
-    /// the uid-sorted middle, i.e. always the lowest-uid card. So this test
+    /// unknown middle and reseeds the streams, so two states that differ
+    /// only in physical order are byte-identical before the search starts
+    /// (see `honest_search_is_invariant_to_draw_pile_permutation`). The old
+    /// bias rode on the uid LABELS instead: Havoc took `draw[0]` of the
+    /// uid-sorted middle, i.e. always the lowest-uid card. So this test
     /// holds the same three cards (two plain Defends, one upgraded) and
     /// varies which instance carries the lowest uid — information the
     /// player does not have — and asserts Havoc reaches both observable
     /// cards in both labellings.
     ///
-    /// The fixture check below is the legacy control: it shows the old
-    /// stand-in (`draw[0]` after `belief_root`) is the upgraded Defend in
-    /// one labelling and a plain one in the other, so the legacy pop would
-    /// have played a different, certain card per labelling (a Decision
-    /// node, one outcome) and fails this test.
+    /// The fixture check below is the GH #1969 side: the middle is sorted
+    /// by card content first, so `draw[0]` after `belief_root` is the same
+    /// card in both labellings. Sorted by uid it was the upgraded Defend in
+    /// one and a plain one in the other.
     #[test]
     fn belief_draw_havoc_outcomes_do_not_depend_on_which_card_holds_the_lowest_uid() {
+        let mut stand_ins = Vec::new();
         for (what, upgraded) in [
             ("upgraded Defend holds the lowest uid", [true, false, false]),
             (
@@ -12487,10 +12488,7 @@ mod tests {
             sts2_core::blindfold::belief_root(&mut root, seed);
             let stand_in = sts2_core::card_by_uid(&root.cards, root.player.draw[0])
                 .expect("draw card in the arena");
-            assert_eq!(
-                stand_in.upgraded, upgraded[0],
-                "{what}: fixture — the legacy lowest-uid stand-in must flip with the labelling"
-            );
+            stand_ins.push(stand_in.upgraded);
 
             let cfg = MctsConfig {
                 max_simulations: 300,
@@ -12523,6 +12521,10 @@ mod tests {
                 "{what}: two observable outcomes; the two plain Defends dedup"
             );
         }
+        assert_eq!(
+            stand_ins[0], stand_ins[1],
+            "fixture: the canonical top is the same card whichever copy holds the lowest uid"
+        );
     }
 
     /// GH #785: Havoc onto an unknown middle of observationally IDENTICAL
@@ -13418,7 +13420,6 @@ mod tests {
             powered_hits_this_turn: 0,
             powered_hits_by_target_this_turn: SmallVec::new(),
             powered_hits_at_card_play_start: 0,
-            attack_command_suppressed_this_play: false,
             vigor_latch_card: None,
             fool: None,
             generated_cards_this_combat: 0,

@@ -112,19 +112,27 @@ pub(crate) fn on_after_player_turn_start_late_bath_towel(state: &mut CombatState
     EffectResult::Resolved
 }
 
+/// Bath Robes' `Relic.counter` bit for C# `WasUsed` (a saved property),
+/// carried run-side by the relic-counter bridge like LizardTail's.
+pub const BATH_ROBES_USED: i32 = 0b001;
+/// Bath Robes' icon is greyed out: `WasUsed`'s setter wrote `Disabled`
+/// (`BathRobes.cs:28-31`) in this room, and no `AfterRoomEntered` has
+/// written over it yet. Cleared on the next room entry.
+pub const BATH_ROBES_USED_HERE: i32 = 0b010;
+/// The last `AfterRoomEntered` found the current map node a parent of the
+/// boss node and wrote `Active` (`BathRobes.cs:35-44`).
+pub const BATH_ROBES_BOSS_PARENT: i32 = 0b100;
+
 /// `BathRobes.BeforeCombatStart`: the first Boss fight heals the owner to
-/// full, then the relic is used up (`WasUsed`, a saved property). `counter`
-/// is `WasUsed` (0 armed, 1 used), carried run-side by the relic-counter
-/// bridge like LizardTail's.
+/// full, then the relic is used up ([`BATH_ROBES_USED`]) and its icon
+/// greyed out for the rest of the room ([`BATH_ROBES_USED_HERE`]).
 pub(crate) fn on_before_combat_start_bath_robes(state: &mut CombatState) -> EffectResult {
     if !state.is_boss || !active(state, crate::RelicKind::BathRobes) {
         return EffectResult::NotImplemented;
     }
-    let Some(idx) = state
-        .relics
-        .iter()
-        .position(|r| !r.is_melted && r.kind == crate::RelicKind::BathRobes && r.counter == 0)
-    else {
+    let Some(idx) = state.relics.iter().position(|r| {
+        !r.is_melted && r.kind == crate::RelicKind::BathRobes && r.counter & BATH_ROBES_USED == 0
+    }) else {
         return EffectResult::NotImplemented;
     };
     let Some(uid) = state.player.creature_uid else {
@@ -138,7 +146,7 @@ pub(crate) fn on_before_combat_start_bath_robes(state: &mut CombatState) -> Effe
     }
     let missing = c.max_hp.saturating_sub(c.current_hp);
     state.creature_heal(uid, missing);
-    state.relics[idx].counter = 1;
+    state.relics[idx].counter = BATH_ROBES_USED | BATH_ROBES_USED_HERE;
     EffectResult::Resolved
 }
 

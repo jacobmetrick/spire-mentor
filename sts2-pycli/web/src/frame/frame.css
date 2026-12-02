@@ -554,7 +554,7 @@ body {
   margin-top: 0 !important;
 }
 
-/* ---- toolbar: Mode / Brain switches, AI-playing state ------------------ */
+/* ---- toolbar: Mode switch, AI-playing state ---------------------------- */
 .fr-seg {
   display: inline-flex;
   border: 1px solid var(--border);

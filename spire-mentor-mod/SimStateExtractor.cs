@@ -131,6 +131,16 @@ public static class SimStateExtractor
         string? currentRoom = SafeString(() => runState?.CurrentRoom?.RoomType.ToString());
         if (!string.IsNullOrEmpty(currentRoom))
             msg["current_room"] = currentRoom;
+        // The map point the player stands on ("Unknown" for a `?`) and how
+        // many rooms it has opened (an event whose button starts a fight is
+        // two). Planisphere heals entering a `?` point's first room
+        // (`Planisphere.AfterRoomEntered`), and the advisor adds that to the
+        // run HP a fight is frozen at (GH #1917).
+        string? mapPointType = SafeString(() => runState?.CurrentMapPoint?.PointType.ToString());
+        if (!string.IsNullOrEmpty(mapPointType))
+            msg["map_point_type"] = mapPointType;
+        if (runState != null)
+            msg["room_count"] = runState.CurrentRoomCount;
         msg["mod_version"] = MainFile.ModVersion;
         // Which game build is running ("v0.107.1" / "v0.111.0"): the advisor
         // builds its engine for it and refuses a build it does not support.
@@ -899,6 +909,29 @@ public static class SimStateExtractor
     private static readonly System.Reflection.FieldInfo? LizardTailLatch =
         LatchField("LizardTail", "_wasUsed");
 
+    // v0.113.0's Wuppy keeps two saved HPs (`[SavedProperty] CurrentHp` and
+    // `MaxHp`, Relics/Wuppy.cs). `counter` (its `DisplayAmount`) is the
+    // CurrentHp; this is the MaxHp, which nothing else on the wire shows out
+    // of combat. Without it a graft rebuilt every Wuppy at 60 max HP, so a
+    // cautious one (30) healed to 60 at a Restore the game had greyed out
+    // (GH #1522). Looked up by name: the type is absent before v0.113.0.
+    private static readonly System.Reflection.PropertyInfo? WuppyMaxHp =
+        typeof(RelicModel).Assembly
+            .GetType("MegaCrit.Sts2.Core.Models.Relics.Wuppy")
+            ?.GetProperty("MaxHp");
+
+    /// <summary>The Wuppy relic's saved <c>MaxHp</c>, or null for any other
+    /// relic (and on a build without Wuppy).</summary>
+    private static int? SafeWuppyMaxHp(RelicModel relic)
+    {
+        try
+        {
+            if (WuppyMaxHp == null || relic.Id.Entry != "WUPPY") return null;
+            return WuppyMaxHp.GetValue(relic) is int maxHp ? maxHp : null;
+        }
+        catch { return null; }
+    }
+
     private static System.Reflection.FieldInfo? LatchField(string typeName, string fieldName)
     {
         try
@@ -1049,7 +1082,7 @@ public static class SimStateExtractor
     {
         try
         {
-            return new Dictionary<string, object?>
+            var dict = new Dictionary<string, object?>
             {
                 ["id"] = relic.Id.Entry,
                 ["name"] = relic.Title.GetFormattedText(),
@@ -1065,6 +1098,9 @@ public static class SimStateExtractor
                 // values as the host's (RunSimulator.cs, GH #1882/#1923).
                 ["status"] = relic.Status.ToString().ToLowerInvariant(),
             };
+            // Wuppy only (GH #1522): its saved MaxHp, see WuppyMaxHp.
+            if (SafeWuppyMaxHp(relic) is int wuppyMaxHp) dict["max_hp"] = wuppyMaxHp;
+            return dict;
         }
         catch (Exception ex)
         {
@@ -1427,6 +1463,22 @@ public static class SimStateExtractor
             catch (Exception ex)
             {
                 Logger.Log($"[SimStateExtractor] Error computing intent damage: {ex.Message}");
+            }
+            // The move's own number, before Strength, Weak and the like: what
+            // a player knows from the bestiary, and what the shown number
+            // hides when it floors at 0 (GH #1709, as the headless host sends
+            // it since #1708). Its own guard: the base needs no creature, so
+            // it survives a fault in the modified number above.
+            try
+            {
+                if (attackIntent.DamageCalc != null)
+                {
+                    data["base_damage"] = (int)attackIntent.DamageCalc();
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.Log($"[SimStateExtractor] Error computing intent base damage: {ex.Message}");
             }
         }
 

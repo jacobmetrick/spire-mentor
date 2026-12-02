@@ -2,7 +2,11 @@
 //! machinery: TheWorld, TheHierophant, TheLovers, Judgement, Growth and
 //! PunchOfJoy. Values from the v0.113.0 decomp `Models.Cards/<Name>.cs`.
 use smallvec::SmallVec;
-use sts2_core::card_effects::{self, deal_damage_player_to_enemy, EffectResult};
+#[cfg(test)]
+use sts2_core::card_effects::batch_transform_slots;
+use sts2_core::card_effects::{
+    self, deal_damage_player_to_enemy, reorder_like_batch_transform, EffectResult,
+};
 use sts2_core::cards::CardId;
 use sts2_core::energy_cost::CostExpiry;
 use sts2_core::potions::CharacterId;
@@ -175,7 +179,7 @@ pub(crate) fn play_growth(state: &mut CombatState, _t: Option<CreatureUid>) -> E
         }
         stable_shuffle_sadness(state, sadness.as_mut_slice());
         if let Some(clone) =
-            card_effects::resolving_card_inst(state).map(sts2_core::Card::create_clone)
+            card_effects::resolving_card_inst(state).map(|c| c.create_clone_for(state.game_version))
         {
             let _ = card_effects::transform_card_in_place(state, sadness[0], clone);
         }
@@ -205,8 +209,16 @@ pub(crate) fn play_punch_of_joy(state: &mut CombatState, t: Option<CreatureUid>)
     // v0.114.0 `PunchOfJoy.cs`: the first `CardsVar` 1 (+1) of them, in one
     // `CardCmd.Transform(list)` batch.
     let n = usize::try_from(var_by(state, (1, 1), (1, 2))).unwrap_or(1);
-    for &uid in sadness.iter().take(n) {
-        let _ = card_effects::transform_card_in_place(state, uid, fool_card(CardId::Joy));
+    let before: SmallVec<[CardUid; 16]> = state.player.hand.iter().copied().collect();
+    let picks: SmallVec<[CardUid; 4]> = sadness.iter().copied().take(n).collect();
+    let minted: SmallVec<[Option<CardUid>; 4]> = picks
+        .iter()
+        .map(|&uid| card_effects::transform_card_in_place(state, uid, fool_card(CardId::Joy)))
+        .collect();
+    // The batch lands the Joys at the slots it recorded, not in place: two
+    // Sadness at 0 and 2, picked in that order, end as [Joy, Joy, ...].
+    if picks.len() > 1 {
+        reorder_like_batch_transform(state, &before, &picks, &minted);
     }
     EffectResult::Resolved
 }
@@ -256,4 +268,43 @@ pub(crate) fn play_the_hermit(state: &mut CombatState, _t: Option<CreatureUid>) 
         });
     }
     EffectResult::Resolved
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn u(n: u32) -> CardUid {
+        CardUid::new(n).expect("nz")
+    }
+
+    /// Sadness at 0 and 2 (X at 1). Picked 0 then 2: indices 0, then 1 (the
+    /// second Sadness moved up) → [Joy, Joy, X]. Picked 2 then 0: indices 2
+    /// and 0 → [Joy, X, Joy]. An in-place swap gives [Joy, X, Joy] for both.
+    #[test]
+    fn batch_slots_read_indices_after_earlier_removals() {
+        let hand = [u(1), u(2), u(3)];
+        assert_eq!(
+            batch_transform_slots(&hand, &[u(1), u(3)]).as_slice(),
+            &[(0, 0), (1, 1)]
+        );
+        assert_eq!(
+            batch_transform_slots(&hand, &[u(3), u(1)]).as_slice(),
+            &[(0, 1), (2, 0)]
+        );
+    }
+
+    #[test]
+    fn reorder_moves_minted_cards_to_batch_slots() {
+        let mut state = CombatState::default();
+        // In-place result of transforming 1 → 11 and 3 → 13.
+        state.player.hand = [u(11), u(2), u(13)].into_iter().collect();
+        reorder_like_batch_transform(
+            &mut state,
+            &[u(1), u(2), u(3)],
+            &[u(1), u(3)],
+            &[Some(u(11)), Some(u(13))],
+        );
+        assert_eq!(state.player.hand.as_slice(), &[u(11), u(13), u(2)]);
+    }
 }

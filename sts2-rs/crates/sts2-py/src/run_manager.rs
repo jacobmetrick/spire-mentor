@@ -350,6 +350,20 @@ impl PyRunManager {
         self.inner.run_state.ooc_potion_actions = on;
     }
 
+    /// Whether a card reward offers Driftwood's REROLL button (GH #1608):
+    /// `reroll_card_reward`, once per reward, while the player owns
+    /// Driftwood. Off by default (the parity mode); a host turns it on only
+    /// when its policy scores the action (no trained net does).
+    #[getter]
+    fn card_reward_reroll(&self) -> bool {
+        self.inner.run_state.card_reward_reroll
+    }
+
+    #[setter]
+    fn set_card_reward_reroll(&mut self, on: bool) {
+        self.inner.run_state.card_reward_reroll = on;
+    }
+
     /// Whether an agent-mode run still offers the event options that would
     /// kill the player, as the game shows them to a human
     /// (`RunState::offer_lethal_event_options`; Trial's Double Down stays
@@ -412,8 +426,10 @@ impl PyRunManager {
     }
 
     /// Whether `confirm_deck_selection` now cancels the open Smith or Cook
-    /// select, back to the campfire (GH #1619). Only on a
-    /// `deck_select_screens` run.
+    /// select, back to the campfire (GH #1619; only on a
+    /// `deck_select_screens` run), or a card removal taken off the reward
+    /// screen, back to the screen with the reward still listed (GH #2087; on
+    /// a `reward_screen` run).
     #[getter]
     fn deck_select_cancelable(&self) -> bool {
         self.inner.deck_select_cancelable()
@@ -1260,6 +1276,21 @@ impl PyRunManager {
         sts2_wire::graft::enter_event(&mut self.inner, event_id).map_err(graft_err)
     }
 
+    /// Advance the current act's event cursor by one, as C# entering any
+    /// top-level event room does (`RunManager.EnterRoom` →
+    /// `Act.MarkRoomVisited(RoomType.Event)`, `RunManager.cs:1340`,
+    /// `RoomSet.cs:99`). The engine advances it when it pulls an event, so a
+    /// room it entered without a pull ([`Self::debug_enter_event`]) leaves it
+    /// one behind the C# oracle's `enter_room {type: event}`. The parity
+    /// walk's `--force-event` calls this after that entry (GH #1522).
+    fn debug_mark_event_room_visited(&mut self) {
+        let rs = &mut self.inner.run_state;
+        let act_idx = rs.act_index() as usize;
+        if let Some(act) = act_idx.checked_sub(1).and_then(|i| rs.acts.get_mut(i)) {
+            act.events_visited = act.events_visited.wrapping_add(1);
+        }
+    }
+
     /// Stand at a rest site (phase `rest_site`) and return the offered option
     /// ids (`rest_site_options()` ids, `rest_option` index order). `taken`
     /// lists options already used this visit (MiniatureTent's second pick):
@@ -1342,6 +1373,41 @@ impl PyRunManager {
         sts2_wire::graft::queue_potion_swap(&mut self.inner, potion_id).map_err(graft_err)
     }
 
+    /// Open the reward screen (phase `"rewards"`) over `rewards`, listed in
+    /// the given order: dicts in `reward_screen_entries()` shape, of `type`
+    /// `gold` (`amount`) or `card_removal` (`count`, default 1). Leaving it
+    /// routes on as after a combat room's rewards.
+    fn debug_open_reward_screen(&mut self, rewards: &Bound<'_, PyAny>) -> PyResult<()> {
+        use sts2_core::runstate::ScreenReward;
+        let rewards: Vec<serde_json::Value> = pythonize::depythonize(rewards)?;
+        let int = |r: &serde_json::Value, k: &str, default: Option<i64>| {
+            r.get(k)
+                .and_then(serde_json::Value::as_i64)
+                .or(default)
+                .ok_or_else(|| PyValueError::new_err(format!("reward {r} needs `{k}`")))
+        };
+        let mut items = Vec::with_capacity(rewards.len());
+        for r in &rewards {
+            items.push(match r.get("type").and_then(serde_json::Value::as_str) {
+                Some("gold") => ScreenReward::Gold(
+                    i32::try_from(int(r, "amount", None)?)
+                        .map_err(|e| PyValueError::new_err(e.to_string()))?,
+                ),
+                Some("card_removal") => ScreenReward::CardRemoval(
+                    u32::try_from(int(r, "count", Some(1))?)
+                        .map_err(|e| PyValueError::new_err(e.to_string()))?,
+                ),
+                other => {
+                    return Err(PyValueError::new_err(format!(
+                        "unsupported reward type {other:?}"
+                    )))
+                }
+            });
+        }
+        self.inner.debug_open_reward_screen(items);
+        Ok(())
+    }
+
     /// Open the boss-relic phase with `relic_ids` (`boss_relic_options()`
     /// PascalCase, `RELIC.X`, `X`) — also the Act 2/3 Ancient's choice. The
     /// player counts as already healed (no Ancient heal, no DustyTome read,
@@ -1374,6 +1440,17 @@ impl PyRunManager {
     /// files at `../sts2_run_scraper/data/files/`. Bead `sts2-rs-plrg2`.
     fn relics(&self) -> Vec<String> {
         emit_rm::relics(&self.inner)
+    }
+
+    /// Each owned relic as the game draws its icon (GH #1922), in owned
+    /// order: `{"id": "VENERABLE_TEA_SET", "status": "active", "counter":
+    /// None}`. `status` is `"normal"` / `"active"` (pulsing: the next
+    /// trigger fires or an effect is pending) / `"disabled"` (greyed out:
+    /// used up or melted), C# `RelicModel.Status`; `counter` is the number
+    /// on the icon, `None` where the game shows none. Read off the live
+    /// fight during combat. See `sts2_wire::emit::run_manager::relic_states`.
+    fn relic_states<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyList>> {
+        crate::value_to_pylist(py, &emit_rm::relic_states(&self.inner))
     }
 
     /// Potion belt — the potions the player currently holds, as

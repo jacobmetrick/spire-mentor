@@ -287,7 +287,9 @@ fn translate_relics(relics: &[Value]) -> Value {
 /// `_translate_intent`.
 fn translate_intent(intent: &Value) -> Value {
     let mut out = json!({"type": get(intent, "intent_type")});
-    for key in ["damage", "hits"] {
+    // `base_damage`: the move's number before modifiers, as the headless
+    // host sends it (GH #1708, #1709); `translate` reads it as `base_amount`.
+    for key in ["damage", "hits", "base_damage"] {
         let v = get(intent, key);
         if !v.is_null() {
             out[key] = v.clone();
@@ -479,6 +481,7 @@ fn translate_ally(a: &Value, next: &mut usize) -> Value {
             "extra_turns_taken_this_combat",
             "cards_drawn_this_combat",
             "cards_generated_this_combat",
+            "card_plays_finished_this_combat",
         ] {
             if truthy(get(a, key)) {
                 ally[key] = get(a, key).clone();
@@ -584,6 +587,7 @@ pub fn to_headless_combat_play(state: &Value) -> Result<Value, HeadlessError> {
         "extra_turns_taken_this_combat",
         "cards_drawn_this_combat",
         "cards_generated_this_combat",
+        "card_plays_finished_this_combat",
         "discards_this_turn",
     ] {
         player_out[key] = get(player, key).clone();
@@ -724,6 +728,23 @@ mod tests {
         );
         let other = translate_relic(&json!({"id": "PEN_NIB", "name": "Pen Nib", "counter": 7}));
         assert_eq!(other["counter"], json!(7));
+    }
+
+    /// GH #1709: an attack's base damage (C# `AttackIntent.DamageCalc()`)
+    /// rides along with the shown number, as on the headless host's board
+    /// (#1708), for `translate` to read as the intent's `base_amount`.
+    #[test]
+    fn an_attack_intent_keeps_its_base_damage() {
+        let shown_zero = translate_intent(&json!({
+            "kind": "SingleAttackIntent", "intent_type": "Attack",
+            "damage": 0, "hits": 1, "total_damage": 0, "base_damage": 12,
+        }));
+        assert_eq!(
+            shown_zero,
+            json!({"type": "Attack", "damage": 0, "hits": 1, "base_damage": 12})
+        );
+        let buff = translate_intent(&json!({"kind": "BuffIntent", "intent_type": "Buff"}));
+        assert_eq!(buff, json!({"type": "Buff"}));
     }
 
     /// A melted Kusarigama keeps the count it melted with, in C# and in the

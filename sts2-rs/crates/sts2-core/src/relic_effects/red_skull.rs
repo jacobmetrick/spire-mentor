@@ -13,16 +13,21 @@ pub(crate) fn on_before_combat_start_red_skull(state: &mut CombatState) -> Effec
     EffectResult::Resolved
 }
 
-/// `RedSkull.after_damage_received` — `if target is owner: _check_hp`.
+/// C# `RedSkull.AfterCurrentHpChanged` (RedSkull.cs:59-65) re-checks the
+/// OWNER's 50% threshold on an HP change of ANY creature, and
+/// `CreatureCmd.Damage` raises that hook for every receiver whose unblocked
+/// damage is above 0 (CreatureCmd.cs:427-429). So a hit on an enemy re-checks
+/// a threshold that a max-HP loss with no damage (Brightest Flame, Paper Cuts)
+/// left stale, and a fully blocked hit re-checks nothing (GH #2065).
 pub(crate) fn on_after_damage_received_red_skull(
     state: &mut CombatState,
-    ctx: &crate::hooks::DamageCtx,
-    _damage: i32,
+    _ctx: &crate::hooks::DamageCtx,
+    damage: i32,
 ) -> EffectResult {
     if !player_owns_relic(state, crate::RelicKind::RedSkull) {
         return EffectResult::NotImplemented;
     }
-    if !matches!(ctx.target, crate::hooks::CreatureRef::Player) {
+    if damage <= 0 {
         return EffectResult::NotImplemented;
     }
     red_skull_check_hp(state);

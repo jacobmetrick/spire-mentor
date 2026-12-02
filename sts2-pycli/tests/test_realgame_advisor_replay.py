@@ -10,6 +10,7 @@ and the coach inline), so its replies can serve as golden fixtures.
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -100,6 +101,23 @@ def test_the_advisor_reproduces_its_golden_replies(golden: Path) -> None:
 STS2_RS = Path(__file__).resolve().parents[2] / "sts2-rs"
 
 
+def _leaky_env() -> dict[str, str]:
+    """The environment a slow-suite worker handed SimAdvisor in GH #1949.
+
+    A parity test had left ``STS2_RUNAI_PPO`` (another net) set without a
+    ``STS2_PPO_FEATURES``, and the advisor took the Ironclad champion's
+    encoder schema from that lane: its shop and card-reward probabilities
+    moved, only when that test ran first on the same xdist worker. The
+    advisor loads the committed champion by name, so it must ignore both.
+    """
+    env = dict(os.environ)
+    env["STS2_RUNAI_PPO"] = str(
+        Path(__file__).resolve().parents[1] / "data/ppo/ppo_fullrun_it350.onnx"
+    )
+    env.pop("STS2_PPO_FEATURES", None)
+    return env
+
+
 @pytest.mark.slow
 @pytest.mark.parametrize("golden", GOLDENS, ids=lambda p: p.name)
 def test_the_native_advisor_reproduces_the_golden_replies(golden: Path) -> None:
@@ -131,6 +149,7 @@ def test_the_native_advisor_reproduces_the_golden_replies(golden: Path) -> None:
             str(Path(__file__).resolve().parents[1]),
         ],
         cwd=STS2_RS,
+        env=_leaky_env(),
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -195,6 +214,7 @@ def test_the_native_advisor_serves_the_mods_socket(tmp_path: Path) -> None:
                 "--data-root",
                 str(Path(__file__).resolve().parents[1]),
             ],
+            env=_leaky_env(),
             stderr=err,
         )
         try:

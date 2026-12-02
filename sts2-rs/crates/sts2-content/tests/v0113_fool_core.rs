@@ -345,6 +345,23 @@ fn yah_grants_energy_once_per_turn() {
     assert_eq!(state.player.energy, e0 + 4);
 }
 
+/// Yah re-arms on an extra turn too: `YahPower.BeforeSideTurnStart` clears
+/// `triggeredThisTurn` at every player side turn, and an extra turn is one
+/// that keeps `RoundNumber`.
+#[test]
+fn yah_rearms_on_an_extra_turn() {
+    let (mut state, enemy) = fresh();
+    give_player(&mut state, PowerKind::Yah, 2);
+    let e0 = state.player.energy;
+    fool::shoot_arrow_at_target(&mut state, enemy, 1, 1);
+    fool::dislodge_arrow(&mut state, enemy);
+    assert_eq!(state.player.energy, e0 + 2);
+    state.combat_log.extra_turns_taken_this_combat += 1;
+    fool::shoot_arrow_at_target(&mut state, enemy, 1, 1);
+    fool::dislodge_arrow(&mut state, enemy);
+    assert_eq!(state.player.energy, e0 + 4);
+}
+
 /// ExplosiveArrows: Amount Unpowered damage to every enemy per impale.
 #[test]
 fn explosive_arrows_hit_every_enemy_on_impale() {
@@ -479,6 +496,24 @@ fn whittling_knife_aims_on_shuffle() {
     let _ = dispatch_after_shuffle_bus(&mut state, &ctx);
     let _ = dispatch_after_shuffle_bus(&mut state, &ctx);
     assert_eq!(aim(&state), 10);
+}
+
+/// A card-effect draw that reshuffles fires `WhittlingKnife.AfterShuffle`
+/// too: C# `CardPileCmd.Draw` runs `Hook.AfterShuffle` on every draw path
+/// (GH #2027: Scrawl's draw reshuffled, C# gained 5 Aim, Rust none).
+#[test]
+fn whittling_knife_aims_on_a_card_effect_reshuffle() {
+    let (mut state, _) = fresh();
+    add_relic(&mut state, sts2_core::RelicKind::WhittlingKnife);
+    state.player.draw.clear();
+    for _ in 0..3 {
+        let c = add_card(&mut state, CardId::WahBlast);
+        state.player.discard.push(c);
+    }
+    state.player.hand.clear();
+    let _ = sts2_core::cards::draw_via_state(&mut state, 2);
+    assert_eq!(state.player.hand.len(), 2);
+    assert_eq!(aim(&state), 5);
 }
 
 /// `ConductorsBaton.AfterCardPlayed`: once three distinct melodies were
@@ -622,4 +657,44 @@ fn crystalline_euphoria_fills_the_hand() {
     assert_eq!(hand.len(), 10);
     assert_eq!(&hand[2..5], &[CardId::Joy; 3]);
     assert!(hand[5..].iter().all(|c| *c == CardId::Sadness));
+}
+
+/// `CardPile.AddInternal` grants the slot only while
+/// `CombatManager.IsInProgress`, and `SetUpCombat` fills the opening draw
+/// pile before that flag is set (`StartCombatInternal`). So a deck Shoot
+/// card still in the draw pile gives no slot; drawing it does, and the slot
+/// stays when the card goes back onto the draw pile. Round-3 loadout
+/// Necrobinder v0.114.0 5166: Melodic Shot sat undrawn, Cho Firm gained its
+/// block twice in Rust (block cs=5 rs=10).
+#[test]
+fn an_undrawn_deck_shoot_card_gives_no_slot_until_it_moves() {
+    for version in [GameVersion::V0_113_0, GameVersion::V0_114_0] {
+        let (mut state, _) = fresh_as(version, CharacterId::Necrobinder);
+        let shot = add_card(&mut state, CardId::MelodicShot);
+        state.player.hand.retain(|u| *u != shot);
+        state.player.draw.push(shot);
+        assert!(!fool::player_has_any_arrows(&state), "{version:?}: undrawn");
+        assert_eq!(fool::arrow_slot_count(&state), 0, "{version:?}");
+        assert_eq!(sts2_core::cards::draw_via_state(&mut state, 1), 1);
+        assert!(fool::player_has_any_arrows(&state), "{version:?}: drawn");
+        // Back on top of the draw pile (Thinking Ahead): the slot stays.
+        state.player.hand.retain(|u| *u != shot);
+        state.player.draw.insert(0, shot);
+        assert_eq!(fool::arrow_slot_count(&state), 1, "{version:?}: put back");
+    }
+}
+
+/// A Shoot card generated straight into the draw pile entered it during
+/// combat, so it gives the slot.
+#[test]
+fn a_shoot_card_generated_into_the_draw_pile_gives_the_slot() {
+    let (mut state, _) = fresh_as(GameVersion::V0_114_0, CharacterId::Necrobinder);
+    let shot = add_card(&mut state, CardId::MelodicShot);
+    state.player.hand.retain(|u| *u != shot);
+    state.player.draw.push(shot);
+    sts2_core::card_effects::stamp_generated_in_combat(
+        &mut state.cards[shot.0.get() as usize - 1],
+        GameVersion::V0_114_0,
+    );
+    assert_eq!(fool::arrow_slot_count(&state), 1);
 }

@@ -207,11 +207,11 @@
       "p_loss": 0.0,
       "p_tie": 0.0,
       "p_win": 1.0,
-      "q": 1.0677,
+      "q": 1.0676,
       "q_saturated": false,
       "ties": 0,
       "value": 1.0,
-      "value_sum": 1.0677,
+      "value_sum": 1.0676,
       "visits": 1,
       "wins": 1
      }

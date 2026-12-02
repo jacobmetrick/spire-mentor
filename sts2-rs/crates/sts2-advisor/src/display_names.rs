@@ -196,6 +196,12 @@ impl Names {
                     .flatten();
                 define(stem, value);
                 if let Some(bare) = bare {
+                    // A power the engine keeps under its older name
+                    // (`ExtraTurnPower` as `AMBERGRIS`) takes this title too.
+                    let engine = sts2_wire::state_dict::canonical_power_name(&bare);
+                    if engine != bare {
+                        define(engine.to_owned(), value);
+                    }
                     define(bare, value);
                 }
             }
@@ -817,6 +823,20 @@ mod tests {
         assert_eq!(n.display_name_str("SOME_NEW_CARD"), "Some New Card");
         assert_eq!(n.display_name_str("SomeNewCard"), "Some New Card");
         assert_eq!(n.display_name_str("BAD"), "Bad");
+    }
+
+    /// The engine names v0.113.0's `ExtraTurnPower` `AMBERGRIS` (its v0.111.0
+    /// name); with only the newer tables loaded it read "Ambergris" raw. The
+    /// newest build's title wins, as for every other name.
+    #[test]
+    fn the_engine_name_of_a_renamed_power_reads_as_the_game_title() {
+        let powers = vec![
+            ("EXTRA_TURN_POWER.title".to_owned(), "Extra Turn".to_owned()),
+            ("AMBERGRIS_POWER.title".to_owned(), "Ambergris".to_owned()),
+        ];
+        let n = Names::new([("powers", powers.as_slice())]);
+        assert_eq!(n.display_name_str("AMBERGRIS"), "Extra Turn");
+        assert_eq!(n.display_name_str("EXTRA_TURN"), "Extra Turn");
     }
 
     #[test]

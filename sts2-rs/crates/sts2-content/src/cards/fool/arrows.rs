@@ -490,12 +490,8 @@ pub(crate) fn play_trick_shot(state: &mut CombatState, t: Option<CreatureUid>) -
         }
         return EffectResult::Resolved;
     }
-    if fool::player_has_any_arrows(state) {
-        if let Some(uid) = card_effects::resolving_card_uid(state) {
-            state.cards[uid.0.get() as usize - 1]
-                .set_combat_var(sts2_core::cards::VarKey::Generic, 1);
-        }
-    }
+    // The play-start arrow read that sends it back to hand is taken by the
+    // play pipeline, once per play (`combat_loop::read_trick_shot_result_arrow`).
     let dmg = current_damage(state);
     let _ = fool::shoot_arrow_at_target(state, t, dmg, 1);
     EffectResult::Resolved
@@ -549,15 +545,21 @@ pub(crate) fn play_rain_shot(state: &mut CombatState, t: Option<CreatureUid>) ->
                 (e, splash.min(cap).max(0))
             })
             .collect();
-        for (e, amount) in finals {
-            let _ = sts2_core::damage::apply_damage_with_final(
-                state,
-                CreatureRef::Player,
-                e,
-                amount,
-                ValueProps::MOVE,
-            );
-        }
+        // ...and every target loses its HP before `Kill(killedCreatures)`
+        // runs their deaths (CreatureCmd.cs): a splash that fells the last
+        // two enemies has the combat ending at both `AfterDeath`s, so Gremlin
+        // Horn draws nothing there (Fool act23 loadout 5027 v0.113.0).
+        sts2_core::damage::with_deferred_enemy_deaths(state, |state| {
+            for (e, amount) in finals {
+                let _ = sts2_core::damage::apply_damage_with_final(
+                    state,
+                    CreatureRef::Player,
+                    e,
+                    amount,
+                    ValueProps::MOVE,
+                );
+            }
+        });
         fool::end_arrow_attack(state);
     });
     EffectResult::Resolved

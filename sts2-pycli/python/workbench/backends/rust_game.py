@@ -392,6 +392,9 @@ class RustGame(GameBackend):
             **mode_kwargs,
         )
         self._offer_lethal_options()
+        if self._agent_lane:
+            # GH #1608: the lane compares the game's card-reward Reroll too.
+            self.rm.card_reward_reroll = True
         # Apply the remembered play-log recording preference now that the
         # RunManager exists (set_record_card_plays no-ops while rm is None).
         if self._record_card_plays and hasattr(self.rm, "set_record_card_plays"):
@@ -449,6 +452,25 @@ class RustGame(GameBackend):
             return _err("no live run")
         if self.rm.force_event(name) is None:
             return _err(f"unknown event {name!r}")
+        return self._serialize()
+
+    def enter_event(self, event_id: str) -> dict[str, Any]:
+        """Enter an Event room bound to ``event_id`` and serialize it.
+
+        The twin of the C# oracle's ``enter_room {type: event}``: unlike
+        :meth:`force_event` it also moves the run into the event phase, so it
+        works from the map (``RunManager.debug_enter_event``). It takes the C#
+        ``Id.Entry`` (``WUPPY_IN_TROUBLE``) or the engine name. Like the C#
+        room entry it advances the act's event cursor by one
+        (``MarkRoomVisited``, ``RunManager.cs:1340``) and draws no RNG.
+        """
+        if self.rm is None:
+            return _err("no live run")
+        try:
+            self.rm.debug_enter_event(event_id)
+        except ValueError as exc:
+            return _err(str(exc))
+        self.rm.debug_mark_event_room_visited()
         return self._serialize()
 
     def start_faithful(
@@ -1115,6 +1137,14 @@ class RustGame(GameBackend):
             }
         if action == "end_turn":
             return {"action": "end_turn"}
+        if action == "card_reward_alternative":
+            # GH #1608: a button beside the cards, numbered as the view's
+            # ``alternatives`` (``_fill_card_reward``).
+            alts = self._card_reward_alternatives()
+            i = int(args.get("alternative_index", -1))
+            if not 0 <= i < len(alts):
+                raise _Unsupported(f"no card reward alternative {i} ({len(alts)} offered)")
+            return alts[i][1]
         if action == "use_potion":
             # ``potion_index`` is the belt slot; in combat the rust backend's
             # ``potions()`` reflects the combat-side belt, so the slot lines up
@@ -1175,7 +1205,8 @@ class RustGame(GameBackend):
                 return {"action": "pick_card_reward", "idx": None}
             if getattr(self.rm, "pending_claws_select", False):
                 return {"action": "confirm_deck_selection"}
-            # GH #1619: cancel Smith's or Cook's select, back to the campfire.
+            # GH #1619: cancel Smith's or Cook's select, back to the campfire;
+            # GH #2087: a reward-screen card removal's, back to the screen.
             if getattr(self.rm, "deck_select_cancelable", False):
                 return {"action": "confirm_deck_selection"}
             # GH #1347: a Blitz ware's deck pick is cancelable; the cancel
@@ -1620,7 +1651,12 @@ class RustGame(GameBackend):
         that granularity: ``min_select``/``max_select`` are the full pending
         count, and ``act`` resolves every chosen index in one step (the engine
         still models it as N sequential ``remove_deck_card`` picks internally).
-        Mandatory (no skip). Bead ``sts2-rs-1hiht``.
+        Mandatory (no skip), except where the engine offers a cancel
+        (``deck_select_cancelable``): Cook's select on a
+        ``deck_select_screens`` run (GH #1619), and a card removal taken off
+        the reward screen (C# ``DoUnsyncedCardRemoval`` opens it with
+        ``Cancelable = true``; the cancel leaves the reward listed, GH #2087).
+        Bead ``sts2-rs-1hiht``.
         """
         # C# ``FromDeckForRemoval`` offers REMOVABLE cards with Curse-type
         # sorted to the front; ``index`` is a position in that order (the
@@ -1649,7 +1685,8 @@ class RustGame(GameBackend):
         state["min_select"] = count
         state["max_select"] = count
         state["can_skip"] = False
-        # Cook's select is cancelable on a ``deck_select_screens`` run (GH #1619).
+        # Cook's select is cancelable on a ``deck_select_screens`` run (GH #1619),
+        # and a reward-screen card removal on a ``reward_screen`` run (GH #2087).
         if getattr(self.rm, "deck_select_cancelable", False):
             state["can_skip"] = True
             state["cancelable"] = True
@@ -1879,6 +1916,14 @@ class RustGame(GameBackend):
         state["can_skip"] = any(
             a.get("action") == "pick_card_reward" and a.get("idx") is None for a in actions
         )
+        # The C# shape's extra buttons (GH #1608): Driftwood's Reroll, when
+        # the engine offers it (a ``card_reward_reroll`` run). Left out when
+        # there is none, so every other view stays as it was.
+        alts = self._card_reward_alternatives(actions)
+        if alts:
+            state["alternatives"] = [
+                {"index": i, "id": aid, "name": aid.title()} for i, (aid, _) in enumerate(alts)
+            ]
         # A choose screen (HeftyTablet's 3 Rares / Lead Paperweight's 2
         # Colorless — C# ``CardSelectCmd.FromChooseACardScreen(canSkip:
         # true)``) is a ``card_select`` in the C# headless decision
@@ -1891,6 +1936,17 @@ class RustGame(GameBackend):
             state["decision"] = "card_select"
             state["min_select"] = 0 if state["can_skip"] else 1
             state["max_select"] = 1
+
+    def _card_reward_alternatives(
+        self, actions: list[dict[str, Any]] | None = None
+    ) -> list[tuple[str, dict[str, Any]]]:
+        """The card reward's alternative buttons the engine offers, as
+        ``(C# OptionId, engine action)`` in ``CardRewardAlternative.Generate``
+        order: Driftwood's ``REROLL`` (GH #1608). Pael's Wing's sacrifice is
+        not listed here (the view never showed it)."""
+        if actions is None:
+            actions = self.rm.available_actions()
+        return [("REROLL", a) for a in actions if a.get("action") == "reroll_card_reward"]
 
     def _fill_bundle_select(self, state: dict[str, Any], bundles_raw: list[list[str]]) -> None:
         """Render a Scroll Boxes bundle pick as the C#-shaped ``bundle_select``

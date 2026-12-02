@@ -319,8 +319,11 @@ def heuristic_run_action(rm: Any, acts: list[dict[str, Any]], rng: random.Random
     take option 0 / random. Combat is the caller's job (MCTS or random).
     """
     kinds = {a.get("action") for a in acts}
-    if kinds == {"remove_deck_card"}:
-        return _pick_deck_removal(rm, acts)
+    if "remove_deck_card" in kinds and kinds <= {"remove_deck_card", "confirm_deck_selection"}:
+        # A cancelable removal (Cook, a reward-screen card removal: GH #1619,
+        # #2087) lists its cancel last; this policy always removes.
+        removals = [a for a in acts if a.get("action") == "remove_deck_card"]
+        return _pick_deck_removal(rm, removals)
     # Other pending interactive deck card-selects preempt the room phase with a
     # single-kind pick list; pick one (multi-pick N is resolved one at a time by
     # the caller). Must precede the phase dispatch, which would otherwise route

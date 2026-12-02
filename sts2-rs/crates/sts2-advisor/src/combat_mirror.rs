@@ -71,12 +71,39 @@ pub struct Stats {
     pub unparked_injections: u64,
     pub cursor_drifts: u64,
     pub parked_verifies: u64,
+    /// Parked verifies that re-dealt the piles to the world's instead of
+    /// reseeding ([`mirror_state::redeal_piles`]).
+    pub midplay_redeals: u64,
+    /// Plays the world showed in flight that the mirror re-ran with the
+    /// world's cards on top of its draw pile ([`CombatMirror::adopt_unseen_play`]).
+    pub top_replays: u64,
     pub in_flight_skips: u64,
     pub choice_in_flight_skips: u64,
     pub teammate_adoptions: u64,
     pub searches: u64,
     pub seeds: u64,
     pub drops: u64,
+}
+
+/// A parked choice's options as sorted `(id, upgraded)`.
+fn option_keys(parked: &Value) -> Vec<(String, bool)> {
+    let mut out: Vec<(String, bool)> = list(parked, "cards")
+        .iter()
+        .map(|c| (py::str_of(get(c, "id")), truthy(get(c, "upgraded"))))
+        .collect();
+    out.sort();
+    out
+}
+
+/// The next lexicographic permutation of `v` in place; false after the last.
+fn next_permutation<T: Ord>(v: &mut [T]) -> bool {
+    let Some(i) = (1..v.len()).rev().find(|&i| v[i - 1] < v[i]) else {
+        return false;
+    };
+    let j = (i..v.len()).rev().find(|&j| v[i - 1] < v[j]).unwrap_or(i);
+    v.swap(i - 1, j);
+    v[i..].reverse();
+    true
 }
 
 /// `round(x, 3)`.
@@ -110,6 +137,8 @@ impl Stats {
             "unparked_injections": self.unparked_injections,
             "cursor_drifts": self.cursor_drifts,
             "parked_verifies": self.parked_verifies,
+            "midplay_redeals": self.midplay_redeals,
+            "top_replays": self.top_replays,
             "in_flight_skips": self.in_flight_skips,
             "choice_in_flight_skips": self.choice_in_flight_skips,
             "teammate_adoptions": self.teammate_adoptions,
@@ -185,7 +214,6 @@ pub fn build_state(wire: &Value) -> Result<Mirrored, MirrorError> {
     let parsed = sts2_wire::parse_json(wire).map_err(MirrorError::Wire)?;
     let intent_damage_known = parsed.intent_damage_known;
     let mut state = sts2_wire::state_from_dict_impl(&parsed).map_err(MirrorError::Wire)?;
-    mirror_state::engine_max_energy(&mut state);
     mirror_state::reprime_unshown_amounts(&mut state);
     mirror_state::rampage_growth_as_var(&mut state);
     let seed = get(get(wire, "rng"), "seed").as_u64().unwrap_or(0);
@@ -208,6 +236,43 @@ fn to_value(state: &CombatState) -> Result<Value, MirrorError> {
 
 /// Every option of a parked choice names the pile slot it sits in
 /// (`pending_choice` emits `pile` / `index` for a card in a pile).
+/// The open choice offers every hand card, out of the hand.
+fn is_whole_hand_choice(state: &CombatState) -> bool {
+    state.pending_choice.as_ref().is_some_and(|pc| {
+        !pc.options.is_empty()
+            && pc.options.len() == state.player.hand.len()
+            && pc.options.iter().all(|o| {
+                o.source_pile == Some(sts2_core::cards::PileKind::Hand) && o.card_uid.is_some()
+            })
+    })
+}
+
+/// `parked` re-offered over `seeded`'s hand, in hand order (C# `FromHand`
+/// passes the hand `Cards` unsorted).
+fn whole_hand_parked(parked: &Value, seeded: &Value) -> Option<Value> {
+    let cards: Vec<Value> = list(get(seeded, "deck"), "hand")
+        .iter()
+        .enumerate()
+        .map(|(i, c)| {
+            let mut card = Map::new();
+            for k in ["id", "upgraded", "type"] {
+                if !get(c, k).is_null() {
+                    card.insert(k.into(), get(c, k).clone());
+                }
+            }
+            card.insert("pile".into(), json!("hand"));
+            card.insert("index".into(), json!(i));
+            Value::Object(card)
+        })
+        .collect();
+    if cards.is_empty() {
+        return None;
+    }
+    let mut out = crate::py::as_obj(parked).clone();
+    out.insert("cards".into(), Value::Array(cards));
+    Some(Value::Object(out))
+}
+
 fn options_are_located(parked: &Value) -> bool {
     let cards = list(parked, "cards");
     !cards.is_empty()
@@ -314,6 +379,14 @@ pub struct CombatMirror {
     pub last_adopted: Vec<Desync>,
     /// Did any advance since the last reconcile consume the shuffle stream?
     pub crossed_shuffle: bool,
+    /// The world opens Entropy's turn-start pick as a real screen (the game,
+    /// a keyed or `STS2_INTERACTIVE_TURN_START_PICKS` host). Set by the
+    /// driver that knows its world ([`Self::set_interactive_turn_start_picks`]),
+    /// else latched the first time the world shows one, then given to every
+    /// state the mirror builds: a state built from the wire defaults to
+    /// parity mode, where Entropy takes the first card at `end_turn`, and the
+    /// world's screen then found no parked choice (GH #1998).
+    pub interactive_turn_start_picks: bool,
     /// The options a just-answered choice picked, armed for one reconcile.
     pub choice_in_flight: Option<Vec<Value>>,
 
@@ -329,6 +402,12 @@ pub struct CombatMirror {
     last_unparked: Option<Value>,
     last_wire: Option<Value>,
     last_action: Option<Value>,
+    /// The fight just before the last [`CombatMirror::advance`], and that
+    /// action: what [`CombatMirror::adopt_unseen_play`] re-runs.
+    pre_advance: Option<(CombatState, Value)>,
+    /// A reconcile has run since [`Self::pre_advance`] was taken; the next
+    /// one forgets it.
+    pre_advance_reconciled: bool,
     last_result: Option<String>,
     last_drift: Vec<Desync>,
     last_injection: Option<Value>,
@@ -382,6 +461,7 @@ impl CombatMirror {
             teammates: 0,
             last_adopted: Vec::new(),
             crossed_shuffle: false,
+            interactive_turn_start_picks: false,
             choice_in_flight: None,
             state: None,
             state_generation: 0,
@@ -392,6 +472,8 @@ impl CombatMirror {
             last_unparked: None,
             last_wire: None,
             last_action: None,
+            pre_advance: None,
+            pre_advance_reconciled: false,
             last_result: None,
             last_drift: Vec::new(),
             last_injection: None,
@@ -484,7 +566,9 @@ impl CombatMirror {
         // The corpses the board reports removed (GH #1716); a board a
         // carried fight already gave its corpses is left as it is.
         let seeded = mirror::with_reported_corpses(wire, wire.clone());
-        self.state = Some(build_state(&seeded)?);
+        let mut built = build_state(&seeded)?;
+        built.state.interactive_turn_start_picks = self.interactive_turn_start_picks;
+        self.state = Some(built);
         self.state_generation += 1;
         self.parked = None;
         self.crossed_shuffle = false;
@@ -535,6 +619,7 @@ impl CombatMirror {
             self.state_generation += 1;
         }
         self.parked = None;
+        self.pre_advance = None;
         self.crossed_shuffle = false;
         self.open_injection = None;
         self.choice_in_flight = None;
@@ -558,6 +643,9 @@ impl CombatMirror {
         };
         self.stats.reconciles += 1;
         self.last_adopted.clear();
+        if std::mem::replace(&mut self.pre_advance_reconciled, true) {
+            self.pre_advance = None;
+        }
 
         // A card whose OnPlay opened a screen has the REST of itself suspended
         // in `pending_play`: AfterCardPlayed, replays, disposal. No wire
@@ -662,6 +750,30 @@ impl CombatMirror {
             } else {
                 self.last_drift.clear();
             }
+            // A screen opened after a draw (Photon Cut's put-back, a turn-start
+            // select), against a world that withholds its draw order: the
+            // mirror dealt itself a different hand from the same cards. Re-deal
+            // them as the world shows them, keeping whatever is suspended,
+            // when that is ALL that differs.
+            //
+            // A draw that crossed a shuffle is the same case and the most
+            // common one: the turn-start draw that empties the pile reshuffles
+            // with the world's own dice, the pile paths are excused above, and
+            // the parked choice was left naming the mirror's own draw (27 of 31
+            // referee in-fight selects still dropped before this). Compare the
+            // piles anyway: the world's board says where its cards went.
+            let pile_diffs = if self.crossed_shuffle {
+                mirror::diff_observables(&predicted, &world, None, &unreported)
+            } else {
+                parked_desyncs.clone()
+            };
+            let piles_only =
+                !pile_diffs.is_empty() && pile_diffs.iter().all(|d| d.path.starts_with("$.deck."));
+            if piles_only && self.redeal_to(&world, &unreported)? {
+                self.stats.midplay_redeals += 1;
+                self.set_wire(wire);
+                return Ok(Vec::new());
+            }
             if !parked_desyncs.is_empty() {
                 self.stats.desyncs += 1;
                 self.stats.desync_fields += parked_desyncs.len() as u64;
@@ -729,6 +841,7 @@ impl CombatMirror {
         let spliced =
             mirror::with_reported_corpses(wire, mirror::with_carried_corpses(wire, &predicted));
         let mut fresh = build_state(&spliced)?;
+        fresh.state.interactive_turn_start_picks = self.interactive_turn_start_picks;
         // The one hidden state the diff needs: a counter that sets an
         // observable (Void Form's free plays set every hand card's cost).
         // Diffed bare, each reconcile past the free plays reported
@@ -877,6 +990,36 @@ impl CombatMirror {
         Ok(desyncs)
     }
 
+    /// [`mirror_state::redeal_piles`] on the carried fight, kept only when the
+    /// re-dealt fight then matches the world on every observable. Re-reads
+    /// the parked choice, whose options now name the re-dealt cards.
+    fn redeal_to(
+        &mut self,
+        world: &Value,
+        unreported: &BTreeSet<String>,
+    ) -> Result<bool, MirrorError> {
+        let Some(m) = self.state.as_ref() else {
+            return Ok(false);
+        };
+        let mut trial = m.state.clone();
+        if !mirror_state::redeal_piles(&mut trial, &to_value(&m.state)?, world) {
+            return Ok(false);
+        }
+        let redealt = to_value(&trial)?;
+        if !mirror::diff_observables(&redealt, world, None, unreported).is_empty() {
+            return Ok(false);
+        }
+        let had_parked = self.parked.is_some();
+        if let Some(m) = self.state.as_mut() {
+            m.state = trial;
+            self.state_generation += 1;
+            if had_parked {
+                self.parked = sts2_wire::emit::pending_choice(&m.state);
+            }
+        }
+        Ok(true)
+    }
+
     /// Restart from reality after an OBSERVE divergence, salvaging the
     /// undisclosed hidden state and the parked choice from the dropped
     /// state. No-op while a fight is mirrored (i.e. under STRICT).
@@ -946,7 +1089,15 @@ impl CombatMirror {
             // differ: `DECAY` vs `curse:Decay`); one not found is dropped so
             // the injection reports a genuine `unlocatable_option`.
             let seeded = to_value(&fresh.state).unwrap_or_else(|_| wire.clone());
-            self.parked = mirror::relocate_parked(&stale_parked, &seeded);
+            // A pick over the WHOLE hand (Toasty Mittens' turn-start exhaust)
+            // offers the world's hand, which the reseed just adopted: by
+            // identity, the dropped hand's cards relocate into other piles
+            // (11 of the referee probe's 12 dead picks after the re-deal fix).
+            self.parked = if is_whole_hand_choice(&stale.state) {
+                whole_hand_parked(&stale_parked, &seeded)
+            } else {
+                mirror::relocate_parked(&stale_parked, &seeded)
+            };
         }
         // The reseed renumbers the enemies too: an intent log keyed by uid
         // follows them from the dropped state (GH #1695). Without this it kept
@@ -1015,6 +1166,11 @@ impl CombatMirror {
         // Any committed action ends the previous choice's grace period.
         self.choice_in_flight = None;
         let decoded = mirror_state::parse_bridge_action(action).map_err(MirrorError::Value)?;
+        self.pre_advance = self
+            .state
+            .as_ref()
+            .map(|m| (m.state.clone(), action.clone()));
+        self.pre_advance_reconciled = false;
         let state = self.mirrored_mut()?;
         let before = state.run_rng.shuffle.counter();
         // The trace is armed only across the mirror's own step, never across
@@ -1075,7 +1231,26 @@ impl CombatMirror {
         if self.state.is_none() {
             return Err(MirrorError::NoState);
         }
-        let parked = self.parked.take();
+        // The mirror parked the screen its own guess of the draw pile's top
+        // opened, not the world's: re-run the play with the world's card on
+        // top ([`Self::replay_with_world_top`]).
+        if let (Some(p), Some(wire)) = (self.parked.as_ref(), self.last_wire.clone()) {
+            let mut world_opts: Vec<(String, bool)> = options
+                .iter()
+                .map(|o| (py::str_of(get(o, "id")), truthy(get(o, "upgraded"))))
+                .collect();
+            world_opts.sort();
+            if !mirror_state::choice_kind_is_generative(kind).unwrap_or(true)
+                && option_keys(p) != world_opts
+                && self.replay_with_world_top(&wire, Some(&world_opts))?
+            {
+                self.stats.top_replays += 1;
+            }
+        }
+        let parked = self
+            .parked
+            .take()
+            .map(|p| self.refresh_whole_hand_choice(p));
         // A screen that never opens leaves nothing to answer.
         self.open_injection = None;
         let mut options = options;
@@ -1258,13 +1433,206 @@ impl CombatMirror {
         {
             return Ok(false);
         }
+        if self.replay_with_world_top(wire, None)? {
+            self.stats.top_replays += 1;
+            return Ok(true);
+        }
         self.seed(wire)?;
         Ok(true)
+    }
+
+    /// The last action re-run with the cards the world took off its draw
+    /// pile on top of the mirror's, kept when the re-run stops on a choice
+    /// and then matches the world on every observable.
+    ///
+    /// A world that withholds its draw order (the referee's view) leaves the
+    /// mirror guessing which card is on top. Havoc plays it, Cascade plays
+    /// several: the mirror played its own guess to the end while the world's
+    /// card opened a screen (Headbutt's put-back), so the mirror had no
+    /// choice parked and the pick dropped to the first option (Spire Bench
+    /// v16: 23 of the 64 pairs that split). The world's piles name the cards
+    /// that left the draw pile; each order of them is tried, at most 4 cards.
+    ///
+    /// `want`: the world's options as `(id, upgraded)`, when the mirror
+    /// parked a choice of its own guess (the guessed card opened a screen
+    /// too); the re-run's choice must then offer exactly those.
+    ///
+    /// The enemies may differ: an auto-played card picks a random target
+    /// with the world's dice. The next reconcile re-reads them.
+    fn replay_with_world_top(
+        &mut self,
+        wire: &Value,
+        want: Option<&[(String, bool)]>,
+    ) -> Result<bool, MirrorError> {
+        let Some((before, action)) = self.pre_advance.clone() else {
+            return Ok(false);
+        };
+        let Ok(decoded) = mirror_state::parse_bridge_action(&action) else {
+            return Ok(false);
+        };
+        // The board as the parked verify reads it: without the reported
+        // corpses, which `diff_observables` then treats as reaped.
+        let world_state = build_state(wire)?.state;
+        let world = to_value(&world_state)?;
+        let key = |st: &CombatState, u: sts2_core::CardUid| {
+            sts2_core::card_by_uid(&st.cards, u).map(|c| (c.card_id, c.upgraded))
+        };
+        let mut world_draw: Vec<_> = world_state
+            .player
+            .draw
+            .iter()
+            .filter_map(|&u| key(&world_state, u))
+            .collect();
+        world_draw.sort_unstable();
+        let mut left: Vec<_> = before
+            .player
+            .draw
+            .iter()
+            .filter_map(|&u| key(&before, u))
+            .collect();
+        for k in &world_draw {
+            if let Some(i) = left.iter().position(|x| x == k) {
+                left.swap_remove(i);
+            }
+        }
+        if left.is_empty() || left.len() > 8 {
+            return Ok(false);
+        }
+        left.sort_unstable();
+        let mut unreported = mirror::unreported_paths(wire);
+        unreported.insert("$.deck.draw_pile".into());
+        // The orders to try. The world's hand lists its draws in order, so
+        // the drawn cards in hand order, with the card in play before or
+        // after them, come first; up to 4 cards every order is tried.
+        let pile_keys = |uids: &[sts2_core::CardUid]| -> Vec<_> {
+            uids.iter().filter_map(|&u| key(&world_state, u)).collect()
+        };
+        let hand = pile_keys(&world_state.player.hand);
+        let play = pile_keys(&world_state.player.play);
+        let mut orders: Vec<Vec<_>> = Vec::new();
+        for (first, then) in [(&play, &hand), (&hand, &play)] {
+            let mut rest = left.clone();
+            let mut order = Vec::with_capacity(left.len());
+            for k in first.iter().chain(then.iter()) {
+                if let Some(i) = rest.iter().position(|x| x == k) {
+                    order.push(rest.remove(i));
+                }
+            }
+            order.extend(rest);
+            if !orders.contains(&order) {
+                orders.push(order);
+            }
+        }
+        if left.len() <= 4 {
+            let mut order = left;
+            loop {
+                if !orders.contains(&order) {
+                    orders.push(order.clone());
+                }
+                if !next_permutation(&mut order) {
+                    break;
+                }
+            }
+        }
+        for order in orders {
+            let mut trial = before.clone();
+            let mut draw: Vec<_> = trial.player.draw.to_vec();
+            let mut top = Vec::with_capacity(order.len());
+            for k in &order {
+                let Some(i) = draw
+                    .iter()
+                    .position(|&u| key(&trial, u).as_ref() == Some(k))
+                else {
+                    break;
+                };
+                top.push(draw.remove(i));
+            }
+            if top.len() == order.len() {
+                // `order[0]` is drawn first: index 0 is the top. Pinned, since
+                // a fight that withholds its draw order draws an unpinned top
+                // at random (`cards::pop_top_card`).
+                for &u in top.iter().rev() {
+                    sts2_core::cards::pin_top(&mut trial.player, u);
+                }
+                top.extend(draw);
+                trial.player.draw = top.into_iter().collect();
+                let result =
+                    mirror_state::step_result_name(sts2_core::apply(&mut trial, decoded.clone()));
+                let mut trial_draw: Vec<_> = trial
+                    .player
+                    .draw
+                    .iter()
+                    .filter_map(|&u| key(&trial, u))
+                    .collect();
+                trial_draw.sort_unstable();
+                let parked = sts2_wire::emit::pending_choice(&trial);
+                if result == "pending_choice"
+                    && trial_draw == world_draw
+                    && mirror::diff_observables(&to_value(&trial)?, &world, None, &unreported)
+                        .iter()
+                        .all(|d| d.path.starts_with("$.encounter"))
+                    && want.is_none_or(|w| parked.as_ref().is_some_and(|p| option_keys(p) == w))
+                {
+                    if let Some(m) = self.state.as_mut() {
+                        m.state = trial;
+                    }
+                    self.state_generation += 1;
+                    self.parked = parked;
+                    self.last_result = Some(result.to_owned());
+                    self.set_wire(wire);
+                    return Ok(true);
+                }
+            }
+        }
+        Ok(false)
     }
 
     /// Fill in each option's `pile` / `index` from the engine's own choice,
     /// one-to-one on `(id, upgraded)` in the world's order. False when the
     /// mirror diverged (under STRICT that is an error instead).
+    /// A parked pick over the WHOLE hand (Toasty Mittens' turn-start exhaust)
+    /// that still names cards the hand no longer holds is re-read from the
+    /// hand. The hand was re-dealt to the world's after the pick opened (the
+    /// world withholds its draw order); the screen offers every hand card, so
+    /// the world's hand is its option list. 22 of the 27 referee-probe deaths
+    /// were this: `unlocatable_option` on the world's newly drawn card.
+    fn refresh_whole_hand_choice(&mut self, parked: Value) -> Value {
+        let Some(m) = self.state.as_mut() else {
+            return parked;
+        };
+        let st = &mut m.state;
+        if !is_whole_hand_choice(st) {
+            return parked;
+        }
+        let hand: Vec<_> = st.player.hand.to_vec();
+        let Some(pc) = st.pending_choice.as_mut() else {
+            return parked;
+        };
+        // Not exactly the hand's cards: one that left, or (the re-deal's
+        // slot remap) one card named twice.
+        let mut offered: Vec<_> = pc.options.iter().filter_map(|o| o.card_uid).collect();
+        let mut held = hand.clone();
+        offered.sort_unstable();
+        held.sort_unstable();
+        let stale = offered != held;
+        if !stale {
+            return parked;
+        }
+        pc.options = hand
+            .iter()
+            .filter_map(|&uid| {
+                let card = sts2_core::card_by_uid(&st.cards, uid)?;
+                Some(sts2_core::ChoiceOption {
+                    card_id: card.card_id,
+                    upgraded: card.upgraded,
+                    card_uid: Some(uid),
+                    source_pile: Some(sts2_core::cards::PileKind::Hand),
+                })
+            })
+            .collect();
+        sts2_wire::emit::pending_choice(st).unwrap_or(parked)
+    }
+
     fn resolve_locators(
         &mut self,
         options: &mut [Value],
@@ -1329,6 +1697,20 @@ impl CombatMirror {
             .map_err(MirrorError::Value)
     }
 
+    /// Tell the mirror its world pauses for turn-start picks. The latch in
+    /// [`Self::arm_turn_start_resume_after_power`] cannot cover the first
+    /// Entropy turn that follows another pick: the mirror resumes past
+    /// Tyranny's screen in parity mode, transforms a card itself and parks
+    /// Toasty Mittens' pick, so the world's Entropy screen is graded against
+    /// the wrong choice and never recognized (GH #1998, seed 180000884:
+    /// every Entropy pick of the run fell back to the first card).
+    pub fn set_interactive_turn_start_picks(&mut self, on: bool) {
+        self.interactive_turn_start_picks = on;
+        if let Some(m) = self.state.as_mut() {
+            m.state.interactive_turn_start_picks = on;
+        }
+    }
+
     /// The power twin of [`Self::arm_turn_start_resume`] (GH #355).
     ///
     /// # Errors
@@ -1340,6 +1722,12 @@ impl CombatMirror {
     ) -> Result<bool, MirrorError> {
         if self.state.is_none() {
             return Ok(false);
+        }
+        if after_power == "ENTROPY" {
+            // The world paused for Entropy's pick: so must the mirror, from
+            // the next turn on.
+            self.interactive_turn_start_picks = true;
+            self.mirrored_mut()?.interactive_turn_start_picks = true;
         }
         mirror_state::arm_turn_start_resume_after_power(self.mirrored_mut()?, after_power)
             .map_err(MirrorError::Value)
@@ -1360,6 +1748,7 @@ impl CombatMirror {
         };
         // Consumed whether or not the answer lands.
         let injected = self.open_injection.take();
+        self.pre_advance = None;
         let Some(open_choice) = sts2_wire::emit::pending_choice(&m.state) else {
             self.diverge(
                 "advance_through_choice with no choice open".into(),
@@ -1648,7 +2037,10 @@ impl CombatMirror {
             return Err(MirrorError::Diverged(divergence));
         }
         self.tainted = true;
+        // The play is still the one to re-run against the reseeded board.
+        let pre_advance = self.pre_advance.take();
         self.drop_fight(&divergence.message);
+        self.pre_advance = pre_advance;
         Ok(())
     }
 }
@@ -2537,6 +2929,570 @@ mod tests {
             ),
             2
         );
+    }
+
+    /// A Photon Cut fight, PHOTON_CUT in the opening hand and distinct cards
+    /// left in the draw pile (the seed searched for that).
+    /// `empty_draw` moves the draw pile into the discard, so Photon Cut's
+    /// draw reshuffles first.
+    fn photon_cut_fight_with(empty_draw: bool) -> CombatMirror {
+        use sts2_core::cards::CardId;
+        let deck: Vec<String> = [
+            "PhotonCut",
+            "DefendIronclad",
+            "DefendIronclad",
+            "DefendIronclad",
+            "DefendIronclad",
+            "Bash",
+            "Anger",
+            "ShrugItOff",
+        ]
+        .iter()
+        .map(|s| (*s).to_owned())
+        .collect();
+        for seed in 0..200 {
+            let cs = sts2_wire::scenario::build_scenario_state_for_version(
+                sts2_core::GameVersion::V0_111_0,
+                seed,
+                "Ironclad",
+                &deck,
+                80,
+                80,
+                &[],
+                &[],
+                "TWO_TAILED_RATS_NORMAL",
+                10,
+                None,
+                None,
+            )
+            .expect("builds");
+            let id =
+                |u: &sts2_core::CardUid| cs.cards.iter().find(|c| c.uid == *u).map(|c| c.card_id);
+            let in_hand = cs
+                .player
+                .hand
+                .iter()
+                .any(|u| id(u) == Some(CardId::PhotonCut));
+            let top = cs.player.draw.last().and_then(id);
+            let other = cs.player.draw.iter().filter_map(id).any(|c| Some(c) != top);
+            if in_hand && other && cs.player.hand.len() >= 2 {
+                let mut cs = cs;
+                if empty_draw {
+                    let draw = std::mem::take(&mut cs.player.draw);
+                    cs.player.discard.extend(draw);
+                }
+                let mut m = CombatMirror::new(Policy::Observe, "t", false);
+                m.seed(&to_value(&cs).expect("wire")).expect("seeds");
+                return m;
+            }
+        }
+        panic!("no seed deals PHOTON_CUT with a mixed draw pile");
+    }
+
+    /// Referee probe (13 Ironclad A10 episodes): every Toasty Mittens pick
+    /// after a fight's first died as `unlocatable_option`. The mirror parks
+    /// its own turn-start exhaust, its hand is then re-dealt to the world's,
+    /// and the parked options still name the card that left. Turn 1 (seeded
+    /// from the board, no parked choice) is the path that always worked.
+    #[test]
+    fn a_toasty_mittens_pick_reads_the_hand_it_was_redealt() {
+        toasty_turn_two(Stale::Redealt);
+    }
+
+    /// The re-deal's slot remap can name one card twice: the card dealt
+    /// into a vacated slot was already an option (13 of the next probe's
+    /// `unlocatable_option` records: two options at the same hand index).
+    #[test]
+    fn a_toasty_mittens_pick_naming_one_card_twice_reads_the_hand() {
+        toasty_turn_two(Stale::NamedTwice);
+    }
+
+    /// A pick carried over a reseed relocated the dropped hand's cards by
+    /// identity into other piles (11 of 12 dead picks after the re-deal fix).
+    #[test]
+    fn a_toasty_mittens_pick_carried_over_a_reseed_reads_the_hand() {
+        toasty_turn_two(Stale::Reseeded);
+    }
+
+    /// GH #1998, seed 180000884: Tyranny, Entropy and Toasty Mittens pick at
+    /// every turn start. A mirror told its world pauses parks Entropy's pick
+    /// after Tyranny's; one that has to latch it from a recognized Entropy
+    /// screen resumes in parity mode, transforms a card itself and parks
+    /// Toasty's pick, against which the world's Entropy screen is graded.
+    #[test]
+    fn a_mirror_told_its_world_pauses_parks_entropy_after_tyranny() {
+        assert_eq!(
+            entropy_turn_pick_after_tyranny(true),
+            Some(sts2_core::ChoiceKind::TransformInHandToMinionSacrifice)
+        );
+        assert_eq!(
+            entropy_turn_pick_after_tyranny(false),
+            Some(sts2_core::ChoiceKind::ExhaustFromHand),
+            "without it the mirror skips to Toasty's pick"
+        );
+    }
+
+    fn entropy_turn_pick_after_tyranny(told: bool) -> Option<sts2_core::ChoiceKind> {
+        sts2_content::relics::dispatch::ensure_installed();
+        sts2_content::cards::dispatch::ensure_installed();
+        let deck: Vec<String> = std::iter::repeat_n("StrikeIronclad", 8)
+            .chain(std::iter::repeat_n("DefendIronclad", 7))
+            .map(str::to_owned)
+            .collect();
+        let mut cs = sts2_wire::scenario::build_scenario_state_for_version(
+            sts2_core::GameVersion::V0_111_0,
+            3,
+            "Ironclad",
+            &deck,
+            80,
+            80,
+            &["TOASTY_MITTENS".to_owned()],
+            &[],
+            "TWO_TAILED_RATS_NORMAL",
+            10,
+            None,
+            None,
+        )
+        .expect("builds");
+        cs.interactive_turn_start_picks = true;
+        let player = cs.player.creature_uid.expect("player");
+        for kind in [sts2_core::PowerKind::Tyranny, sts2_core::PowerKind::Entropy] {
+            sts2_core::card_effects::apply_power_to_creature(&mut cs, player, kind, 1);
+        }
+        sts2_core::combat_loop::start_combat(&mut cs);
+        while cs.pending_choice.is_some() {
+            sts2_core::apply(
+                &mut cs,
+                sts2_core::Action::ResolveChoice {
+                    selection: smallvec::smallvec![0_u8],
+                },
+            );
+        }
+        assert_eq!(cs.phase, sts2_core::CombatPhase::PlayerPlayPhase);
+
+        let mut m = CombatMirror::new(Policy::Observe, "t", false);
+        m.seed(&to_value(&cs).expect("wire")).expect("seeds");
+        m.set_interactive_turn_start_picks(told);
+        m.advance(&json!({"action": "end_turn"}))
+            .expect("ends the turn");
+        let tyranny = sts2_wire::emit::pending_choice(&m.state.as_ref().expect("mirrored").state)
+            .expect("Tyranny's pick is parked");
+        assert_eq!(get(&tyranny, "kind").as_str(), Some("exhaust_from_hand"));
+        let options = list(&tyranny, "cards").to_vec();
+        m.inject_choice("exhaust_from_hand", options, 1, 1, false, Value::Null)
+            .expect("injects");
+        m.advance_through_choice(&[0]).expect("exhausts");
+        assert!(m.take_divergences().is_empty());
+        m.state
+            .as_ref()
+            .expect("mirrored")
+            .state
+            .pending_choice
+            .as_ref()
+            .map(|c| c.kind)
+    }
+
+    #[derive(PartialEq, Eq)]
+    enum Stale {
+        Redealt,
+        NamedTwice,
+        Reseeded,
+    }
+
+    fn toasty_turn_two(stale: Stale) {
+        sts2_content::relics::dispatch::ensure_installed();
+        sts2_content::cards::dispatch::ensure_installed();
+        let deck: Vec<String> = [
+            "StrikeIronclad",
+            "StrikeIronclad",
+            "StrikeIronclad",
+            "DefendIronclad",
+            "DefendIronclad",
+            "Bash",
+            "Anger",
+            "ShrugItOff",
+            "PommelStrike",
+            "IronWave",
+            "StrikeIronclad",
+            "StrikeIronclad",
+            "DefendIronclad",
+            "DefendIronclad",
+            "Anger",
+        ]
+        .iter()
+        .map(|s| (*s).to_owned())
+        .collect();
+        let mut cs = sts2_wire::scenario::build_scenario_state_for_version(
+            sts2_core::GameVersion::V0_111_0,
+            3,
+            "Ironclad",
+            &deck,
+            80,
+            80,
+            &["TOASTY_MITTENS".to_owned()],
+            &[],
+            "TWO_TAILED_RATS_NORMAL",
+            10,
+            None,
+            None,
+        )
+        .expect("builds");
+        sts2_core::combat_loop::start_combat(&mut cs);
+        assert!(
+            cs.pending_choice.is_some(),
+            "Toasty Mittens opened its pick"
+        );
+        let mut world = to_value(&cs).expect("wire");
+        world["pending_choice"] = Value::Null;
+
+        let mut m = CombatMirror::new(Policy::Observe, "t", false);
+        m.seed(&world).expect("seeds");
+        let mut options: Vec<Value> = world["deck"]["hand"]
+            .as_array()
+            .expect("hand")
+            .iter()
+            .map(|c| json!({"id": c["id"], "upgraded": c["upgraded"]}))
+            .collect();
+        let board = json!({"round": 1, "hand": options.clone()});
+        let (kind, block) = crate::card_select::recognize_card_select(
+            None,
+            &mut options,
+            &board,
+            &world,
+            1,
+            &json!("TOASTY_MITTENS"),
+            &json!("TO_EXHAUST"),
+            &json!("FromHand"),
+        );
+        assert_eq!(kind, "exhaust_from_hand");
+        assert!(block.is_some());
+        let graded = m
+            .inject_choice(&kind, options, 1, 1, false, Value::Null)
+            .expect("injects");
+        assert!(graded.is_empty(), "{graded:?}");
+        assert!(m.take_divergences().is_empty(), "the options locate");
+        assert!(m.alive(), "the mirror is kept");
+        let block = block.expect("a turn-start block");
+        assert!(m.arm_turn_start_resume(&block.id).expect("arms"));
+
+        // Turn 2: the mirror ends the turn itself and parks its own Toasty
+        // pick; then its hand is re-dealt to the world's (the referee withholds
+        // its draw order), which leaves the parked options naming a card the
+        // hand no longer holds.
+        m.advance_through_choice(&[0]).expect("exhausts");
+        m.advance(&json!({"action": "end_turn"}))
+            .expect("ends the turn");
+        assert!(m.parked.is_some(), "the mirror parks turn 2's pick");
+        {
+            let st = &mut m.state.as_mut().expect("mirrored").state;
+            let id = |u| sts2_core::card_by_uid(&st.cards, u).map(|c| c.card_id);
+            if stale == Stale::NamedTwice {
+                let hand = st.player.hand.clone();
+                let k = (1..hand.len())
+                    .find(|&k| id(hand[k]) != id(hand[0]))
+                    .expect("a hand card unlike the first");
+                let first = st.pending_choice.as_ref().expect("parked").options[0];
+                st.pending_choice.as_mut().expect("parked").options[k] = first;
+            } else if stale == Stale::Redealt {
+                let (hi, di) = (0..st.player.hand.len())
+                    .flat_map(|hi| (0..st.player.draw.len()).map(move |di| (hi, di)))
+                    .find(|&(hi, di)| id(st.player.hand[hi]) != id(st.player.draw[di]))
+                    .expect("a hand card the draw pile can swap");
+                let (held, drawn) = (st.player.hand[hi], st.player.draw[di]);
+                st.player.hand[hi] = drawn;
+                st.player.draw[di] = held;
+            }
+        }
+        if stale == Stale::NamedTwice {
+            m.parked = sts2_wire::emit::pending_choice(&m.state.as_ref().expect("mirrored").state);
+        }
+        let mut world = to_value(&m.state.as_ref().expect("mirrored").state).expect("wire");
+        if stale == Stale::Reseeded {
+            // The world drew another hand AND shows a non-pile difference, so
+            // the reconcile reseeds from the board, carrying the parked pick.
+            let hand = world["deck"]["hand"].as_array().expect("hand").clone();
+            let draw = world["deck"]["draw_pile"].as_array().expect("draw").clone();
+            let (hi, di) = (0..hand.len())
+                .flat_map(|hi| (0..draw.len()).map(move |di| (hi, di)))
+                .find(|&(hi, di)| draw[di]["id"] != hand[hi]["id"])
+                .expect("a hand card the draw pile can swap");
+            world["deck"]["hand"][hi] = draw[di].clone();
+            world["deck"]["draw_pile"][di] = hand[hi].clone();
+            world["pending_choice"] = Value::Null;
+            let hp = world["player"]["hp"].as_i64().expect("hp");
+            world["player"]["hp"] = json!(hp - 1);
+            let _ = m.reconcile(&world);
+            assert!(!m.take_divergences().is_empty(), "the world diverged");
+            assert!(m.alive(), "observe reseeds");
+        }
+        let mut options: Vec<Value> = world["deck"]["hand"]
+            .as_array()
+            .expect("hand")
+            .iter()
+            .map(|c| json!({"id": c["id"], "upgraded": c["upgraded"]}))
+            .collect();
+        let board = json!({"round": 2, "hand": options.clone()});
+        let parked = m.parked.clone();
+        let (kind, _) = crate::card_select::recognize_card_select(
+            parked.as_ref(),
+            &mut options,
+            &board,
+            &world,
+            1,
+            &json!("TOASTY_MITTENS"),
+            &json!("TO_EXHAUST"),
+            &json!("FromHand"),
+        );
+        assert_eq!(kind, "exhaust_from_hand");
+        let graded = m
+            .inject_choice(&kind, options, 1, 1, false, Value::Null)
+            .expect("injects");
+        assert!(graded.is_empty(), "{graded:?}");
+        assert!(m.take_divergences().is_empty(), "the world's hand locates");
+        assert!(m.alive(), "turn 2's pick is kept");
+    }
+
+    /// GH #1998: once the world pauses for Entropy's pick, every state the
+    /// mirror builds pauses too, so its own `end_turn` parks the pick instead
+    /// of transforming the first card.
+    #[test]
+    fn a_world_entropy_pick_makes_the_mirror_pause_for_it() {
+        let mut m = photon_cut_fight_with(false);
+        assert!(
+            !m.mirrored()
+                .expect("fight")
+                .state
+                .interactive_turn_start_picks
+        );
+        m.arm_turn_start_resume_after_power("ENTROPY")
+            .expect("arms");
+        assert!(m.interactive_turn_start_picks);
+        assert!(
+            m.mirrored()
+                .expect("fight")
+                .state
+                .interactive_turn_start_picks
+        );
+        let wire = to_value(&m.mirrored().expect("fight").state).expect("wire");
+        m.seed(&wire).expect("reseeds");
+        assert!(
+            m.mirrored()
+                .expect("fight")
+                .state
+                .interactive_turn_start_picks,
+            "a re-seed keeps it"
+        );
+    }
+
+    /// Referee arm, SB-instinct-000012 (Spire Bench paired bench v10): the
+    /// world withholds its draw order, so Photon Cut's draw dealt the mirror a
+    /// different card than the game's. The parked verify reseeded (deleting
+    /// the suspended play), the put-back's options named the mirror's own
+    /// draw, the world's could not be located, and the mirror was dropped:
+    /// the pick went to the first option, with no policy asked (44 of 209
+    /// in-fight selects on 13 referee episodes).
+    #[test]
+    fn a_draw_the_world_dealt_differently_is_redealt_mid_play() {
+        redeal_mid_play(false);
+    }
+
+    /// Referee arm, paired bench v11 probe: the same put-back after a draw
+    /// that reshuffled. The pile paths are excused once a shuffle is crossed,
+    /// so only comparing them anyway finds the re-deal (27 of 31 dead
+    /// in-fight selects in the 13-episode probe were this case).
+    #[test]
+    fn a_draw_across_a_shuffle_is_redealt_mid_play() {
+        redeal_mid_play(true);
+    }
+
+    fn redeal_mid_play(empty_draw: bool) {
+        use sts2_core::cards::CardId;
+        let mut m = photon_cut_fight_with(empty_draw);
+        let st = &m.mirrored().expect("fight").state;
+        let slot = st
+            .player
+            .hand
+            .iter()
+            .position(|u| {
+                st.cards
+                    .iter()
+                    .any(|c| c.uid == *u && c.card_id == CardId::PhotonCut)
+            })
+            .expect("in hand");
+        let step = m
+            .advance(&json!({"action": "play", "card_index": slot, "target_index": 0}))
+            .expect("plays");
+        assert_eq!(step, "pending_choice");
+        assert!(m.mirrored().expect("fight").state.pending_play.is_some());
+        assert_eq!(m.crossed_shuffle, empty_draw, "the draw reshuffled");
+
+        // The world drew a different card: swap the mirror's drawn card (the
+        // hand's last) with a draw-pile card of another id.
+        let mut world = to_value(&m.mirrored().expect("fight").state).expect("wire");
+        let drawn = world["deck"]["hand"].as_array().expect("hand").len() - 1;
+        let drawn_id = world["deck"]["hand"][drawn]["id"].clone();
+        let j = world["deck"]["draw_pile"]
+            .as_array()
+            .expect("draw")
+            .iter()
+            .position(|c| c["id"] != drawn_id)
+            .expect("another card");
+        let theirs = world["deck"]["draw_pile"][j].clone();
+        world["deck"]["draw_pile"][j] = world["deck"]["hand"][drawn].clone();
+        world["deck"]["hand"][drawn] = theirs;
+
+        let desyncs = m.reconcile(&world).expect("reconciles");
+        assert!(desyncs.is_empty(), "{desyncs:?}");
+        assert!(m.take_divergences().is_empty(), "no reseed");
+        assert_eq!(m.stats.midplay_redeals, 1);
+        let st = &m.mirrored().expect("fight").state;
+        assert!(
+            st.pending_play.is_some(),
+            "the suspended Photon Cut survives"
+        );
+
+        // The world's put-back offers its hand: every card is located.
+        let options: Vec<Value> = world["deck"]["hand"]
+            .as_array()
+            .expect("hand")
+            .iter()
+            .map(|c| json!({"id": c["id"], "upgraded": c["upgraded"]}))
+            .collect();
+        let n = i64::try_from(options.len()).expect("small");
+        assert!(n >= 2);
+        let graded = m
+            .inject_choice("put_back", options, 1, 1, false, Value::Null)
+            .expect("injects");
+        assert!(graded.is_empty(), "{graded:?}");
+        assert!(m.take_divergences().is_empty(), "the options locate");
+        assert!(m.alive(), "the mirror is kept");
+    }
+
+    /// Spire Bench v16, episode 142: Havoc played the top of a draw pile
+    /// the referee withholds. The mirror's own top card (a Strike) resolved
+    /// to the end while the world's, Headbutt, opened its put-back; with no
+    /// choice parked the pick dropped to the first option. The re-run with
+    /// the world's card on top parks the world's choice.
+    #[test]
+    fn a_havoc_off_a_withheld_draw_pile_is_rerun_with_the_worlds_top_card() {
+        use sts2_core::cards::CardId;
+        let deck: Vec<String> = [
+            "Havoc",
+            "Headbutt",
+            "StrikeIronclad",
+            "StrikeIronclad",
+            "StrikeIronclad",
+            "DefendIronclad",
+            "DefendIronclad",
+            "DefendIronclad",
+            "DefendIronclad",
+            "Bash",
+            "ShrugItOff",
+        ]
+        .iter()
+        .map(|s| (*s).to_owned())
+        .collect();
+        for seed in 0..200 {
+            let cs = sts2_wire::scenario::build_scenario_state_for_version(
+                sts2_core::GameVersion::V0_111_0,
+                seed,
+                "Ironclad",
+                &deck,
+                80,
+                80,
+                &[],
+                &[],
+                "TWO_TAILED_RATS_NORMAL",
+                10,
+                None,
+                None,
+            )
+            .expect("builds");
+            let id = |st: &CombatState, u: sts2_core::CardUid| {
+                st.cards.iter().find(|c| c.uid == u).map(|c| c.card_id)
+            };
+            let Some(havoc) = cs
+                .player
+                .hand
+                .iter()
+                .position(|&u| id(&cs, u) == Some(CardId::Havoc))
+            else {
+                continue;
+            };
+            let draw = &cs.player.draw;
+            let Some(hb) = draw
+                .iter()
+                .position(|&u| id(&cs, u) == Some(CardId::Headbutt))
+            else {
+                continue;
+            };
+            let Some(strike) = draw
+                .iter()
+                .position(|&u| id(&cs, u) == Some(CardId::StrikeIronclad))
+            else {
+                continue;
+            };
+            // Something for Headbutt to choose from: two Defends to the
+            // discard (a single card is put back without a screen).
+            let defends: Vec<_> = draw
+                .iter()
+                .copied()
+                .filter(|&u| id(&cs, u) == Some(CardId::DefendIronclad))
+                .take(2)
+                .collect();
+            if defends.len() < 2 {
+                continue;
+            }
+            let (hb_uid, strike_uid) = (draw[hb], draw[strike]);
+            let deal = |top: sts2_core::CardUid| {
+                let mut st = cs.clone();
+                st.player.draw.retain(|u| !defends.contains(u) && *u != top);
+                st.player.draw.insert(0, top);
+                st.player.discard.extend(defends.iter().copied());
+                st
+            };
+            let play = json!({"action": "play", "card_index": havoc, "target_index": null});
+
+            // The world: Headbutt on top opens its put-back.
+            let mut world = deal(hb_uid);
+            let step = mirror_state::step_result_name(sts2_core::apply(
+                &mut world,
+                mirror_state::parse_bridge_action(&play).expect("decodes"),
+            ));
+            if step != "pending_choice" {
+                continue;
+            }
+            let world_wire = to_value(&world).expect("wire");
+
+            // The mirror guessed a Strike on top.
+            let mut m = CombatMirror::new(Policy::Observe, "t", false);
+            m.seed(&to_value(&deal(strike_uid)).expect("wire"))
+                .expect("seeds");
+            assert_eq!(m.advance(&play).expect("plays"), "advanced");
+            assert!(m.parked_choice().is_none());
+
+            let desyncs = m.reconcile(&world_wire).expect("reconciles");
+            assert!(desyncs.is_empty(), "{desyncs:?}");
+            assert!(m.adopt_unseen_play(&world_wire).expect("adopts"));
+            assert_eq!(m.stats.top_replays, 1, "re-run, not seeded");
+            let parked = m.parked_choice().expect("the world's choice is parked");
+            assert_eq!(py::str_of(get(parked, "kind")), "put_back");
+
+            let options: Vec<Value> = world_wire["deck"]["discard_pile"]
+                .as_array()
+                .expect("discard")
+                .iter()
+                .map(|c| json!({"id": c["id"], "upgraded": c["upgraded"]}))
+                .collect();
+            let graded = m
+                .inject_choice("put_back", options, 1, 1, false, Value::Null)
+                .expect("injects");
+            assert!(graded.is_empty(), "{graded:?}");
+            assert!(m.take_divergences().is_empty(), "the options locate");
+            assert!(m.alive(), "the mirror is kept");
+            return;
+        }
+        panic!("no seed deals Havoc in hand with Headbutt, a Strike and a Defend to draw");
     }
 
     #[test]

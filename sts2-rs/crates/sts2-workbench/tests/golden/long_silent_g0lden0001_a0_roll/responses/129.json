@@ -82,7 +82,7 @@
   },
   {
    "act": 1,
-   "best_label": "Survivor",
+   "best_label": "Neutralize",
    "best_line": [],
    "best_mean_hp": null,
    "best_win_prob": 1.0,
@@ -91,8 +91,8 @@
    "hp_drop": null,
    "idx": 7,
    "is_blunder": false,
-   "matched_best": true,
-   "message": "Turn 2: Survivor matched the MCTS line (P(win) 100%)",
+   "matched_best": false,
+   "message": "Turn 2: Survivor instead of Neutralize dropped P(win) 100%→100% (−0 pts)",
    "n_actions": 4,
    "node_id": 7,
    "played_label": "Survivor",
@@ -102,7 +102,7 @@
    "regret": 0.0,
    "severity": 0.0,
    "turn": 2,
-   "verdict": "best",
+   "verdict": "uncertain",
    "visits": 6
   },
   {
@@ -357,7 +357,7 @@
   },
   {
    "act": 1,
-   "best_label": "Survivor",
+   "best_label": "Cloak and Dagger",
    "best_line": [],
    "best_mean_hp": null,
    "best_win_prob": 1.0,
@@ -367,7 +367,7 @@
    "idx": 25,
    "is_blunder": false,
    "matched_best": false,
-   "message": "Turn 1: Strike instead of Survivor dropped P(win) 100%→100% (−0 pts)",
+   "message": "Turn 1: Strike instead of Cloak and Dagger dropped P(win) 100%→100% (−0 pts)",
    "n_actions": 5,
    "node_id": 25,
    "played_label": "Strike",
@@ -1132,7 +1132,7 @@
   },
   {
    "act": 1,
-   "best_label": "Cloak and Dagger",
+   "best_label": "Snakebite",
    "best_line": [],
    "best_mean_hp": null,
    "best_win_prob": 1.0,
@@ -1141,8 +1141,8 @@
    "hp_drop": null,
    "idx": 74,
    "is_blunder": false,
-   "matched_best": true,
-   "message": "Turn 3: Cloak and Dagger matched the MCTS line (P(win) 100%)",
+   "matched_best": false,
+   "message": "Turn 3: Cloak and Dagger instead of Snakebite dropped P(win) 100%→100% (−0 pts)",
    "n_actions": 4,
    "node_id": 74,
    "played_label": "Cloak and Dagger",
@@ -1152,7 +1152,7 @@
    "regret": 0.0,
    "severity": 0.0,
    "turn": 3,
-   "verdict": "best",
+   "verdict": "uncertain",
    "visits": 6
   },
   {

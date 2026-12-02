@@ -62,6 +62,9 @@ class Config:
     reaper_interval: float = 1.0
     # sha256 of the season's commitment; None for a dev server keyed directly.
     season_id: str | None = None
+    # Dev servers only: the episode numbers each agent gets, in order, instead
+    # of 0, 1, 2, ... (rerunning chosen episodes of an earlier run).
+    episode_nos: dict[str, list[int]] = field(default_factory=dict)
 
     @classmethod
     def load(cls, path: str | Path) -> Config:
@@ -79,6 +82,7 @@ class Config:
                 run_deadline=float(raw.get("run_deadline", 6 * 3600)),
                 max_invalid=int(raw.get("max_invalid", 20)),
             ),
+            episode_nos={a: [int(n) for n in ns] for a, ns in raw.get("episode_nos", {}).items()},
         )
 
     @classmethod
@@ -223,10 +227,20 @@ class Bench:
             raise HTTPException(
                 429, f"{self.config.max_workers - self.running()} worker slots free"
             )
+        queue = self.config.episode_nos.get(agent)
+        if queue is not None:
+            if len(queue) < req.count:
+                raise HTTPException(409, f"{len(queue)} listed episodes left")
+            if any(episode_label(agent, n) in self.records for n in queue[: req.count]):
+                raise HTTPException(409, "a listed episode was already played")
         eps = []
         for _ in range(req.count):
-            no = self.next_no.get(agent, 0)
-            self.next_no[agent] = no + 1
+            if queue is not None:
+                no = queue.pop(0)
+                self.next_no[agent] = max(self.next_no.get(agent, 0), no + 1)
+            else:
+                no = self.next_no.get(agent, 0)
+                self.next_no[agent] = no + 1
             label = episode_label(agent, no)
             ep = Episode(
                 episode_id=label,

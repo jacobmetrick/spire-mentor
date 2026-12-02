@@ -52,7 +52,7 @@ fn no_clone_option_without_paels_growth() {
         assert!(
             !rs.rest_site_options()
                 .iter()
-                .any(|o| matches!(o, RestSiteOption::Clone)),
+                .any(|o| matches!(o, RestSiteOption::Clone { .. })),
             "{version:?}"
         );
     }
@@ -70,7 +70,7 @@ fn clone_duplicates_every_clone_enchanted_deck_card() {
         rs.master_deck
             .extend([card(CardId::StrikeIronclad), bash, anger]);
 
-        let outcome = rs.do_rest_site_action(RestSiteOption::Clone);
+        let outcome = rs.do_rest_site_action(RestSiteOption::Clone { enabled: true });
         assert_eq!(outcome, RestSiteActionOutcome::Cloned, "{version:?}");
 
         let ids: Vec<CardId> = rs.master_deck.iter().map(|c| c.card_id).collect();
@@ -102,7 +102,7 @@ fn clone_with_no_clone_cards_succeeds_and_adds_nothing() {
     for version in VERSIONS {
         let mut rs = run_state(version, &[RelicId::PaelsGrowth]);
         rs.master_deck.push(card(CardId::Bash));
-        let outcome = rs.do_rest_site_action(RestSiteOption::Clone);
+        let outcome = rs.do_rest_site_action(RestSiteOption::Clone { enabled: true });
         assert_eq!(outcome, RestSiteActionOutcome::Cloned, "{version:?}");
         assert_eq!(rs.master_deck.len(), 1, "{version:?}");
     }

@@ -1,7 +1,19 @@
 {
- "count": 96,
- "resume": {
-  "kind": "run",
-  "reason": null
- }
+ "error": null,
+ "impl": "rust",
+ "options": [
+  {
+   "action": "select_map_node",
+   "args": {
+    "col": 0,
+    "row": 8
+   },
+   "is_best": true,
+   "label": "Map → (0,8)",
+   "prob": 1.0
+  }
+ ],
+ "ppo_available": true,
+ "surface": "path",
+ "value": null
 }

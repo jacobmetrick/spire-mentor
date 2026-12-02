@@ -228,7 +228,7 @@
   /* The workbench's own rows under the bar (best / play to end / analyze, the
      combat tool row, the autoplay progress line) are not shown on a phone:
      they pushed the game down. Mode "AI plays", Stop and the Menu cover them. */
-  .gs-toolrow, .wb-runbar, .wb-autobar { display: none !important; }
+  .gs-toolrow, .wb-runbar, .wb-tooldock, .wb-autobar { display: none !important; }
   .wb-phonemenu-bar button, .wb-phonemenu-bar select { min-height: 44px; font-size: 14px; }
 }
 @media (hover: none) and (max-width: 480px) {

@@ -555,6 +555,12 @@ def to_bridge_card_reward(state: dict[str, Any], character: str) -> dict[str, An
     out = _envelope(state, "card_reward", character)
     out["cards"] = [_bridge_offer_card(c) for c in (state.get("cards") or [])]
     out["can_skip"] = bool(state.get("can_skip"))
+    # Pael's Wing's Sacrifice (and any other alternative button), so the
+    # advisor can press it (GH #1908).
+    out["alternatives"] = [
+        {"index": int(a.get("index", i)), "id": a.get("id")}
+        for i, a in enumerate(state.get("alternatives") or [])
+    ]
     return out
 
 
@@ -1292,6 +1298,27 @@ def _fresh_bridge_map(game: Any) -> dict[str, Any] | None:
         return None
 
 
+def reconcile_for_a_turn(mirror: CombatMirror, wire: dict[str, Any]) -> None:
+    """Reconcile the mirror at a COMBAT_TURN decision, dropping a stale park.
+
+    The world is asking for a combat action, so it shows no selection, and a
+    mirror still parked on one stands on a board the world has left. Mayhem
+    auto-plays the top of a draw pile whose order the referee hides, so the
+    mirror's sampled order can auto-play Havoc into Headbutt and park on
+    Headbutt's select while the world drew something else; the reshuffle on
+    the way hides the piles from the parked verify, so the park survived
+    every reconcile, Instinct refused each turn ("the rebuilt run stands at
+    COMBAT_CHOICE") and the fallback forfeited the episode (Spire Bench
+    SB-instinct-000176). The advisor drops the same park for the same reason
+    (``advise_combat.rs``); a rebuild from the world loses this fight's
+    carried counters, a kept park loses the run.
+    """
+    mirror.reconcile(wire)
+    if mirror.alive and mirror.state.pending_choice() is not None:
+        mirror.drop("parked on a selection the world has finished")
+        mirror.reconcile(wire)
+
+
 def _pick_combat_instinct(
     instinct: Any,
     state: dict[str, Any],
@@ -1319,7 +1346,7 @@ def _pick_combat_instinct(
         )
         if not mirror.alive:
             instinct.fight_started(state)
-        mirror.reconcile(wire)
+        reconcile_for_a_turn(mirror, wire)
         instinct.enemies_renamed(mirror.take_enemy_remap())
         cs = mirror.state
     except MirrorDivergence:
@@ -1390,6 +1417,11 @@ def _bridge_answer_to_command(
     if msg_type == "card_reward":
         if kind == "skip":
             return {"action": "skip_card_reward", "args": {}}
+        if kind == "alternative":
+            return {
+                "action": "card_reward_alternative",
+                "args": {"alternative_index": int(answer.get("index", 0))},
+            }
         return {"action": "select_card_reward", "args": {"card_index": int(answer.get("index", 0))}}
     if msg_type == "card_select":
         if kind == "cancel" or kind == "skip":
@@ -1475,6 +1507,8 @@ def play_one_headless_session(
     act: int | None = None
     error: str | None = None
     session: dict[str, Any] = {}
+    # The card reward the bench's reward-screen answer opened (GH #2089).
+    reward_memo: dict[str, Any] = {}
     current_room_type: str | None = None
     full_map: dict[str, Any] | None = None
     won = False
@@ -1586,6 +1620,8 @@ def play_one_headless_session(
                 )
                 break
             decision = state.get("decision") or state.get("type")
+            if decision not in ("rewards", "card_reward"):
+                reward_memo.clear()
             if instinct is not None:
                 # Every screen, asked of the student or not: its room and
                 # HP stand behind the next ones (GH #1704, #1705).
@@ -1824,7 +1860,7 @@ def play_one_headless_session(
                 from bench_agents.referee_game import host_answer
 
                 refused = {(0, c) for c in banned_for_state.get(state_key, set())}
-                command = host_answer(state, 0, refused) or {"action": "proceed"}
+                command = host_answer(state, 0, refused, reward_memo) or {"action": "proceed"}
                 command.setdefault("args", {})
             elif decision == "crystal_sphere":
                 # Only an interactive host shows the minigame (referee mode,
@@ -1900,6 +1936,8 @@ def play_one_headless_session(
                         run_config_seed=seed,
                         session=session,
                     )
+                    if instinct is not None:
+                        instinct.fallback_answered(bridge_state, answer)
                 msg_type = bridge_state["type"]
                 command = _bridge_answer_to_command(msg_type, answer, state, shop_commands)
                 if answer.get("annotations"):

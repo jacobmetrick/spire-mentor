@@ -8,7 +8,10 @@
 //!
 //! `STS2_E2E_CHARACTER` (default Ironclad) names the character, as the
 //! Python evaluation's env var does (GH #1197). The tokenizer's "chars" fill
-//! event follows the net's header (`E2eNet::fills`).
+//! event follows the net's header (`E2eNet::fills`). `STS2_E2E_RUN_BUILD`
+//! (e.g. `v0.114.0`) builds each run on that build while the net's own
+//! tables read it, as the mod's Instinct serves a later game with an older
+//! net; unset, the runs are on the net's build.
 //!
 //! `PY_PANEL.jsonl` is `verify_wr.py`'s output (one row per seed with
 //! `seed`, `won`, `chosen`). Prints one JSON row per seed to stdout and a
@@ -35,8 +38,22 @@ struct RunOut {
     net_s: f64,
 }
 
-fn play(net: &E2eNet, seed: i64, character: CharacterId) -> RunOut {
-    let mut env = E2eEnv::new_for(seed, character);
+fn play(
+    net: &E2eNet,
+    seed: i64,
+    character: CharacterId,
+    run_build: Option<sts2_core::GameVersion>,
+) -> RunOut {
+    // `STS2_E2E_RUN_BUILD`: build the run on another build than the net's
+    // (as the mod's advisor serves a v0.114.0 game with the v0.111.0 net);
+    // the net's tables still read every decision.
+    let mut env = match run_build {
+        Some(gv) => {
+            let _run = sts2_e2e::build::Scope::enter(gv);
+            E2eEnv::new_for(seed, character)
+        }
+        None => E2eEnv::new_for(seed, character),
+    };
     let mut cache = TokCache::new();
     let (mut env_s, mut tok_s, mut net_s) = (0.0, 0.0, 0.0);
     let mut chosen = Vec::new();
@@ -106,13 +123,16 @@ fn main() {
     let threads: usize = args.get(4).map_or(8, |s| s.parse().expect("threads"));
     let panel = args.get(5).map(|p| Arc::new(read_panel(p)));
     // The net's own build: its tables, and the runs it plays (the Fool's
-    // net is v0.113.0's).
+    // net is v0.114.0's).
     let build = net.build().expect("weights build");
     let character = parse_character_for(
         &std::env::var("STS2_E2E_CHARACTER").unwrap_or_else(|_| "Ironclad".into()),
         build,
     )
     .expect("STS2_E2E_CHARACTER");
+    let run_build = std::env::var("STS2_E2E_RUN_BUILD")
+        .ok()
+        .map(|v| sts2_e2e::build::resolve(Some(&v)).expect("STS2_E2E_RUN_BUILD"));
 
     let next = Arc::new(AtomicI64::new(start));
     let results = Arc::new(Mutex::new(Vec::<RunOut>::new()));
@@ -127,7 +147,7 @@ fn main() {
                     if seed >= start + n {
                         break;
                     }
-                    let r = play(&net, seed, character);
+                    let r = play(&net, seed, character, run_build);
                     results.lock().expect("lock").push(r);
                 }
             })

@@ -27,17 +27,23 @@ pub struct PyInstinctAdvisor {
 #[pymethods]
 impl PyInstinctAdvisor {
     /// `weights`: the all-character net; `fool_weights`: the Fool's
-    /// (v0.113.0 games), if any.
+    /// v0.113.0 net, if any; `fool_v0114_weights`: its v0.114.0 net, if any
+    /// (else the v0.113.0 one plays v0.114.0 games too).
     #[new]
-    #[pyo3(signature = (weights, fool_weights = None))]
-    fn new(weights: std::path::PathBuf, fool_weights: Option<std::path::PathBuf>) -> Self {
-        let core = InstinctAdvisor::new(weights);
-        Self {
-            core: match fool_weights {
-                Some(f) => core.with_fool(f),
-                None => core,
-            },
+    #[pyo3(signature = (weights, fool_weights = None, fool_v0114_weights = None))]
+    fn new(
+        weights: std::path::PathBuf,
+        fool_weights: Option<std::path::PathBuf>,
+        fool_v0114_weights: Option<std::path::PathBuf>,
+    ) -> Self {
+        let mut core = InstinctAdvisor::new(weights);
+        if let Some(f) = fool_weights {
+            core = core.with_fool(f);
         }
+        if let Some(f) = fool_v0114_weights {
+            core = core.with_fool_v0114(f);
+        }
+        Self { core }
     }
 
     fn available(&self) -> (bool, Log) {

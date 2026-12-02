@@ -206,17 +206,19 @@ pub fn legends_were_true_allowed(state: &RunState) -> bool {
 // family — e.g. Ironclad RP7: Rust offered act-2-gated ThisOrThat at the
 // act-1 cursor slot C# skipped through to WoodCarvings).
 
-/// `WoodCarvings`: any Basic-rarity deck card (C# `c.Rarity == Basic &&
-/// c.IsRemovable`; `IsRemovable` ≈ true for POD deck cards). Rarity via
-/// the registered rank fn (C# discriminant `Basic == 1`); unregistered
-/// (raw-core tests) ⇒ allowed.
+/// `WoodCarvings`: any Basic-rarity, removable deck card (C# `c.Rarity ==
+/// Basic && c.IsRemovable`, WoodCarvings.cs:36-38; `IsRemovable` is "not
+/// Eternal", which a TezcatarasEmber'd Strike is, GH #2073). Rarity via the
+/// registered rank fn (C# discriminant `Basic == 1`); unregistered (raw-core
+/// tests) ⇒ allowed.
 #[must_use]
 pub fn deck_has_basic_card(state: &RunState) -> bool {
+    let removable = sts2_core::lookup_card_removable();
     match sts2_core::lookup_card_rarity_rank() {
         Some(f) => state
             .master_deck
             .iter()
-            .any(|c| f(c.card_id, state.game_version) == 1),
+            .any(|c| f(c.card_id, state.game_version) == 1 && removable.is_none_or(|r| r(c))),
         None => true,
     }
 }
@@ -782,6 +784,31 @@ mod tests {
             sts2_core::cards::CardTags::NONE,
         ));
         assert!(deck_has_basic_card(&rs)); // kills `->bool false`
+    }
+
+    /// GH #2073: WoodCarvings also needs the Basic card to be removable
+    /// (WoodCarvings.cs:36-38 `c.IsRemovable`, every build): a
+    /// TezcatarasEmber'd Strike is Eternal (`TezcatarasEmber.cs:18`) and does
+    /// not count.
+    #[test]
+    fn deck_has_basic_card_ignores_eternal_embered_strikes() {
+        use sts2_core::cards::EnchantmentId;
+        crate::cards::dispatch::install_default_registry();
+        let mut strike = deck_card(
+            CardId::StrikeIronclad,
+            CardType::Attack,
+            sts2_core::cards::CardTags::one(CardTag::Strike),
+        );
+        strike.set_enchantment(EnchantmentId::TezcatarasEmber, 1);
+        let mut rs = RunState::new();
+        rs.master_deck = vec![strike, strike];
+        assert!(!deck_has_basic_card(&rs));
+        rs.master_deck.push(deck_card(
+            CardId::StrikeIronclad,
+            CardType::Attack,
+            sts2_core::cards::CardTags::one(CardTag::Strike),
+        ));
+        assert!(deck_has_basic_card(&rs));
     }
 
     #[test]

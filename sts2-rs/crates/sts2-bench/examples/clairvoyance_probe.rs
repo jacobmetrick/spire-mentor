@@ -131,7 +131,7 @@ static F2_OVERRIDES: std::sync::OnceLock<F2Overrides> = std::sync::OnceLock::new
 fn scramble_hidden(state: &mut CombatState, seed: u64, pile: bool, streams: bool) {
     if pile {
         let mut rng = sts2_core::dotnet_rng::Rng::from_search_seed(splitmix64(seed ^ PILE_SALT));
-        sts2_core::cards::shuffle(&mut state.player, &mut rng);
+        sts2_core::cards::shuffle(&mut state.player, &state.cards, &mut rng);
     }
     if streams {
         let base = splitmix64(seed ^ STREAM_SALT);

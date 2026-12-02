@@ -1,20 +1,4 @@
 {
- "runs": [
-  {
-   "enemy_min_pct": 5.4054,
-   "final_floor": 6,
-   "final_turn": 4,
-   "stem": "20260101_000000_Silent_2",
-   "turn1_q": 1.2248,
-   "won": false
-  },
-  {
-   "enemy_min_pct": 5.4054,
-   "final_floor": 8,
-   "final_turn": null,
-   "stem": "20260101_000000_Silent_2_2",
-   "turn1_q": 1.082,
-   "won": false
-  }
- ]
+ "mtime": 1767225600.0,
+ "size": 873628
 }

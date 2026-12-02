@@ -3,8 +3,9 @@
 //!
 //! Fixtures: `ppo.e2e.export_wb fixtures` writes `<seed>.jsonl.gz` (header,
 //! one line per stored decision, terminal). The directory is `$E2E_FIXTURES`
-//! or `~/runs/e2e-wb/fixtures-allchar-d4500-r6`; the test skips with a message when it is
-//! absent. Each seed is replayed with the fixture's `chosen` class; at every
+//! or `~/` + `tests/fixture/default_dir.txt`; the test skips with a message
+//! when it is absent (`just gate` then warns, and `just land` refuses an
+//! engine change: `scripts/e2e-fixtures.sh`). Each seed is replayed with the fixture's `chosen` class; at every
 //! decision the env's view must equal the record field for field, and the
 //! run must end with the recorded outcome and decision count.
 
@@ -14,11 +15,14 @@ use std::path::{Path, PathBuf};
 use serde_json::{json, Value};
 use sts2_e2e::env::{Decision, E2eEnv, Step};
 
+/// The fixture dir under `$HOME`; `scripts/e2e-fixtures.sh` reads it too.
+const DEFAULT_FIXTURES: &str = include_str!("fixture/default_dir.txt");
+
 fn fixture_dir() -> Option<PathBuf> {
     let dir = std::env::var_os("E2E_FIXTURES").map_or_else(
         || {
             std::env::var_os("HOME")
-                .map(|h| PathBuf::from(h).join("runs/e2e-wb/fixtures-allchar-d4500-r6"))
+                .map(|h| PathBuf::from(h).join(DEFAULT_FIXTURES.trim()))
                 .unwrap_or_default()
         },
         PathBuf::from,
@@ -130,7 +134,8 @@ fn replay(path: &Path) -> Result<usize, String> {
 fn env_matches_python_fixtures() {
     let Some(dir) = fixture_dir() else {
         eprintln!(
-            "SKIP: no e2e fixtures (set E2E_FIXTURES or create ~/runs/e2e-wb/fixtures-allchar-d4500-r6)"
+            "SKIP: no e2e fixtures (set E2E_FIXTURES or create ~/{})",
+            DEFAULT_FIXTURES.trim()
         );
         return;
     };

@@ -107,11 +107,16 @@ def test_the_forced_removal_follows_orrerys_last_reward() -> None:
         assert state.get("decision") == "rewards", "the shop no longer stocks Orrery"
         assert [r["type"] for r in state["rewards"]] == ["card"] * 5
 
-        for _ in range(5):
+        listed = [r["index"] for r in state["rewards"]]
+        for index in listed:
             assert state.get("decision") == "rewards", state.get("decision")
-            state = host.act("take_reward", reward_index=state["rewards"][0]["index"])
+            state = host.act("take_reward", reward_index=index)
             assert state.get("decision") == "card_reward", state.get("decision")
             state = host.act("skip_card_reward")
+        # A skipped card reward stays on the screen (GH #2089); leaving skips them.
+        assert state.get("decision") == "rewards", state.get("decision")
+        assert [r["index"] for r in state["rewards"]] == listed
+        state = host.act("proceed")
 
         assert state.get("decision") == "card_select", (
             f"a {state.get('decision')} came before Lord's Parasol's forced removal"

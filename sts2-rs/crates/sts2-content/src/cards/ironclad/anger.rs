@@ -9,8 +9,12 @@ pub(crate) fn play_anger(state: &mut CombatState, target: Option<CreatureUid>) -
     // Bead `sts2-rs-5om`: add a copy of self to the discard pile. The
     // copy is built from the played card's POD (preserves upgrade flag /
     // combat_vars) rather than the generic `anger()` spec — mirrors
-    // Python's `combat.add_card_to_discard_pile(card.clone())`.
-    if let Some(template) = sts2_core::card_effects::resolving_card_inst(state).copied() {
+    // Python's `combat.add_card_to_discard_pile(card.clone())`. A dupe's
+    // copy is no dupe from v0.113.0 (`Card::clone_template_for`).
+    let version = state.game_version;
+    if let Some(template) =
+        sts2_core::card_effects::resolving_card_inst(state).map(|c| c.clone_template_for(version))
+    {
         let _ = spawn_card_into_pile(state, template, PileKind::Discard);
     }
     EffectResult::Resolved

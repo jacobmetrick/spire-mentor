@@ -26,10 +26,11 @@ use sts2_core::relic_effects::{
 };
 use sts2_core::relics::RelicId;
 use sts2_core::run_effects::{
-    register_after_obtained, register_after_room_entered, register_modify_rest_site_heal_amount,
-    register_modify_rest_site_heal_rewards, register_modify_rewards,
-    register_modify_unknown_map_point_room_types, register_on_card_added_to_deck,
-    AfterObtainedRunFn, AfterRoomEnteredRunFn, CardAddedRunCtx, ModifyRestSiteHealAmountRunFn,
+    register_after_obtained, register_after_rest_site_heal, register_after_room_entered,
+    register_modify_rest_site_heal_amount, register_modify_rest_site_heal_rewards,
+    register_modify_rewards, register_modify_unknown_map_point_room_types,
+    register_on_card_added_to_deck, AfterObtainedRunFn, AfterRestSiteHealRunFn,
+    AfterRoomEnteredRunFn, CardAddedRunCtx, ModifyRestSiteHealAmountRunFn,
     ModifyRestSiteHealRewardsRunFn, ModifyRewardsRunFn, ModifyUnknownMapPointRoomTypesRunFn,
     OnCardAddedToDeckRunFn,
 };
@@ -297,6 +298,15 @@ pub fn install_pool() {
         RelicId::RegalPillow,
         listener_regal_pillow as ModifyRestSiteHealAmountRunFn,
     );
+    // GH #1991: the icon, `Active` in a rest site until the owner heals.
+    register_after_room_entered(
+        RelicId::RegalPillow,
+        listener_regal_pillow_room_entered as AfterRoomEnteredRunFn,
+    );
+    register_after_rest_site_heal(
+        RelicId::RegalPillow,
+        listener_regal_pillow_rest_site_heal as AfterRestSiteHealRunFn,
+    );
     // Bead `sts2-rs-5pk6`: real `after_room_entered` listener for
     // MealTicket's `HEAL = 15` on Shop-room entry. The combat-side
     // `on_trigger_*` handler stays a `resolved_marker`; this is the
@@ -530,6 +540,33 @@ fn listener_regal_pillow(rs: &RunState) -> i32 {
     } else {
         0
     }
+}
+
+/// `RegalPillow.AfterRoomEntered` — the icon is `Active` in a rest site and
+/// `Normal` anywhere else (`RegalPillow.cs:56-60`, every build). The engine
+/// keeps the status on the relic's counter (1 = `Active`, GH #1991). A
+/// pillow obtained inside a room keeps `Normal` until the next entry, as in
+/// C#, because only an entry writes it.
+fn listener_regal_pillow_room_entered(rs: &mut RunState, room_type: RoomType) -> EffectResult {
+    if !rs.owns_active_relic(RelicId::RegalPillow) {
+        return EffectResult::NotImplemented;
+    }
+    let rest_site = matches!(room_type, RoomType::RestSite) && !rs.in_ancient_room;
+    rs.relic_counters
+        .insert(RelicId::RegalPillow, i32::from(rest_site));
+    EffectResult::Resolved
+}
+
+/// `RegalPillow.AfterRestSiteHeal` — the owner's rest-site heal (the Rest
+/// option, or a mimicked one such as Dense Vegetation's) puts the icon back
+/// to `Normal` (`RegalPillow.cs:28-37`, every build). The engine is
+/// single-player, so every heal is the owner's.
+fn listener_regal_pillow_rest_site_heal(rs: &mut RunState, _healed: i32) -> EffectResult {
+    if !rs.owns_active_relic(RelicId::RegalPillow) {
+        return EffectResult::NotImplemented;
+    }
+    rs.relic_counters.insert(RelicId::RegalPillow, 0);
+    EffectResult::Resolved
 }
 
 /// `PotionBelt::after_obtained` — `owner.gain_potion_slots(2)` (Python

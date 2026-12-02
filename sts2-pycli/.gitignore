@@ -1,8 +1,8 @@
 # --- sts2-cli specifics ---
 decompiled/
 # Game DLLs in lib/<version>/ are vendored via git-lfs (see .gitattributes) so
-# the parity harness runs on any clone. Keep the unpatched backup and the
-# transient IL-patch output out of git.
+# the parity harness runs on any clone. Keep the `.original` backups and `.patched`
+# leftovers of the retired IL patcher (older checkouts may still hold them) out of git.
 lib/*.original
 lib/*.patched
 lib/*/*.original

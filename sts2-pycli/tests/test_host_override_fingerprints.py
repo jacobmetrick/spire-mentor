@@ -34,12 +34,6 @@ def test_harmony_overrides_match_the_reviewed_table(game) -> None:
     assert not lines, _HOW.format(v=version) + "\n".join(lines)
 
 
-@pytest.mark.parametrize("version", sts2_client.SUPPORTED_GAME_VERSIONS)
-def test_ilpatcher_rewrites_match_the_reviewed_table(version: str) -> None:
-    lines = hof.diff(hof.load_table()[version]["cecil"], hof.cecil_fingerprints(version))
-    assert not lines, _HOW.format(v=version) + "\n".join(lines)
-
-
 @pytest.mark.oracle
 def test_a_fingerprint_follows_the_state_machine_and_private_helpers(game) -> None:
     # RollingBoulderPower.AfterPlayerTurnStart is async, so its logic lives in

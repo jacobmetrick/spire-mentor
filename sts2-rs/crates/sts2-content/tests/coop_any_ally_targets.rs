@@ -380,3 +380,31 @@ fn intercept_on_two_teammates_triples_the_hits_on_us() {
     play_at(&mut state, CardId::InterceptCard, Some(1));
     assert_eq!(hit(&state), 18);
 }
+
+/// C# `CreatureCmd.GainBlock` returns 0 before any hook once the combat
+/// `IsOverOrEnding` or the creature `IsDead` (v0.114.0 CreatureCmd.cs:874-881,
+/// v0.111.0 :668-677). A teammate gains no block after the last enemy died,
+/// nor while dead (GH #2079; the player side is GH #2076, monsters GH #2047).
+#[test]
+fn a_teammate_gains_no_block_once_the_combat_is_ending_or_dead() {
+    let mut state = fight(2);
+    assert_eq!(
+        sts2_core::card_effects::gain_block_ally(&mut state, 0, 5),
+        5
+    );
+    state.allies[1].current_hp = 0;
+    assert_eq!(
+        sts2_core::card_effects::gain_block_ally(&mut state, 1, 5),
+        0
+    );
+    assert_eq!(state.allies[1].block, 0, "a dead teammate");
+    let enemy = state.enemy_uids[0];
+    sts2_core::creature_by_id_mut(&mut state.creatures, enemy.0)
+        .expect("enemy")
+        .current_hp = 0;
+    assert_eq!(
+        sts2_core::card_effects::gain_block_ally(&mut state, 0, 5),
+        0
+    );
+    assert_eq!(state.allies[0].block, 5, "the combat is ending");
+}

@@ -163,6 +163,7 @@ const SFX_MAPS: { version: string; path: string }[] = [
   { version: "v0.107.1", path: resolve(WEB_ROOT, "public/sfx_map.json") },
   { version: "v0.111.0", path: resolve(WEB_ROOT, "public/v0.111.0/sfx_map.json") },
   { version: "v0.113.0", path: resolve(WEB_ROOT, "public/v0.113.0/sfx_map.json") },
+  { version: "v0.114.0", path: resolve(WEB_ROOT, "public/v0.114.0/sfx_map.json") },
 ];
 
 // The maps and the audio are extracted from a game install (`just

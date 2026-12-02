@@ -163,3 +163,77 @@ fn disabled_cook_is_not_offered() {
     assert!(!actions.contains(&RunAction::RestOption { idx: cook }));
     assert!(actions.contains(&RunAction::RestOption { idx: 0 }));
 }
+
+/// GH #2060: C# builds the option list once (`RestSiteSynchronizer
+/// .BeginRestSite`, v0.114.0 `RestSiteSynchronizer.cs:91-103`) and a Tent
+/// pick only removes the chosen entry (`ChooseOption`, `:174-215`). A relic
+/// gained mid-visit adds nothing: a Dig that pulls Girya offers no Lift.
+#[test]
+fn tent_dig_that_pulls_girya_adds_no_lift() {
+    let mut rm = rest_site(true);
+    rm.run_state.relics.push(RelicId::Shovel);
+    rm.run_state.relic_grab_bag_by_rarity.clear();
+    for rarity in [
+        sts2_core::RelicRarity::Common,
+        sts2_core::RelicRarity::Uncommon,
+        sts2_core::RelicRarity::Rare,
+    ] {
+        rm.run_state
+            .relic_grab_bag_by_rarity
+            .insert(rarity, vec![RelicId::Girya]);
+    }
+    let opts = rm.enter_rest_site();
+    let dig = opts
+        .iter()
+        .position(|o| matches!(o, RestSiteOption::Dig))
+        .expect("Shovel adds Dig");
+    rm.take_action(RunAction::RestOption { idx: dig });
+    assert!(rm.run_state.relics.contains(&RelicId::Girya), "dug Girya");
+    assert_eq!(rm.phase(), Phase::RestSite);
+    assert_eq!(
+        rm.run_state.rest_site_options(),
+        vec![
+            RestSiteOption::Rest,
+            RestSiteOption::Smith { enabled: true }
+        ],
+        "the visit's list is the one built on entry, minus Dig"
+    );
+}
+
+/// GH #2060, v0.111.0: two Byrdonis Eggs give two Hatches (no dedupe before
+/// v0.113.1). Hatching turns both eggs into Byrd Swoops (Byrdpip
+/// `AfterObtained`), but C#'s list still holds the second Hatch.
+#[test]
+fn tent_keeps_the_second_hatch_after_the_eggs_hatch() {
+    let mut rm = rest_site(true);
+    rm.run_state.game_version = sts2_core::GameVersion::V0_111_0;
+    for _ in 0..2 {
+        rm.run_state.master_deck.push(Card {
+            card_id: CardId::ByrdonisEgg,
+            ..Card::pod_defaults()
+        });
+    }
+    let opts = rm.enter_rest_site();
+    let hatch = opts
+        .iter()
+        .position(|o| matches!(o, RestSiteOption::Hatch))
+        .expect("eggs add Hatch");
+    rm.take_action(RunAction::RestOption { idx: hatch });
+    assert!(
+        !rm.run_state
+            .master_deck
+            .iter()
+            .any(|c| c.card_id == CardId::ByrdonisEgg),
+        "Byrdpip transformed the eggs"
+    );
+    assert_eq!(rm.phase(), Phase::RestSite);
+    assert_eq!(
+        rm.run_state
+            .rest_site_options()
+            .iter()
+            .filter(|o| matches!(o, RestSiteOption::Hatch))
+            .count(),
+        1,
+        "the second Hatch stays on the list"
+    );
+}

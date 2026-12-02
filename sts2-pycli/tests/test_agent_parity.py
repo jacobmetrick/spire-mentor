@@ -143,10 +143,19 @@ def test_classify_names_the_known_gaps_and_leaves_the_rest_new() -> None:
     assert ap.classify("rewards", "cs", ("take_reward", "gold", "10")) is None
     assert ap.classify("rewards", "cs", ("use_potion_ooc", "X")) is None
     assert "event_reward_screen" not in ap.KNOWN_GAPS
+    # Rust rerolls its own card rewards since #1608; a C#-only Reroll is an
+    # event's or relic's own slate (#1994).
     assert (
         ap.classify("card_reward", "cs", ("card_reward_alternative", "REROLL"))
         == "driftwood_reroll"
     )
+    assert ap.KNOWN_GAPS["driftwood_reroll"].issue == "#1994"
+    assert (
+        ap.classify("card_reward", "cs", ("card_reward_alternative", "SACRIFICE"))
+        == "paels_wing_view"
+    )
+    # A Rust-only Reroll is NEW.
+    assert ap.classify("card_reward", "rs", ("card_reward_alternative", "REROLL")) is None
     assert (
         ap.classify("crystal_sphere", "cs", ("crystal_sphere_click", 1, 2, "big"))
         == "crystal_sphere"
@@ -171,6 +180,7 @@ def test_classify_names_the_known_gaps_and_leaves_the_rest_new() -> None:
     assert ap.classify("combat_play", "rs", ("play_card", "BASH", False, 0)) is None
     for gap in (
         "driftwood_reroll",
+        "paels_wing_view",
         "crystal_sphere",
         "double_down_withheld",
     ):
@@ -228,10 +238,10 @@ def test_pick_n_select_offers_no_single_pick() -> None:
     assert playable[0].kw == {"indices": "0,1"}
 
 
-def test_one_sided_selects_name_their_gap() -> None:
-    assert ap.classify_cs_alone_select("CARD.ENTROPY") == "turn_start_pick"
-    assert ap.classify_cs_alone_select("CARD.DUAL_WIELD") == "turn_start_pick"
-    assert ap.classify_cs_alone_select("CARD.HAVOC") is None
+def test_one_sided_selects_have_no_known_gap() -> None:
+    # #1609 closed: Rust asks Entropy's and Dual Wield's picks too.
+    assert "turn_start_pick" not in ap.KNOWN_GAPS
+    assert not hasattr(ap, "classify_cs_alone_select")
     # #1623 / #1624 closed: a Rust-only select has no known gap any more.
     assert "select_after_combat_end" not in ap.KNOWN_GAPS
     assert "forced_deck_select" not in ap.KNOWN_GAPS

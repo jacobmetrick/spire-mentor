@@ -61,9 +61,10 @@ def test_moves_are_inferred_from_the_shown_intents_alone():
                 else:
                     wrong.append((fight["encounter"], t, g["move_state"]))
     # 98% over every v0.111.0 encounter (2026-11-20); these long fights are
-    # the hard end of it.
+    # the hard end of it. 184/201 before the catalog listed every intent and
+    # each move's successors (GH #1967), 200/201 after.
     assert total > 150
-    assert right / total >= 0.9, (right, total, wrong[:10])
+    assert right / total >= 0.97, (right, total, wrong[:10])
 
 
 def test_an_enemy_is_tracked_by_its_combat_id_through_another_ones_death():
@@ -88,18 +89,35 @@ def test_an_enemy_is_tracked_by_its_combat_id_through_another_ones_death():
     assert tracker.enemies[12] is survivor
 
 
-@pytest.mark.parametrize("encounter", ["QUEEN_BOSS", "TEST_SUBJECT_BOSS"])
-def test_an_act3_boss_fight_is_tracked_on_its_own_build(game, encounter):
+@pytest.mark.parametrize(
+    ("encounter", "seed"),
+    [
+        ("QUEEN_BOSS", "MVBOSS"),
+        ("TEST_SUBJECT_BOSS", "MVBOSS"),
+        ("BATTLEWORN_DUMMY_EVENT_V2_ENCOUNTER", "MVBOSS"),
+        ("THE_OBSCURA_NORMAL", "MVBOSS"),
+        # MVBOSS never rolls SWIPE_RANDOM; MVFOG0 does, twice.
+        ("FOGMOG_NORMAL", "MVFOG0"),
+    ],
+)
+def test_an_act3_boss_fight_is_tracked_on_its_own_build(game, encounter, seed):
     """GH #1933: the catalog is the fight's build's (v0.111.0 renamed the
     TorchHeadAmalgam's moves), and the Queen's CardDebuff opening matches.
     A move the fight's machine lacks left the rebuilt enemy AI-less, rolling
-    a stand-in Attack 5 every turn."""
+    a stand-in Attack 5 every turn. The Battleworn Dummy's NOTHING_MOVE
+    shows no intent at all.
+
+    GH #1967: moves behind one random branch that the forecast's likeliest
+    walk never shows. The Obscura's HARDENING_STRIKE (Attack + Defend) was
+    read as PIERCING_GAZE (Attack) once Strength brought the shown damage
+    near the latter's; Fogmog's SWIPE_RANDOM as SWIPE, the same telegraph,
+    though only SWIPE_RANDOM can follow SWIPE."""
     import json as _json
 
     from test_referee_rng import Host
 
     aliases = _aliases()
-    state = game.start(character="Ironclad", seed="MVBOSS", ascension=10)
+    state = game.start(character="Ironclad", seed=seed, ascension=10)
     game.skip_neow(state)
     game.set_player(hp=999, max_hp=999, deck=["DEFEND_IRONCLAD"] * 10, relics=[], potions=[])
     full = game.enter_room("combat", encounter=encounter)
@@ -119,24 +137,34 @@ def test_an_act3_boss_fight_is_tracked_on_its_own_build(game, encounter):
                 ):
                     wrong.append((enemy["id"], enemy["move_state"], guess["move_state"]))
             full = game.end_turn()
-    assert total >= 8
+    # The dummy event ends after three turns.
+    assert total >= (3 if "DUMMY" in encounter else 8)
     assert not wrong, wrong
 
 
 def test_a_reviving_corpse_is_rebuilt_on_its_revive_move(game):
     """GH #1933: the Test Subject's corpse sits in ``dead_enemies`` until its
     RESPAWN. Rebuilt without a move, it came back AI-less, rolling a
-    stand-in Attack 5 where the boss telegraphs its next form's opening."""
+    stand-in Attack 5 where the boss telegraphs its next form's opening.
+    The views go through ``RefereeGame._enrich``, the search agent's path:
+    a lone corpse leaves no living enemy, which used to skip the tracker."""
     import json as _json
 
+    from bench_agents.referee_game import RefereeGame
     from sts2_hint import adapter
     from test_referee_rng import Host
+
+    class _Bench:
+        def info(self):
+            return {"game_version": "v0.111.0"}
+
+    referee = RefereeGame(_Bench())
+    referee.character, referee.ascension = "Ironclad", 10
 
     state = game.start(character="Ironclad", seed="MVREVIVE", ascension=10)
     game.skip_neow(state)
     game.set_player(hp=9999, max_hp=9999, deck=["BLUDGEON"] * 10, relics=[], potions=[])
     full = game.enter_room("combat", encounter="TEST_SUBJECT_BOSS")
-    tracker = MoveTracker("Ironclad", 10, "v0.111.0")
     revived = 0
     with Host(referee=True) as host:
         for _ in range(30):
@@ -151,17 +179,11 @@ def test_a_reviving_corpse_is_rebuilt_on_its_revive_move(game):
             if full.get("decision") != "combat_play":
                 break
             view = _json.loads(host.send(cmd="referee_project", payload=full)["view"])
-            alive, dead = tracker.infer_board(view)
-            board = {**view, "game_version": "v0.111.0"}
-            for enemy, guess in [
-                *zip(board["enemies"], alive),
-                *zip(board.get("dead_enemies") or [], dead),
-            ]:
-                enemy["move_state"], enemy["ai"] = guess["move_state"], guess["ai"]
+            board = referee._enrich(view)
             if not board.get("dead_enemies"):
                 full = game.end_turn()
                 continue
-            assert [g["move_state"] for g in dead] == ["RESPAWN"]
+            assert [e["move_state"] for e in board["dead_enemies"]] == ["RESPAWN"]
             rebuilt = sts2_rs.state_from_dict(
                 adapter.translate(board, character="Ironclad", ascension=10)
             )

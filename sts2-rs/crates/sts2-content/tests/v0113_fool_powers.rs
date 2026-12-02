@@ -233,6 +233,41 @@ fn lullaby_blocks_once_after_all_three_notes() {
     assert_eq!(s.player.block - before, wah_ki_block);
 }
 
+/// GH #2052: `LullabyPower.AfterApplied` (all three notes already played →
+/// `ProccdThisTurn`) runs only when `PowerCmd.Apply` makes a NEW instance
+/// (PowerCmd.cs:159); a stack onto a live Lullaby only runs `ModifyAmount`
+/// (PowerCmd.cs:81-91, 220-275). So a stack after the notes, before the live
+/// instance procced, leaves the proc to the next `AfterCardPlayed`, at the
+/// stacked amount. A fresh apply after the notes counts as procced.
+#[test]
+fn lullaby_after_applied_fires_only_on_a_fresh_instance() {
+    let defend_block = {
+        let mut base = fool_state();
+        let b = base.player.block;
+        play(&mut base, CardId::DefendFool, false, None);
+        base.player.block - b
+    };
+    for stack in [true, false] {
+        let mut s = fool_state();
+        play(&mut s, CardId::WahCho, false, Some(0));
+        play(&mut s, CardId::WahKi, false, Some(0));
+        if stack {
+            // A live instance that has not procced this turn.
+            add_player_power(&mut s, 90, PowerKind::Lullaby, 5);
+        }
+        let player = s.player.creature_uid.expect("player");
+        sts2_core::card_effects::apply_power_to_creature(&mut s, player, PowerKind::Lullaby, 3);
+        let before = s.player.block;
+        play(&mut s, CardId::DefendFool, false, None);
+        let extra = if stack { 8 } else { 0 };
+        assert_eq!(
+            s.player.block - before,
+            defend_block + extra,
+            "stack={stack}"
+        );
+    }
+}
+
 #[test]
 fn motif_draws_on_the_turns_only_play_of_a_note() {
     let mut s = fool_state();
@@ -271,6 +306,43 @@ fn ecstasy_turns_sadness_into_joy() {
     assert_eq!(h.iter().filter(|c| **c == CardId::Joy).count(), 1);
     assert_eq!(h.iter().filter(|c| **c == CardId::Sadness).count(), 1);
     assert_eq!(h[1], CardId::DefendFool);
+}
+
+/// GH #2042: Ecstasy 2 transforms the shuffled Sadness in ONE
+/// `CardCmd.Transform(list)` batch (EcstasyPower.cs:39-47, CardCmd.cs:394-446):
+/// hand [S_a, X, S_b] picked a then b gives [Joy, Joy, X], picked b then a
+/// [Joy_a, X, Joy_b]. One in-place swap per Sadness gave [Joy, X, Joy] for both.
+#[test]
+fn ecstasy_transforms_its_sadness_as_one_batch() {
+    let mut seen = [false; 2];
+    for seed in 0..32_i32 {
+        let mut s = fool_state();
+        s.run_rng.combat_card_selection = sts2_core::dotnet_rng::Rng::new(seed);
+        let _ = push_hand(&mut s, CardId::Sadness, false);
+        let _ = push_hand(&mut s, CardId::DefendFool, false);
+        let _ = push_hand(&mut s, CardId::Sadness, false);
+        let (sad_a, x, sad_b) = (s.player.hand[0], s.player.hand[1], s.player.hand[2]);
+        let mut probe = s.run_rng.combat_card_selection.clone();
+        let mut order = [sad_a, sad_b];
+        probe.shuffle_for(V113, &mut order);
+        fool::ecstasy_after_player_turn_start(&mut s, 2);
+        let hand: Vec<_> = s.player.hand.to_vec();
+        assert_eq!(hand.len(), 3);
+        assert_eq!(
+            hand_ids(&s).iter().filter(|c| **c == CardId::Joy).count(),
+            2
+        );
+        if order[0] == sad_a {
+            seen[0] = true;
+            assert_eq!(hand[2], x, "seed {seed}: picked a then b -> [Joy, Joy, X]");
+        } else {
+            seen[1] = true;
+            assert_eq!(hand[1], x, "seed {seed}: picked b then a -> [Joy, X, Joy]");
+            // The Joy for a (minted second) sits at slot 0.
+            assert!(hand[0].get() > hand[2].get(), "seed {seed}: {hand:?}");
+        }
+    }
+    assert_eq!(seen, [true, true], "both pick orders were exercised");
 }
 
 #[test]
@@ -455,6 +527,25 @@ fn simpleton_skips_unplayable_and_loops_amount_times() {
     let played = discard_ids(&s);
     assert_eq!(played, vec![CardId::StrikeIronclad, CardId::Bash]);
     assert_eq!(enemy_hp(&s), hp - 6 - 8);
+}
+
+/// `SimpletonPower` loops `for (i = 0; i < base.Amount; i++)` and re-reads
+/// `Amount` each pass: a Simpleton card auto-played by the batch raises it,
+/// so the batch plays one more card (Fool:1181 random-loadout, v0.114.0).
+#[test]
+fn simpleton_batch_rereads_amount_after_playing_a_simpleton() {
+    let mut s = fool_state();
+    let _ = push_hand(&mut s, CardId::SimpletonCard, false);
+    // X cost sorts last (999999999), so Simpleton is the first pick.
+    let _ = push_hand(&mut s, CardId::Malaise, false);
+    add_player_power(&mut s, 91, PowerKind::Simpleton, 1);
+    let _ = sts2_core::combat_loop::end_player_turn_phase_one(&mut s);
+    assert_eq!(s.player_power_amount(PowerKind::Simpleton), 2);
+    assert!(
+        s.player.hand.is_empty(),
+        "the raised Amount auto-played Malaise too: hand {:?}",
+        hand_ids(&s)
+    );
 }
 
 /// GH #1337: Stampede and Simpleton both listen on
@@ -645,4 +736,71 @@ fn wah_hammer_doubles_strength_too() {
     let hp = enemy_hp(&s);
     play(&mut s, CardId::WahHammer, false, Some(0));
     assert_eq!(hp - enemy_hp(&s), (9 + 3) * 2);
+}
+
+/// Builds Motif + Lost Lute + Stratagem with an empty draw pile, so Motif's
+/// draw reshuffles and `Hook.AfterShuffle` opens the Stratagem pick inside
+/// Motif's `AfterCardPlayed`. C# awaits each listener (Hook.cs:422-430), so
+/// Lost Lute's auto-play waits for the pick.
+fn motif_stratagem_lost_lute_state() -> CombatState {
+    let mut s = fresh(GameVersion::V0_114_0, CharacterId::Fool);
+    s.player.energy = 5;
+    let _ = push_hand(&mut s, CardId::Wound, false);
+    for id in [
+        CardId::StrikeFool,
+        CardId::DefendFool,
+        CardId::Wound,
+        CardId::KiWhip,
+    ] {
+        let u = new_card(&mut s, id, false);
+        s.player.discard.push(u);
+    }
+    add_player_power(&mut s, 90, PowerKind::Motif, 1);
+    add_player_power(&mut s, 91, PowerKind::LostLute, 1);
+    add_player_power(&mut s, 92, PowerKind::Stratagem, 1);
+    s
+}
+
+fn assert_parked_on_the_stratagem_pick(s: &CombatState) {
+    let pc = s.pending_choice.as_ref().expect("Stratagem pick");
+    assert_eq!(pc.kind, sts2_core::ChoiceKind::AddFromDrawToHand);
+    assert_eq!(pc.options.len(), 4);
+    assert_eq!(s.player.draw.len(), 4, "Lost Lute waits for the pick");
+    assert!(s.player.discard.is_empty(), "nothing auto-played yet");
+}
+
+/// A hand play: Lost Lute runs after Motif's pick (Fool:1162, v0.114.0).
+#[test]
+fn lost_lute_waits_for_a_pick_motifs_draw_opened() {
+    let mut s = motif_stratagem_lost_lute_state();
+    play(&mut s, CardId::ChoFirm, false, None);
+    assert_parked_on_the_stratagem_pick(&s);
+    let _ = sts2_core::resolve_choice_atomic_apply(&mut s, &[0]);
+    assert!(s.pending_choice.is_none());
+    // The pick and Motif's draw of 1, then Lost Lute's auto-play off the top.
+    assert_eq!(
+        s.player.hand.len(),
+        3,
+        "Wound + pick + drawn: {:?}",
+        hand_ids(&s)
+    );
+    assert_eq!(s.player.draw.len(), 1);
+    assert_eq!(
+        discard_ids(&s).len(),
+        2,
+        "the auto-played card, then Cho Firm"
+    );
+    assert_eq!(discard_ids(&s)[1], CardId::ChoFirm);
+}
+
+/// The same under Simpleton's auto-play (Fool:1162 played Cho Firm there).
+#[test]
+fn lost_lute_waits_for_a_pick_in_a_simpleton_auto_play() {
+    let mut s = motif_stratagem_lost_lute_state();
+    let _ = push_hand(&mut s, CardId::ChoFirm, false);
+    add_player_power(&mut s, 93, PowerKind::Simpleton, 1);
+    let _ = sts2_core::combat_loop::end_player_turn_phase_one(&mut s);
+    assert_parked_on_the_stratagem_pick(&s);
+    let _ = sts2_core::resolve_choice_atomic_apply(&mut s, &[0]);
+    assert!(s.player.play.is_empty(), "Cho Firm reached its result pile");
 }

@@ -65,7 +65,7 @@
    "parent": null,
    "proven_loss": false,
    "proven_win": true,
-   "q": 1.2204,
+   "q": 1.22,
    "summary": {
     "enemies": [
      {
@@ -82,7 +82,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 58.5793,
+   "value_sum": 58.5579,
    "visits": 48,
    "wins": 48
   },
@@ -291,7 +291,7 @@
     17,
     20,
     26,
-    28
+    29
    ],
    "edges": [
     {
@@ -343,7 +343,7 @@
      "visits": 2
     },
     {
-     "child": 28,
+     "child": 29,
      "kind": "outcome",
      "label": "outcome #7",
      "outcome_ordinal": 7,
@@ -362,7 +362,7 @@
    "parent": 0,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.2195,
+   "q": 1.2177,
    "summary": {
     "enemies": [
      {
@@ -379,7 +379,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 14.634,
+   "value_sum": 14.6126,
    "visits": 12,
    "wins": 12
   },
@@ -388,11 +388,11 @@
    "chance_closed": false,
    "chance_draws": 0,
    "children": [
-    37
+    38
    ],
    "edges": [
     {
-     "child": 37,
+     "child": 38,
      "kind": "play",
      "label": "Bloodletting",
      "outcome_ordinal": null,
@@ -565,7 +565,7 @@
     16,
     19,
     22,
-    29,
+    28,
     35
    ],
    "edges": [
@@ -610,7 +610,7 @@
      "visits": 2
     },
     {
-     "child": 29,
+     "child": 28,
      "kind": "outcome",
      "label": "outcome #6",
      "outcome_ordinal": 6,
@@ -750,15 +750,15 @@
    "chance_closed": false,
    "chance_draws": 0,
    "children": [
-    32
+    31
    ],
    "edges": [
     {
-     "child": 32,
+     "child": 31,
      "kind": "play",
-     "label": "UltimateStrike",
+     "label": "Bloodletting",
      "outcome_ordinal": null,
-     "target_index": 0,
+     "target_index": null,
      "visits": 1
     }
    ],
@@ -772,8 +772,8 @@
    "outcome_ordinal": 1,
    "parent": 9,
    "proven_loss": false,
-   "proven_win": true,
-   "q": 1.2213,
+   "proven_win": false,
+   "q": 1.2159,
    "summary": {
     "enemies": [
      {
@@ -790,7 +790,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 2.4426,
+   "value_sum": 2.4319,
    "visits": 2,
    "wins": 2
   },
@@ -800,21 +800,21 @@
    "chance_draws": 0,
    "children": [
     23,
-    31
+    32
    ],
    "edges": [
     {
      "child": 23,
      "kind": "play",
-     "label": "Bash",
+     "label": "Bloodletting",
      "outcome_ordinal": null,
-     "target_index": 0,
+     "target_index": null,
      "visits": 1
     },
     {
-     "child": 31,
+     "child": 32,
      "kind": "play",
-     "label": "UltimateStrike",
+     "label": "Bash",
      "outcome_ordinal": null,
      "target_index": 0,
      "visits": 1
@@ -831,7 +831,7 @@
    "parent": 5,
    "proven_loss": false,
    "proven_win": true,
-   "q": 1.2213,
+   "q": 1.2177,
    "summary": {
     "enemies": [
      {
@@ -848,7 +848,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 3.6639,
+   "value_sum": 3.6531,
    "visits": 3,
    "wins": 3
   },
@@ -1015,9 +1015,9 @@
     {
      "child": 34,
      "kind": "play",
-     "label": "Bash",
+     "label": "Bloodletting",
      "outcome_ordinal": null,
-     "target_index": 0,
+     "target_index": null,
      "visits": 1
     }
    ],
@@ -1031,8 +1031,8 @@
    "outcome_ordinal": 3,
    "parent": 5,
    "proven_loss": false,
-   "proven_win": true,
-   "q": 1.2213,
+   "proven_win": false,
+   "q": 1.2159,
    "summary": {
     "enemies": [
      {
@@ -1049,7 +1049,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 2.4426,
+   "value_sum": 2.4319,
    "visits": 2,
    "wins": 2
   },
@@ -1227,9 +1227,9 @@
     {
      "child": 40,
      "kind": "play",
-     "label": "Bloodletting",
+     "label": "Bash",
      "outcome_ordinal": null,
-     "target_index": null,
+     "target_index": 0,
      "visits": 1
     }
    ],
@@ -1243,8 +1243,8 @@
    "outcome_ordinal": 4,
    "parent": 9,
    "proven_loss": false,
-   "proven_win": false,
-   "q": 1.2159,
+   "proven_win": true,
+   "q": 1.2213,
    "summary": {
     "enemies": [
      {
@@ -1261,7 +1261,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 2.4319,
+   "value_sum": 2.4426,
    "visits": 2,
    "wins": 2
   },
@@ -1272,34 +1272,34 @@
    "children": [],
    "edges": [],
    "id": 23,
-   "is_terminal": true,
+   "is_terminal": false,
    "kind": "play",
-   "label": "Bash",
+   "label": "Bloodletting",
    "losses": 0,
    "node_kind": "decision",
    "outcome_cap": 0,
    "outcome_ordinal": null,
    "parent": 13,
    "proven_loss": false,
-   "proven_win": true,
-   "q": 1.2213,
+   "proven_win": false,
+   "q": 1.2106,
    "summary": {
     "enemies": [
      {
-      "hp": 0,
+      "hp": 4,
       "max_hp": 43,
       "uid": 2
      }
     ],
-    "energy": 1,
+    "energy": 5,
     "player_block": 0,
-    "player_hp": 62,
+    "player_hp": 53,
     "player_max_hp": 80,
     "round": 4
    },
-   "target_index": 0,
+   "target_index": null,
    "ties": 0,
-   "value_sum": 1.2213,
+   "value_sum": 1.2106,
    "visits": 1,
    "wins": 1
   },
@@ -1486,12 +1486,12 @@
    "id": 28,
    "is_terminal": false,
    "kind": "outcome",
-   "label": "outcome #7",
+   "label": "outcome #6",
    "losses": 0,
    "node_kind": "decision",
    "outcome_cap": 0,
-   "outcome_ordinal": 7,
-   "parent": 5,
+   "outcome_ordinal": 6,
+   "parent": 9,
    "proven_loss": false,
    "proven_win": false,
    "q": 1.2213,
@@ -1524,12 +1524,12 @@
    "id": 29,
    "is_terminal": false,
    "kind": "outcome",
-   "label": "outcome #6",
+   "label": "outcome #7",
    "losses": 0,
    "node_kind": "decision",
    "outcome_cap": 0,
-   "outcome_ordinal": 6,
-   "parent": 9,
+   "outcome_ordinal": 7,
+   "parent": 5,
    "proven_loss": false,
    "proven_win": false,
    "q": 1.2213,
@@ -1598,9 +1598,47 @@
    "children": [],
    "edges": [],
    "id": 31,
+   "is_terminal": false,
+   "kind": "play",
+   "label": "Bloodletting",
+   "losses": 0,
+   "node_kind": "decision",
+   "outcome_cap": 0,
+   "outcome_ordinal": null,
+   "parent": 12,
+   "proven_loss": false,
+   "proven_win": false,
+   "q": 1.2106,
+   "summary": {
+    "enemies": [
+     {
+      "hp": 4,
+      "max_hp": 43,
+      "uid": 2
+     }
+    ],
+    "energy": 5,
+    "player_block": 0,
+    "player_hp": 53,
+    "player_max_hp": 80,
+    "round": 4
+   },
+   "target_index": null,
+   "ties": 0,
+   "value_sum": 1.2106,
+   "visits": 1,
+   "wins": 1
+  },
+  {
+   "chance_action": null,
+   "chance_closed": false,
+   "chance_draws": 0,
+   "children": [],
+   "edges": [],
+   "id": 32,
    "is_terminal": true,
    "kind": "play",
-   "label": "UltimateStrike",
+   "label": "Bash",
    "losses": 0,
    "node_kind": "decision",
    "outcome_cap": 0,
@@ -1617,45 +1655,7 @@
       "uid": 2
      }
     ],
-    "energy": 2,
-    "player_block": 0,
-    "player_hp": 62,
-    "player_max_hp": 80,
-    "round": 4
-   },
-   "target_index": 0,
-   "ties": 0,
-   "value_sum": 1.2213,
-   "visits": 1,
-   "wins": 1
-  },
-  {
-   "chance_action": null,
-   "chance_closed": false,
-   "chance_draws": 0,
-   "children": [],
-   "edges": [],
-   "id": 32,
-   "is_terminal": true,
-   "kind": "play",
-   "label": "UltimateStrike",
-   "losses": 0,
-   "node_kind": "decision",
-   "outcome_cap": 0,
-   "outcome_ordinal": null,
-   "parent": 12,
-   "proven_loss": false,
-   "proven_win": true,
-   "q": 1.2213,
-   "summary": {
-    "enemies": [
-     {
-      "hp": 0,
-      "max_hp": 43,
-      "uid": 2
-     }
-    ],
-    "energy": 2,
+    "energy": 1,
     "player_block": 0,
     "player_hp": 62,
     "player_max_hp": 80,
@@ -1712,34 +1712,34 @@
    "children": [],
    "edges": [],
    "id": 34,
-   "is_terminal": true,
+   "is_terminal": false,
    "kind": "play",
-   "label": "Bash",
+   "label": "Bloodletting",
    "losses": 0,
    "node_kind": "decision",
    "outcome_cap": 0,
    "outcome_ordinal": null,
    "parent": 17,
    "proven_loss": false,
-   "proven_win": true,
-   "q": 1.2213,
+   "proven_win": false,
+   "q": 1.2106,
    "summary": {
     "enemies": [
      {
-      "hp": 0,
+      "hp": 4,
       "max_hp": 43,
       "uid": 2
      }
     ],
-    "energy": 1,
+    "energy": 5,
     "player_block": 0,
-    "player_hp": 62,
+    "player_hp": 53,
     "player_max_hp": 80,
     "round": 4
    },
-   "target_index": 0,
+   "target_index": null,
    "ties": 0,
-   "value_sum": 1.2213,
+   "value_sum": 1.2106,
    "visits": 1,
    "wins": 1
   },
@@ -1748,11 +1748,11 @@
    "chance_closed": false,
    "chance_draws": 0,
    "children": [
-    38
+    37
    ],
    "edges": [
     {
-     "child": 38,
+     "child": 37,
      "kind": "play",
      "label": "Bash",
      "outcome_ordinal": null,
@@ -1837,44 +1837,6 @@
    "children": [],
    "edges": [],
    "id": 37,
-   "is_terminal": false,
-   "kind": "play",
-   "label": "Bloodletting",
-   "losses": 0,
-   "node_kind": "decision",
-   "outcome_cap": 0,
-   "outcome_ordinal": null,
-   "parent": 6,
-   "proven_loss": false,
-   "proven_win": false,
-   "q": 1.2106,
-   "summary": {
-    "enemies": [
-     {
-      "hp": 4,
-      "max_hp": 43,
-      "uid": 2
-     }
-    ],
-    "energy": 5,
-    "player_block": 0,
-    "player_hp": 53,
-    "player_max_hp": 80,
-    "round": 4
-   },
-   "target_index": null,
-   "ties": 0,
-   "value_sum": 1.2106,
-   "visits": 1,
-   "wins": 1
-  },
-  {
-   "chance_action": null,
-   "chance_closed": false,
-   "chance_draws": 0,
-   "children": [],
-   "edges": [],
-   "id": 38,
    "is_terminal": true,
    "kind": "play",
    "label": "Bash",
@@ -1903,6 +1865,44 @@
    "target_index": 0,
    "ties": 0,
    "value_sum": 1.2213,
+   "visits": 1,
+   "wins": 1
+  },
+  {
+   "chance_action": null,
+   "chance_closed": false,
+   "chance_draws": 0,
+   "children": [],
+   "edges": [],
+   "id": 38,
+   "is_terminal": false,
+   "kind": "play",
+   "label": "Bloodletting",
+   "losses": 0,
+   "node_kind": "decision",
+   "outcome_cap": 0,
+   "outcome_ordinal": null,
+   "parent": 6,
+   "proven_loss": false,
+   "proven_win": false,
+   "q": 1.2106,
+   "summary": {
+    "enemies": [
+     {
+      "hp": 4,
+      "max_hp": 43,
+      "uid": 2
+     }
+    ],
+    "energy": 5,
+    "player_block": 0,
+    "player_hp": 53,
+    "player_max_hp": 80,
+    "round": 4
+   },
+   "target_index": null,
+   "ties": 0,
+   "value_sum": 1.2106,
    "visits": 1,
    "wins": 1
   },
@@ -1951,34 +1951,34 @@
    "children": [],
    "edges": [],
    "id": 40,
-   "is_terminal": false,
+   "is_terminal": true,
    "kind": "play",
-   "label": "Bloodletting",
+   "label": "Bash",
    "losses": 0,
    "node_kind": "decision",
    "outcome_cap": 0,
    "outcome_ordinal": null,
    "parent": 22,
    "proven_loss": false,
-   "proven_win": false,
-   "q": 1.2106,
+   "proven_win": true,
+   "q": 1.2213,
    "summary": {
     "enemies": [
      {
-      "hp": 4,
+      "hp": 0,
       "max_hp": 43,
       "uid": 2
      }
     ],
-    "energy": 5,
+    "energy": 1,
     "player_block": 0,
-    "player_hp": 53,
+    "player_hp": 62,
     "player_max_hp": 80,
     "round": 4
    },
-   "target_index": null,
+   "target_index": 0,
    "ties": 0,
-   "value_sum": 1.2106,
+   "value_sum": 1.2213,
    "visits": 1,
    "wins": 1
   },

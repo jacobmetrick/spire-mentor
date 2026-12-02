@@ -45,7 +45,7 @@ pub const GRID_SIZE: i32 = 11;
 const MAX_POPULATE_ATTEMPTS: u32 = 10;
 
 /// `CrystalSphereCardReward.ToReward`: `new CardReward(options, 3, owner)`.
-const CARD_REWARD_OPTIONS: usize = 3;
+pub(crate) const CARD_REWARD_OPTIONS: usize = 3;
 
 /// The oracle's headless cell policy (`RunSimulator.cs`
 /// `CrystalSphereSweepCenters`): Big tool, two rows of three 3x3 blocks
@@ -556,16 +556,16 @@ fn offer_rewards(state: &mut RunState, rng: &mut Rng, revealed: &[CrystalSphereI
             }
         }
     }
+    // The card rewards keep the event Rng as their reroll stream (GH #2061).
+    state.crystal_sphere_reward_rng = Some(rng.clone());
     let keys: Vec<u8> = rewards
         .iter()
         .map(|(reward, _)| reward.rewards_set_index())
         .collect();
-    let mut slots: Vec<Option<SphereReward>> = rewards
-        .into_iter()
-        .map(|(reward, _)| Some(reward))
-        .collect();
+    let mut slots: Vec<Option<(SphereReward, Option<CardRarity>)>> =
+        rewards.into_iter().map(Some).collect();
     for i in rewards_set_order(&keys) {
-        let Some(reward) = slots[i].take() else {
+        let Some((reward, card_rarity)) = slots[i].take() else {
             continue;
         };
         match reward {
@@ -576,9 +576,17 @@ fn offer_rewards(state: &mut RunState, rng: &mut Rng, revealed: &[CrystalSphereI
             SphereReward::Relic(Some(id)) => state.obtain_relic(id),
             // An empty slate would read as an unrolled sentinel to the drain;
             // the owner's pool always has cards of each rarity.
-            SphereReward::Cards(cards) if !cards.is_empty() => state.pending_rewards.push(
-                sts2_core::Reward::Card(sts2_core::CardReward::from_cards(&cards)),
-            ),
+            SphereReward::Cards(cards) if !cards.is_empty() => {
+                // `WithRngOverride(rng)` options (CrystalSphereCardReward.cs:50):
+                // a Driftwood reroll draws on the event Rng again.
+                let rarity = crate::cards::spec_index::card_to_reward_rarity(
+                    card_rarity.expect("card reward carries its rarity"),
+                );
+                state.pending_rewards.push(sts2_core::Reward::Card(
+                    sts2_core::CardReward::from_cards(&cards)
+                        .with_reroll(sts2_core::runstate::EventCardRoll::CrystalSphere { rarity }),
+                ));
+            }
             SphereReward::Cards(_) | SphereReward::Potion(None) | SphereReward::Relic(None) => {}
         }
     }

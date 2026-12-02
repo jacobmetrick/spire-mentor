@@ -338,7 +338,7 @@ export default function RunLauncher({
               </p>
               <div className="gs-launch-knobs">
                 <label title={e2eAvailable
-                  ? t("Brain: Heuristic drives card rewards / shops / events / map / rest while the combat MCTS agent searches every fight. Instinct is one transformer that makes EVERY decision, fights included, with no search (Ironclad, Silent, Defect, Regent and Necrobinder on v0.111.0, the Fool on v0.113.0; its ~21 MB net downloads the first time you pick it).")
+                  ? t("Brain: Heuristic drives card rewards / shops / events / map / rest while the combat MCTS agent searches every fight. Instinct is one transformer that makes EVERY decision, fights included, with no search (Ironclad, Silent, Defect, Regent and Necrobinder on v0.111.0, the Fool on v0.114.0; its ~21 MB net downloads the first time you pick it).")
                   : t("Off-combat brain: the heuristic drives card rewards / shops / events / map / rest. Combat itself is always searched by the combat MCTS agent.")}>
                   {t("brain")}{" "}
                   <select

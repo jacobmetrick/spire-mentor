@@ -696,6 +696,8 @@ pub fn graft_run(state: &Value, version: &str) -> Result<(RunManager, Vec<String
         rm.run_state.remove_relic_from_grab_bags(id);
     }
     rm.run_state.relics = live;
+    // The Wuppy's saved HPs (GH #1522): its pickup filled in 60/60.
+    snap.graft_wuppy_hp(&mut rm.run_state);
     // A wax relic Toy Box melted is still held but does nothing (C#
     // `RelicModel.IsMelted`, the screen's `melted`). Left active, a melted
     // Shovel or Girya added Dig / Lift the game's rest site does not show;
@@ -896,6 +898,24 @@ pub(crate) mod tests {
             .collect();
         v.sort();
         json!(v)
+    }
+
+    /// The Fool's run rebuilds like the other five characters'. The rebuild's
+    /// character table left "FOOL" out, so Instinct had no run for any Fool
+    /// screen and a live Fool run stalled on its first map screen.
+    #[test]
+    fn a_fool_run_rebuilds() {
+        sts2_e2e::env::ensure_engine_installed();
+        let reference = screen_map(&reference_run(1));
+        let mut msg = seedless_message(&reference, 1);
+        msg["run_state"]["character"] = json!("FOOL");
+        msg["run_state"]["master_deck"] = json!([
+            {"id": "STRIKE_FOOL", "upgraded": 0},
+            {"id": "DEFEND_FOOL", "upgraded": 0},
+        ]);
+        msg["run_state"]["relics"] = json!([{"id": "SONG_BOW"}]);
+        let (rm, _) = graft_run(&msg, "v0.113.0").expect("graft");
+        assert_eq!(rm.run_state.character_id, sts2_core::CharacterId::Fool);
     }
 
     /// GH #1848: the rebuilt belt is the screen's, whatever the relics'
@@ -1140,6 +1160,44 @@ pub(crate) mod tests {
                 "{notes:?}"
             );
         }
+    }
+
+    /// GH #1522: the Wuppy relic's two saved HPs are the live run's. Its
+    /// `CurrentHp` is the counter the screen shows; its `MaxHp` rides the
+    /// mod's `max_hp` (the headless host's `vars.MaxHp`). The graft used to
+    /// keep only the id, so every Wuppy came back at `AfterObtained`'s 60/60:
+    /// a cautious one (30 max) healed to 60 at a Restore it could not take.
+    #[test]
+    fn a_wuppys_saved_hp_carries_over() {
+        use sts2_core::runstate::RestSiteOption;
+        use sts2_core::RelicId;
+        // Wuppy's pickup and rest-site listeners are content callbacks.
+        sts2_content::relics::dispatch::install_default_registry();
+        for wuppy in [
+            json!({"id": "WUPPY", "counter": 12, "max_hp": 30}),
+            json!({"id": "WUPPY", "counter": 12, "vars": {"MaxHp": 30, "CurrentHp": 12}}),
+        ] {
+            let mut msg = seedless_message(&screen_map(&reference_run(1)), 1);
+            msg["run_state"]["relics"] = json!([{"id": "BURNING_BLOOD"}, wuppy]);
+            let (rm, notes) = graft_run(&msg, "v0.113.0").expect("graft");
+            let rs = &rm.run_state;
+            assert_eq!(rs.wuppy_max_hp, 30, "{wuppy}: {notes:?}");
+            assert_eq!(rs.relic_counters.get(&RelicId::Wuppy), Some(&12), "{wuppy}");
+            let restore: Vec<_> = rs
+                .rest_site_options()
+                .into_iter()
+                .filter(|o| matches!(o, RestSiteOption::Restore { .. }))
+                .collect();
+            assert_eq!(restore, [RestSiteOption::Restore { enabled: true }]);
+        }
+        // A mod without the field: the counter still carries, MaxHp is the
+        // `AfterObtained` default.
+        let mut msg = seedless_message(&screen_map(&reference_run(1)), 1);
+        msg["run_state"]["relics"] =
+            json!([{"id": "BURNING_BLOOD"}, {"id": "WUPPY", "counter": 0}]);
+        let (rm, _) = graft_run(&msg, "v0.113.0").expect("graft");
+        assert_eq!(rm.run_state.wuppy_max_hp(), 60);
+        assert_eq!(rm.run_state.relic_counters.get(&RelicId::Wuppy), Some(&0));
     }
 
     /// A relic's counter the board shows is the rebuilt run's: Book of Five

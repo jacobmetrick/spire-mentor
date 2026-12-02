@@ -555,6 +555,40 @@ fn strangle_flashes_on_the_marked_enemy_only_for_a_registered_card() {
     assert_eq!(flash_rows(&state, PowerKind::Strangle), 1);
 }
 
+/// GH #2069: `StranglePower.AfterSideTurnEnd` removes the power only when
+/// `participants.Contains(Owner)` (v0.111.0 / v0.113.1 / v0.114.0
+/// StranglePower.cs:59-64), i.e. at the marked ENEMY's turn end. It stays
+/// through the enemy turn, so a Hellraiser auto-play then still ticks it.
+#[test]
+fn strangle_survives_the_players_turn_end_and_goes_at_the_enemys() {
+    let mut state = CombatState::default();
+    let enemy = add_enemy(&mut state, 100);
+    sts2_core::card_effects::apply_power_to_enemy(&mut state, enemy, PowerKind::Strangle, 2);
+    let strangle = |s: &CombatState| {
+        s.powers
+            .iter()
+            .any(|p| p.kind == PowerKind::Strangle && p.amount > 0)
+    };
+    sts2_core::hooks::dispatch_after_turn_end(&mut state, &TurnSideCtx { side: Side::Player });
+    assert!(strangle(&state), "the player's turn end keeps Strangle");
+    // An enemy-side card play (Hellraiser off a Centennial Puzzle draw) ticks
+    // it: StranglePower.BeforeCardPlayed / AfterCardPlayed have no side guard.
+    state.side = Side::Enemy;
+    let hp = |s: &CombatState| {
+        s.creatures
+            .iter()
+            .find(|c| c.id == enemy.0)
+            .expect("enemy")
+            .current_hp
+    };
+    let before = hp(&state);
+    sts2_core::hooks::dispatch_before_card_played_powers(&mut state, 1, false);
+    sts2_core::hooks::dispatch_after_card_played(&mut state, &CardCtx::default());
+    assert_eq!(hp(&state), before - 2, "the enemy-turn play deals the tick");
+    sts2_core::hooks::dispatch_after_turn_end(&mut state, &TurnSideCtx { side: Side::Enemy });
+    assert!(!strangle(&state), "the enemy's own turn end removes it");
+}
+
 // ── the inherited TemporaryStrength / TemporaryDexterity flash ────────
 
 /// `TemporaryStrengthPower.cs:177` and `TemporaryDexterityPower.cs:173` are

@@ -88,10 +88,11 @@ pub(crate) fn play_knife_trap(
         // rest unupgraded (GH #1150).
         if upgraded && !sts2_core::combat_loop::combat_is_ending(state) {
             let idx = uid.0.get() as usize - 1;
+            let version = state.game_version;
             if let Some(card) = state.cards.get_mut(idx) {
                 if !card.upgraded {
-                    card.upgraded = true;
-                    crate::cards::spec_index::apply_spec_upgrade(card);
+                    // The build's `OnUpgrade`, not v0.107.1's table.
+                    let _ = card.upgrade_for(version);
                 }
             }
         }

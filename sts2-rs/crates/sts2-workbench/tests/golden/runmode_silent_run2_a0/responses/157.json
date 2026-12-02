@@ -1,3 +1,8 @@
 {
- "detail": "step 101 out of range (0..95)"
+ "combat_boss_sims": 4000,
+ "combat_sims": 12,
+ "combat_threads": 1,
+ "off_combat_brain": "ppo",
+ "ppo_impl": "rust",
+ "reward_sims": null
 }

@@ -761,7 +761,7 @@ class Recorder:
         self.where: dict[str, str] = {}
         self.full_count = 0
         (out_dir / "responses").mkdir(parents=True, exist_ok=True)
-        self._jsonl = (out_dir / "requests.jsonl").open("w", encoding="utf-8")
+        self._jsonl = (out_dir / "requests.jsonl").open("w", encoding="utf-8", newline="\n")
 
     def close(self) -> None:
         self._jsonl.close()
@@ -854,7 +854,7 @@ class Recorder:
         self._jsonl.write(json.dumps(line, ensure_ascii=False) + "\n")
         if store:
             (self.out_dir / "responses" / f"{i}.json").write_text(
-                pretty_json(norm), encoding="utf-8"
+                pretty_json(norm), encoding="utf-8", newline="\n"
             )
             self.full_count += 1
         path = route.split("?", 1)[0]
@@ -985,7 +985,7 @@ def run_scenario(
         "final_act": (current.get("state") or {}).get("act"),
         "coverage": sorted(rec.tags),
     }
-    (out_dir / "meta.json").write_text(pretty_json(meta), encoding="utf-8")
+    (out_dir / "meta.json").write_text(pretty_json(meta), encoding="utf-8", newline="\n")
     return {
         "name": name,
         "seconds": elapsed,
@@ -1379,7 +1379,9 @@ def write_scenarios(directory: Path) -> int:
         old.unlink()
     scenarios = scenario_matrix()
     for scn in scenarios:
-        (directory / f"{scn['name']}.json").write_text(pretty_json(scn), encoding="utf-8")
+        (directory / f"{scn['name']}.json").write_text(
+            pretty_json(scn), encoding="utf-8", newline="\n"
+        )
     return len(scenarios)
 
 
@@ -1407,6 +1409,62 @@ def dir_size(path: Path) -> int:
     return sum(p.stat().st_size for p in path.rglob("*") if p.is_file())
 
 
+#: Files ``--compare`` skips wherever they occur: the README is written by
+#: hand, and the other two come from their own dump scripts.
+COMPARE_SKIP = frozenset({"README.md", "simlab_sweep.json", "state_import_combat.json"})
+
+
+def _comparable(name: str, raw: bytes) -> bytes:
+    """``raw`` without ``meta.json``'s ``engine.src_hash``; other files as they are.
+
+    ``src_hash`` names the engine build that recorded the fixture. It moves
+    with every edit to any crate linked into ``sts2_rs`` and with the bytes of
+    the checkout it was built from (a CRLF checkout hashes differently), even
+    when not one response changes, and nothing replays it. A ``meta.json``
+    that is not exactly what :func:`pretty_json` writes (CRLF line endings, say)
+    is compared as it is, so it still shows up as a difference.
+    """
+    if name != "meta.json":
+        return raw
+    try:
+        meta = json.loads(raw)
+    except ValueError:
+        return raw
+    if not isinstance(meta, dict) or raw != pretty_json(meta).encode("utf-8"):
+        return raw
+    engine = meta.get("engine")
+    if isinstance(engine, dict):
+        engine.pop("src_hash", None)
+    return pretty_json(meta).encode("utf-8")
+
+
+def compare_golden(fresh: Path, committed: Path) -> list[str]:
+    """Differences between a fresh dump and the committed fixtures, ``diff -q`` style.
+
+    Byte-exact (so a CRLF file differs from its LF twin), except that the files
+    in :data:`COMPARE_SKIP` are skipped and ``meta.json`` is compared without
+    ``engine.src_hash`` (:func:`_comparable`).
+    """
+
+    def files(root: Path) -> set[str]:
+        return {
+            p.relative_to(root).as_posix()
+            for p in root.rglob("*")
+            if p.is_file() and not COMPARE_SKIP.intersection(p.relative_to(root).parts)
+        }
+
+    a, b = files(fresh), files(committed)
+    out = [f"Only in {fresh}: {rel}" for rel in sorted(a - b)]
+    out += [f"Only in {committed}: {rel}" for rel in sorted(b - a)]
+    for rel in sorted(a & b):
+        name = rel.rsplit("/", 1)[-1]
+        if _comparable(name, (fresh / rel).read_bytes()) != _comparable(
+            name, (committed / rel).read_bytes()
+        ):
+            out.append(f"Files {fresh / rel} and {committed / rel} differ")
+    return out
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
     ap.add_argument("--scenarios", type=Path, default=DEFAULT_SCENARIOS)
@@ -1420,7 +1478,22 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument(
         "--size-limit-mb", type=float, default=15.0, help="warn when the output exceeds this"
     )
+    ap.add_argument(
+        "--compare",
+        nargs=2,
+        type=Path,
+        metavar=("FRESH", "COMMITTED"),
+        help="compare a dump against the committed fixtures and exit (1 on any difference)",
+    )
     args = ap.parse_args(argv)
+
+    if args.compare:
+        diffs = compare_golden(*args.compare)
+        for line in diffs[:50]:
+            print(line)
+        if len(diffs) > 50:
+            print(f"... and {len(diffs) - 50} more")
+        return 1 if diffs else 0
 
     if args.write_scenarios:
         n = write_scenarios(args.scenarios)

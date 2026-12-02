@@ -514,6 +514,90 @@ fn joss_paper_nested_exhaust_during_its_draw_v0107() {
     joss_paper_nested_exhaust_during_its_draw(V107);
 }
 
+/// v0.113.0+ reduces BEFORE the draw (`int cardsExhausted = CardsExhausted;
+/// CardsExhausted %= 5; await Draw(cardsExhausted / 5)`, JossPaper.cs:130-133
+/// in v0.113.1 / v0.114.0): Minion Strike's nested exhaust counts from 0, so
+/// nothing more is drawn and the counter ends at 1 (GH #2053).
+fn joss_paper_nested_exhaust_counts_from_the_reduced_counter(version: GameVersion) {
+    let (mut state, _) = fresh(version);
+    add_relic(&mut state, sts2_core::RelicKind::JossPaper, 4);
+    add_player_power(&mut state, 50, PowerKind::Hellraiser, 1);
+    let minion = new_card(&mut state, CardId::MinionStrike);
+    state.player.draw.push(minion);
+    let own = new_card(&mut state, CardId::DefendIronclad);
+    state.player.draw.push(own);
+    let defend = new_card(&mut state, CardId::DefendIronclad);
+    state.player.draw.push(defend);
+    let sw = push_hand(&mut state, CardId::SecondWind);
+    let _ = push_hand(&mut state, CardId::ShrugItOff);
+    let i = hand_index(&state, sw);
+    let _ = sts2_core::combat_loop::play_card(&mut state, i, None);
+
+    assert_at_rest(&state);
+    assert!(
+        state.player.exhaust.contains(&minion),
+        "{version:?}: Minion Strike auto-played and exhausted"
+    );
+    assert!(
+        state.player.hand.contains(&own),
+        "{version:?}: Minion Strike's draw"
+    );
+    assert!(
+        state.player.draw.contains(&defend),
+        "{version:?}: the nested exhaust stays under the threshold: hand {:?} draw {:?}",
+        state.player.hand,
+        state.player.draw
+    );
+    assert_eq!(joss_counter(&state), 1, "{version:?}");
+}
+
+#[test]
+fn joss_paper_nested_exhaust_counts_from_the_reduced_counter_v0113() {
+    joss_paper_nested_exhaust_counts_from_the_reduced_counter(GameVersion::V0_113_0);
+}
+
+#[test]
+fn joss_paper_nested_exhaust_counts_from_the_reduced_counter_v0114() {
+    joss_paper_nested_exhaust_counts_from_the_reduced_counter(GameVersion::V0_114_0);
+}
+
+/// v0.113.0+: the counter is already reduced when Joss Paper's draw suspends
+/// on Stratagem's grid (GH #2053).
+fn joss_paper_counter_is_reduced_before_its_suspended_draw(version: GameVersion) {
+    let (mut state, _) = fresh(version);
+    add_relic(&mut state, sts2_core::RelicKind::JossPaper, 4);
+    add_player_power(&mut state, 50, PowerKind::Stratagem, 1);
+    for _ in 0..3 {
+        let uid = new_card(&mut state, CardId::DefendIronclad);
+        state.player.discard.push(uid);
+    }
+    let sw = push_hand(&mut state, CardId::SecondWind);
+    let _ = push_hand(&mut state, CardId::ShrugItOff);
+    let i = hand_index(&state, sw);
+    let _ = sts2_core::combat_loop::play_card(&mut state, i, None);
+
+    assert_stratagem_open(&state);
+    assert_eq!(joss_counter(&state), 0, "{version:?}: reduced at the pick");
+    resolve(&mut state, &[0]);
+    assert_at_rest(&state);
+    assert_eq!(joss_counter(&state), 0, "{version:?}");
+    assert_eq!(
+        state.player.hand.len(),
+        2,
+        "{version:?}: the pick and the draw"
+    );
+}
+
+#[test]
+fn joss_paper_counter_is_reduced_before_its_suspended_draw_v0113() {
+    joss_paper_counter_is_reduced_before_its_suspended_draw(GameVersion::V0_113_0);
+}
+
+#[test]
+fn joss_paper_counter_is_reduced_before_its_suspended_draw_v0114() {
+    joss_paper_counter_is_reduced_before_its_suspended_draw(GameVersion::V0_114_0);
+}
+
 /// The same modulo when Joss Paper's draw reshuffles into Stratagem's grid:
 /// C# is still inside the awaited `Draw` at the pick, so `CardsExhausted`
 /// reads 5 there and drops to 0 once the pick and the draw finish.
@@ -853,6 +937,47 @@ fn tyranny_auto_take_awaits_each_exhausts_draw_v0111() {
 #[test]
 fn tyranny_auto_take_awaits_each_exhausts_draw_v0107() {
     tyranny_auto_take_awaits_each_exhausts_draw(V107);
+}
+
+// ── Pael's Eye's icon goes plain as the first hand play starts ───────────
+
+/// C# `PaelsEye.BeforeCardPlayed` writes `Status = Normal` when the turn's
+/// first hand play starts (PaelsEye.cs:63-82, every build), so while that
+/// play's own choice is open (Armaments picking its upgrade) the icon is
+/// already plain. The relic still sees no FINISHED play (GH #1991). Once
+/// the player's next turn starts it pulses again.
+#[test]
+fn paels_eye_is_plain_inside_the_first_hand_play() {
+    use sts2_core::relic_status::{combat_relic_display, RelicStatus};
+    let (mut state, _) = fresh(V111);
+    add_relic(&mut state, sts2_core::RelicKind::PaelsEye, 0);
+    let eye = |s: &CombatState| {
+        let r = s
+            .relics
+            .iter()
+            .find(|r| r.kind == sts2_core::RelicKind::PaelsEye)
+            .expect("owned");
+        (combat_relic_display(s, r).status, r.counter & 0b11)
+    };
+    assert_eq!(eye(&state), (RelicStatus::Active, 0));
+    let arm = push_hand(&mut state, CardId::Armaments);
+    let _ = push_hand(&mut state, CardId::StrikeIronclad);
+    let _ = push_hand(&mut state, CardId::Bash);
+    let i = hand_index(&state, arm);
+    let r = sts2_core::combat_loop::play_card(&mut state, i, None);
+    assert_eq!(r, sts2_core::StepResult::PendingChoice);
+    assert_eq!(
+        eye(&state),
+        (RelicStatus::Normal, 0),
+        "no play finished yet"
+    );
+    resolve(&mut state, &[0]);
+    assert_eq!(eye(&state), (RelicStatus::Normal, 0b10));
+    let _ = sts2_core::relic_effects::dispatch_before_side_turn_start(
+        &mut state,
+        sts2_core::Side::Player,
+    );
+    assert_eq!(eye(&state), (RelicStatus::Active, 0));
 }
 
 // ── Pael's Eye's turn-end hand exhaust awaits each exhaust's draw ────────

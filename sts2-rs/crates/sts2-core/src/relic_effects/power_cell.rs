@@ -21,7 +21,10 @@ pub(crate) fn on_before_side_turn_start_power_cell(
                 .is_some_and(|c| c.base_cost() >= 0 && c.local_cost() <= 0)
         })
         .collect();
-    if candidates.is_empty() {
+    // v0.111.0 shuffles one list and an empty one draws nothing, so there is
+    // nothing to do. From v0.113.0 both `StableShuffle` calls run even on an
+    // empty list and each draws once (PowerCell.cs:25-28), so fall through.
+    if candidates.is_empty() && state.game_version < crate::GameVersion::V0_113_0 {
         return EffectResult::NotImplemented;
     }
     // C# `PowerCell.BeforeSideTurnStart`:

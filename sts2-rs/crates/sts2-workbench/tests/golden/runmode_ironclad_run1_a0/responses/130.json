@@ -84,7 +84,7 @@
    "idx": 48,
    "node_id": null,
    "taken_label": "leave_room",
-   "value": 0.8236
+   "value": 0.8237
   },
   {
    "act": 1,
@@ -117,7 +117,7 @@
    "swing": -0.0632,
    "taken_label": "leave_room",
    "value_after": 0.7605,
-   "value_before": 0.8236
+   "value_before": 0.8237
   },
   {
    "act": 1,

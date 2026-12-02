@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { assetUrl, type Card, type CombatLogRow, type Enemy, type MctsConfig, type Score, type Step } from "../api";
 import { energyOrbLayers } from "../characters";
 import Combatant from "./Combatant";
@@ -308,6 +309,7 @@ export default function Board({
   showScores = false,
   hintConfig,
   onHintConfig,
+  toolSlot,
   enemyAnim,
   actionNode,
   clock = rafClock,
@@ -337,6 +339,11 @@ export default function Board({
   showScores?: boolean;
   hintConfig?: MctsConfig;
   onHintConfig?: (config: MctsConfig) => void;
+  /** Where the combat tool row goes: App's tool dock under the screen box,
+   *  which every live screen keeps, so a fight's stage is exactly as tall as
+   *  the screens before and after it (GH #1743). Without one (a preview, a
+   *  test, a phone) the row stays at the board's foot. */
+  toolSlot?: HTMLElement | null;
   // Dev/preview only: force a looping animation on enemies (e.g. "hurt") so a
   // rig's full motion envelope can be eyeballed for framing/crop checks.
   enemyAnim?: string;
@@ -2187,6 +2194,11 @@ export default function Board({
     </div>
   );
 
+  // The tool row is workbench chrome, not part of the fight: in the live
+  // workbench it renders in App's dock (see `toolSlot`), so mounting the Board
+  // takes no height from the screen box and the stage fills it.
+  const placeToolRow = (row: React.ReactElement) => (toolSlot && !phone ? createPortal(row, toolSlot) : row);
+
   return (
     <div ref={ref}
       className={`gs-board${phone ? ` gs-phone gs-phone-${phone}` : ""}${split ? " gs-split" : ""}${splitBare ? " gs-split-bare" : ""}`}
@@ -2532,7 +2544,7 @@ export default function Board({
       <InspectSheet />
       </div>
 
-      {onEndTurn && (
+      {onEndTurn && placeToolRow(
         <div className="mono gs-toolrow">
           {/* End Turn itself moved into the arena as the in-scene hex plate;
               this row keeps the workbench tooling (press-first advice etc.).
@@ -2566,7 +2578,7 @@ export default function Board({
               <MctsControls config={hintConfig} onChange={onHintConfig} disabled={hintBusy} />
             </span>
           )}
-        </div>
+        </div>,
       )}
 
       {autoCard && (

@@ -109,8 +109,8 @@ Defect 76.1% and the then Ironclad champion 83.6% averaged over A0–A10, at
 and [how it was trained](https://tfriedel.github.io/spire-mentor/training.html#instinct).
 
 **The weights are published** under the MIT licence, for running, fine-tuning
-and distillation: the five-character net, The Fool's net and the 9.0B
-Ironclad-only net, each as a runnable `.e2ew` and a `.pt` checkpoint with the
+and distillation: the five-character net, The Fool's nets for v0.113.0 and
+v0.114.0 and the 9.0B Ironclad-only net, each as a runnable `.e2ew` and a `.pt` checkpoint with the
 value head. They are release assets, not git files: `just fetch-weights`
 downloads them, and [weights/README.md](weights/README.md) describes them.
 
@@ -175,8 +175,9 @@ A lighter version of the workbench that runs inside the real game: the AI can ad
 bundled with the mod and follows your run in the browser.
 
 - **Advisor mode**: you play, and the mod shows Instinct's ranking of the
-  moves, card rewards and shop items and its recommended map route. One key
-  (`Shift+F8`) switches to the search, with its MCTS statistics and an
+  moves, card rewards and shop items and its recommended map route. Where
+  Instinct's nets don't cover a run, the search answers instead. The
+  workbench can show the search too, with its MCTS statistics and an
   estimate of your chance of winning.
 - **AI turns**: `F6` lets the AI make one decision, `F7` lets it keep playing
   until you stop it. Autopilot plays whole runs on its own.

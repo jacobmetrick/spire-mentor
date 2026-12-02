@@ -38,7 +38,7 @@
    "parent": null,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1869,
+   "q": 1.1845,
    "summary": {
     "enemies": [
      {
@@ -60,7 +60,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 56.9697,
+   "value_sum": 56.8555,
    "visits": 48,
    "wins": 48
   },
@@ -362,7 +362,7 @@
    "parent": 0,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1869,
+   "q": 1.1845,
    "summary": {
     "enemies": [
      {
@@ -384,7 +384,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 56.9697,
+   "value_sum": 56.8555,
    "visits": 48,
    "wins": 48
   },
@@ -405,7 +405,7 @@
    "parent": 1,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.2141,
+   "q": 1.1677,
    "summary": {
     "enemies": [
      {
@@ -427,7 +427,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 1.2141,
+   "value_sum": 1.1677,
    "visits": 1,
    "wins": 1
   },
@@ -445,49 +445,6 @@
    "node_kind": "decision",
    "outcome_cap": 0,
    "outcome_ordinal": 1,
-   "parent": 1,
-   "proven_loss": false,
-   "proven_win": false,
-   "q": 1.1605,
-   "summary": {
-    "enemies": [
-     {
-      "hp": 20,
-      "max_hp": 32,
-      "uid": 2
-     },
-     {
-      "hp": 49,
-      "max_hp": 49,
-      "uid": 3
-     }
-    ],
-    "energy": 3,
-    "player_block": 0,
-    "player_hp": 68,
-    "player_max_hp": 80,
-    "round": 2
-   },
-   "target_index": null,
-   "ties": 0,
-   "value_sum": 1.1605,
-   "visits": 1,
-   "wins": 1
-  },
-  {
-   "chance_action": null,
-   "chance_closed": false,
-   "chance_draws": 0,
-   "children": [],
-   "edges": [],
-   "id": 4,
-   "is_terminal": false,
-   "kind": "outcome",
-   "label": "outcome #2",
-   "losses": 0,
-   "node_kind": "decision",
-   "outcome_cap": 0,
-   "outcome_ordinal": 2,
    "parent": 1,
    "proven_loss": false,
    "proven_win": false,
@@ -523,18 +480,18 @@
    "chance_draws": 0,
    "children": [],
    "edges": [],
-   "id": 5,
+   "id": 4,
    "is_terminal": false,
    "kind": "outcome",
-   "label": "outcome #3",
+   "label": "outcome #2",
    "losses": 0,
    "node_kind": "decision",
    "outcome_cap": 0,
-   "outcome_ordinal": 3,
+   "outcome_ordinal": 2,
    "parent": 1,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1498,
+   "q": 1.1891,
    "summary": {
     "enemies": [
      {
@@ -556,7 +513,50 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 1.1498,
+   "value_sum": 1.1891,
+   "visits": 1,
+   "wins": 1
+  },
+  {
+   "chance_action": null,
+   "chance_closed": false,
+   "chance_draws": 0,
+   "children": [],
+   "edges": [],
+   "id": 5,
+   "is_terminal": false,
+   "kind": "outcome",
+   "label": "outcome #3",
+   "losses": 0,
+   "node_kind": "decision",
+   "outcome_cap": 0,
+   "outcome_ordinal": 3,
+   "parent": 1,
+   "proven_loss": false,
+   "proven_win": false,
+   "q": 1.1248,
+   "summary": {
+    "enemies": [
+     {
+      "hp": 20,
+      "max_hp": 32,
+      "uid": 2
+     },
+     {
+      "hp": 49,
+      "max_hp": 49,
+      "uid": 3
+     }
+    ],
+    "energy": 3,
+    "player_block": 0,
+    "player_hp": 68,
+    "player_max_hp": 80,
+    "round": 2
+   },
+   "target_index": null,
+   "ties": 0,
+   "value_sum": 1.1248,
    "visits": 1,
    "wins": 1
   },
@@ -588,7 +588,7 @@
    "parent": 1,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.198,
+   "q": 1.1837,
    "summary": {
     "enemies": [
      {
@@ -610,7 +610,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 2.3961,
+   "value_sum": 2.3675,
    "visits": 2,
    "wins": 2
   },
@@ -631,7 +631,7 @@
    "parent": 1,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1784,
+   "q": 1.1891,
    "summary": {
     "enemies": [
      {
@@ -653,7 +653,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 1.1784,
+   "value_sum": 1.1891,
    "visits": 1,
    "wins": 1
   },
@@ -677,7 +677,7 @@
     {
      "child": 46,
      "kind": "play",
-     "label": "Tremble",
+     "label": "UltimateStrike",
      "outcome_ordinal": null,
      "target_index": 0,
      "visits": 1
@@ -694,7 +694,7 @@
    "parent": 1,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.157,
+   "q": 1.1986,
    "summary": {
     "enemies": [
      {
@@ -716,7 +716,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 3.4709,
+   "value_sum": 3.5959,
    "visits": 3,
    "wins": 3
   },
@@ -828,7 +828,7 @@
     {
      "child": 23,
      "kind": "play",
-     "label": "Tremble",
+     "label": "Bash",
      "outcome_ordinal": null,
      "target_index": 0,
      "visits": 1
@@ -845,7 +845,7 @@
    "parent": 1,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1461,
+   "q": 1.1819,
    "summary": {
     "enemies": [
      {
@@ -867,7 +867,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 2.2923,
+   "value_sum": 2.3639,
    "visits": 2,
    "wins": 2
   },
@@ -888,7 +888,7 @@
    "parent": 1,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1534,
+   "q": 1.1712,
    "summary": {
     "enemies": [
      {
@@ -910,7 +910,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 1.1534,
+   "value_sum": 1.1712,
    "visits": 1,
    "wins": 1
   },
@@ -931,7 +931,7 @@
    "parent": 1,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.2177,
+   "q": 1.1927,
    "summary": {
     "enemies": [
      {
@@ -953,7 +953,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 1.2177,
+   "value_sum": 1.1927,
    "visits": 1,
    "wins": 1
   },
@@ -985,7 +985,7 @@
    "parent": 1,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.2034,
+   "q": 1.2141,
    "summary": {
     "enemies": [
      {
@@ -1007,7 +1007,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 2.4068,
+   "value_sum": 2.4283,
    "visits": 2,
    "wins": 2
   },
@@ -1071,7 +1071,7 @@
    "parent": 1,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1962,
+   "q": 1.2141,
    "summary": {
     "enemies": [
      {
@@ -1093,7 +1093,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 1.1962,
+   "value_sum": 1.2141,
    "visits": 1,
    "wins": 1
   },
@@ -1114,7 +1114,7 @@
    "parent": 1,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1927,
+   "q": 1.1855,
    "summary": {
     "enemies": [
      {
@@ -1136,7 +1136,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 1.1927,
+   "value_sum": 1.1855,
    "visits": 1,
    "wins": 1
   },
@@ -1157,7 +1157,7 @@
    "parent": 6,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.2177,
+   "q": 1.1927,
    "summary": {
     "enemies": [
      {
@@ -1179,7 +1179,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 1.2177,
+   "value_sum": 1.1927,
    "visits": 1,
    "wins": 1
   },
@@ -1211,7 +1211,7 @@
    "parent": 1,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1641,
+   "q": 1.1748,
    "summary": {
     "enemies": [
      {
@@ -1233,7 +1233,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 2.3282,
+   "value_sum": 2.3496,
    "visits": 2,
    "wins": 2
   },
@@ -1265,7 +1265,7 @@
    "parent": 1,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.2159,
+   "q": 1.1605,
    "summary": {
     "enemies": [
      {
@@ -1287,7 +1287,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 2.4318,
+   "value_sum": 2.321,
    "visits": 2,
    "wins": 2
   },
@@ -1308,7 +1308,7 @@
    "parent": 20,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1962,
+   "q": 1.1605,
    "summary": {
     "enemies": [
      {
@@ -1330,7 +1330,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 1.1962,
+   "value_sum": 1.1605,
    "visits": 1,
    "wins": 1
   },
@@ -1389,7 +1389,7 @@
    "parent": 1,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.2034,
+   "q": 1.1691,
    "summary": {
     "enemies": [
      {
@@ -1411,7 +1411,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 6.017,
+   "value_sum": 5.8454,
    "visits": 5,
    "wins": 5
   },
@@ -1424,7 +1424,7 @@
    "id": 23,
    "is_terminal": false,
    "kind": "play",
-   "label": "Tremble",
+   "label": "Bash",
    "losses": 0,
    "node_kind": "decision",
    "outcome_cap": 0,
@@ -1432,11 +1432,11 @@
    "parent": 11,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1283,
+   "q": 1.1998,
    "summary": {
     "enemies": [
      {
-      "hp": 20,
+      "hp": 12,
       "max_hp": 32,
       "uid": 2
      },
@@ -1446,7 +1446,7 @@
       "uid": 3
      }
     ],
-    "energy": 2,
+    "energy": 1,
     "player_block": 0,
     "player_hp": 68,
     "player_max_hp": 80,
@@ -1454,7 +1454,7 @@
    },
    "target_index": 0,
    "ties": 0,
-   "value_sum": 1.1283,
+   "value_sum": 1.1998,
    "visits": 1,
    "wins": 1
   },
@@ -1475,7 +1475,7 @@
    "parent": 1,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.2105,
+   "q": 1.1641,
    "summary": {
     "enemies": [
      {
@@ -1497,7 +1497,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 1.2105,
+   "value_sum": 1.1641,
    "visits": 1,
    "wins": 1
   },
@@ -1581,7 +1581,7 @@
    "parent": 1,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.2058,
+   "q": 1.1676,
    "summary": {
     "enemies": [
      {
@@ -1603,7 +1603,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 3.6173,
+   "value_sum": 3.5029,
    "visits": 3,
    "wins": 3
   },
@@ -1624,7 +1624,7 @@
    "parent": 1,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1605,
+   "q": 1.1891,
    "summary": {
     "enemies": [
      {
@@ -1646,7 +1646,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 1.1605,
+   "value_sum": 1.1891,
    "visits": 1,
    "wins": 1
   },
@@ -1667,7 +1667,7 @@
    "parent": 22,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.2034,
+   "q": 1.1855,
    "summary": {
     "enemies": [
      {
@@ -1689,7 +1689,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 1.2034,
+   "value_sum": 1.1855,
    "visits": 1,
    "wins": 1
   },
@@ -1713,7 +1713,7 @@
     {
      "child": 49,
      "kind": "play",
-     "label": "Tremble",
+     "label": "UltimateStrike",
      "outcome_ordinal": null,
      "target_index": 0,
      "visits": 1
@@ -1730,7 +1730,7 @@
    "parent": 1,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1784,
+   "q": 1.1855,
    "summary": {
     "enemies": [
      {
@@ -1752,7 +1752,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 3.5352,
+   "value_sum": 3.5566,
    "visits": 3,
    "wins": 3
   },
@@ -1773,7 +1773,7 @@
    "parent": 22,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.2034,
+   "q": 1.1676,
    "summary": {
     "enemies": [
      {
@@ -1795,7 +1795,7 @@
    },
    "target_index": 0,
    "ties": 0,
-   "value_sum": 1.2034,
+   "value_sum": 1.1676,
    "visits": 1,
    "wins": 1
   },
@@ -1870,7 +1870,7 @@
    "parent": 1,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1605,
+   "q": 1.2123,
    "summary": {
     "enemies": [
      {
@@ -1892,7 +1892,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 2.321,
+   "value_sum": 2.4246,
    "visits": 2,
    "wins": 2
   },
@@ -1913,7 +1913,7 @@
    "parent": 8,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.157,
+   "q": 1.1855,
    "summary": {
     "enemies": [
      {
@@ -1935,7 +1935,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 1.157,
+   "value_sum": 1.1855,
    "visits": 1,
    "wins": 1
   },
@@ -1953,436 +1953,6 @@
    "node_kind": "decision",
    "outcome_cap": 0,
    "outcome_ordinal": 32,
-   "parent": 1,
-   "proven_loss": false,
-   "proven_win": false,
-   "q": 1.1605,
-   "summary": {
-    "enemies": [
-     {
-      "hp": 20,
-      "max_hp": 32,
-      "uid": 2
-     },
-     {
-      "hp": 49,
-      "max_hp": 49,
-      "uid": 3
-     }
-    ],
-    "energy": 3,
-    "player_block": 0,
-    "player_hp": 68,
-    "player_max_hp": 80,
-    "round": 2
-   },
-   "target_index": null,
-   "ties": 0,
-   "value_sum": 1.1605,
-   "visits": 1,
-   "wins": 1
-  },
-  {
-   "chance_action": null,
-   "chance_closed": false,
-   "chance_draws": 0,
-   "children": [],
-   "edges": [],
-   "id": 35,
-   "is_terminal": false,
-   "kind": "outcome",
-   "label": "outcome #33",
-   "losses": 0,
-   "node_kind": "decision",
-   "outcome_cap": 0,
-   "outcome_ordinal": 33,
-   "parent": 1,
-   "proven_loss": false,
-   "proven_win": false,
-   "q": 1.157,
-   "summary": {
-    "enemies": [
-     {
-      "hp": 20,
-      "max_hp": 32,
-      "uid": 2
-     },
-     {
-      "hp": 49,
-      "max_hp": 49,
-      "uid": 3
-     }
-    ],
-    "energy": 3,
-    "player_block": 0,
-    "player_hp": 68,
-    "player_max_hp": 80,
-    "round": 2
-   },
-   "target_index": null,
-   "ties": 0,
-   "value_sum": 1.157,
-   "visits": 1,
-   "wins": 1
-  },
-  {
-   "chance_action": null,
-   "chance_closed": false,
-   "chance_draws": 0,
-   "children": [],
-   "edges": [],
-   "id": 36,
-   "is_terminal": false,
-   "kind": "play",
-   "label": "StrikeIronclad",
-   "losses": 0,
-   "node_kind": "decision",
-   "outcome_cap": 0,
-   "outcome_ordinal": null,
-   "parent": 22,
-   "proven_loss": false,
-   "proven_win": false,
-   "q": 1.2034,
-   "summary": {
-    "enemies": [
-     {
-      "hp": 20,
-      "max_hp": 32,
-      "uid": 2
-     },
-     {
-      "hp": 43,
-      "max_hp": 49,
-      "uid": 3
-     }
-    ],
-    "energy": 2,
-    "player_block": 0,
-    "player_hp": 68,
-    "player_max_hp": 80,
-    "round": 2
-   },
-   "target_index": 1,
-   "ties": 0,
-   "value_sum": 1.2034,
-   "visits": 1,
-   "wins": 1
-  },
-  {
-   "chance_action": null,
-   "chance_closed": false,
-   "chance_draws": 0,
-   "children": [],
-   "edges": [],
-   "id": 37,
-   "is_terminal": false,
-   "kind": "outcome",
-   "label": "outcome #35",
-   "losses": 0,
-   "node_kind": "decision",
-   "outcome_cap": 0,
-   "outcome_ordinal": 35,
-   "parent": 1,
-   "proven_loss": false,
-   "proven_win": false,
-   "q": 1.1998,
-   "summary": {
-    "enemies": [
-     {
-      "hp": 20,
-      "max_hp": 32,
-      "uid": 2
-     },
-     {
-      "hp": 49,
-      "max_hp": 49,
-      "uid": 3
-     }
-    ],
-    "energy": 3,
-    "player_block": 0,
-    "player_hp": 68,
-    "player_max_hp": 80,
-    "round": 2
-   },
-   "target_index": null,
-   "ties": 0,
-   "value_sum": 1.1998,
-   "visits": 1,
-   "wins": 1
-  },
-  {
-   "chance_action": null,
-   "chance_closed": false,
-   "chance_draws": 0,
-   "children": [],
-   "edges": [],
-   "id": 38,
-   "is_terminal": false,
-   "kind": "outcome",
-   "label": "outcome #36",
-   "losses": 0,
-   "node_kind": "decision",
-   "outcome_cap": 0,
-   "outcome_ordinal": 36,
-   "parent": 1,
-   "proven_loss": false,
-   "proven_win": false,
-   "q": 1.182,
-   "summary": {
-    "enemies": [
-     {
-      "hp": 20,
-      "max_hp": 32,
-      "uid": 2
-     },
-     {
-      "hp": 49,
-      "max_hp": 49,
-      "uid": 3
-     }
-    ],
-    "energy": 3,
-    "player_block": 0,
-    "player_hp": 68,
-    "player_max_hp": 80,
-    "round": 2
-   },
-   "target_index": null,
-   "ties": 0,
-   "value_sum": 1.182,
-   "visits": 1,
-   "wins": 1
-  },
-  {
-   "chance_action": null,
-   "chance_closed": false,
-   "chance_draws": 0,
-   "children": [],
-   "edges": [],
-   "id": 39,
-   "is_terminal": false,
-   "kind": "outcome",
-   "label": "outcome #37",
-   "losses": 0,
-   "node_kind": "decision",
-   "outcome_cap": 0,
-   "outcome_ordinal": 37,
-   "parent": 1,
-   "proven_loss": false,
-   "proven_win": false,
-   "q": 1.207,
-   "summary": {
-    "enemies": [
-     {
-      "hp": 20,
-      "max_hp": 32,
-      "uid": 2
-     },
-     {
-      "hp": 49,
-      "max_hp": 49,
-      "uid": 3
-     }
-    ],
-    "energy": 3,
-    "player_block": 0,
-    "player_hp": 68,
-    "player_max_hp": 80,
-    "round": 2
-   },
-   "target_index": null,
-   "ties": 0,
-   "value_sum": 1.207,
-   "visits": 1,
-   "wins": 1
-  },
-  {
-   "chance_action": null,
-   "chance_closed": false,
-   "chance_draws": 0,
-   "children": [],
-   "edges": [],
-   "id": 40,
-   "is_terminal": false,
-   "kind": "play",
-   "label": "StrikeIronclad",
-   "losses": 0,
-   "node_kind": "decision",
-   "outcome_cap": 0,
-   "outcome_ordinal": null,
-   "parent": 26,
-   "proven_loss": false,
-   "proven_win": false,
-   "q": 1.2177,
-   "summary": {
-    "enemies": [
-     {
-      "hp": 14,
-      "max_hp": 32,
-      "uid": 2
-     },
-     {
-      "hp": 49,
-      "max_hp": 49,
-      "uid": 3
-     }
-    ],
-    "energy": 2,
-    "player_block": 0,
-    "player_hp": 68,
-    "player_max_hp": 80,
-    "round": 2
-   },
-   "target_index": 0,
-   "ties": 0,
-   "value_sum": 1.2177,
-   "visits": 1,
-   "wins": 1
-  },
-  {
-   "chance_action": null,
-   "chance_closed": false,
-   "chance_draws": 0,
-   "children": [],
-   "edges": [],
-   "id": 41,
-   "is_terminal": false,
-   "kind": "play",
-   "label": "StrikeIronclad",
-   "losses": 0,
-   "node_kind": "decision",
-   "outcome_cap": 0,
-   "outcome_ordinal": null,
-   "parent": 26,
-   "proven_loss": false,
-   "proven_win": false,
-   "q": 1.1819,
-   "summary": {
-    "enemies": [
-     {
-      "hp": 20,
-      "max_hp": 32,
-      "uid": 2
-     },
-     {
-      "hp": 43,
-      "max_hp": 49,
-      "uid": 3
-     }
-    ],
-    "energy": 2,
-    "player_block": 0,
-    "player_hp": 68,
-    "player_max_hp": 80,
-    "round": 2
-   },
-   "target_index": 1,
-   "ties": 0,
-   "value_sum": 1.1819,
-   "visits": 1,
-   "wins": 1
-  },
-  {
-   "chance_action": null,
-   "chance_closed": false,
-   "chance_draws": 0,
-   "children": [],
-   "edges": [],
-   "id": 42,
-   "is_terminal": false,
-   "kind": "play",
-   "label": "Bloodletting",
-   "losses": 0,
-   "node_kind": "decision",
-   "outcome_cap": 0,
-   "outcome_ordinal": null,
-   "parent": 14,
-   "proven_loss": false,
-   "proven_win": false,
-   "q": 1.2034,
-   "summary": {
-    "enemies": [
-     {
-      "hp": 20,
-      "max_hp": 32,
-      "uid": 2
-     },
-     {
-      "hp": 49,
-      "max_hp": 49,
-      "uid": 3
-     }
-    ],
-    "energy": 5,
-    "player_block": 0,
-    "player_hp": 65,
-    "player_max_hp": 80,
-    "round": 2
-   },
-   "target_index": null,
-   "ties": 0,
-   "value_sum": 1.2034,
-   "visits": 1,
-   "wins": 1
-  },
-  {
-   "chance_action": null,
-   "chance_closed": false,
-   "chance_draws": 0,
-   "children": [],
-   "edges": [],
-   "id": 43,
-   "is_terminal": false,
-   "kind": "play",
-   "label": "Bloodletting",
-   "losses": 0,
-   "node_kind": "decision",
-   "outcome_cap": 0,
-   "outcome_ordinal": null,
-   "parent": 32,
-   "proven_loss": false,
-   "proven_win": false,
-   "q": 1.1605,
-   "summary": {
-    "enemies": [
-     {
-      "hp": 20,
-      "max_hp": 32,
-      "uid": 2
-     },
-     {
-      "hp": 49,
-      "max_hp": 49,
-      "uid": 3
-     }
-    ],
-    "energy": 5,
-    "player_block": 0,
-    "player_hp": 65,
-    "player_max_hp": 80,
-    "round": 2
-   },
-   "target_index": null,
-   "ties": 0,
-   "value_sum": 1.1605,
-   "visits": 1,
-   "wins": 1
-  },
-  {
-   "chance_action": null,
-   "chance_closed": false,
-   "chance_draws": 0,
-   "children": [],
-   "edges": [],
-   "id": 44,
-   "is_terminal": false,
-   "kind": "outcome",
-   "label": "outcome #40",
-   "losses": 0,
-   "node_kind": "decision",
-   "outcome_cap": 0,
-   "outcome_ordinal": 40,
    "parent": 1,
    "proven_loss": false,
    "proven_win": false,
@@ -2418,18 +1988,18 @@
    "chance_draws": 0,
    "children": [],
    "edges": [],
-   "id": 45,
+   "id": 35,
    "is_terminal": false,
    "kind": "outcome",
-   "label": "outcome #41",
+   "label": "outcome #33",
    "losses": 0,
    "node_kind": "decision",
    "outcome_cap": 0,
-   "outcome_ordinal": 41,
+   "outcome_ordinal": 33,
    "parent": 1,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1998,
+   "q": 1.1677,
    "summary": {
     "enemies": [
      {
@@ -2451,7 +2021,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 1.1998,
+   "value_sum": 1.1677,
    "visits": 1,
    "wins": 1
   },
@@ -2461,22 +2031,194 @@
    "chance_draws": 0,
    "children": [],
    "edges": [],
-   "id": 46,
+   "id": 36,
    "is_terminal": false,
    "kind": "play",
-   "label": "Tremble",
+   "label": "StrikeIronclad",
    "losses": 0,
    "node_kind": "decision",
    "outcome_cap": 0,
    "outcome_ordinal": null,
-   "parent": 8,
+   "parent": 22,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.157,
+   "q": 1.1855,
    "summary": {
     "enemies": [
      {
       "hp": 20,
+      "max_hp": 32,
+      "uid": 2
+     },
+     {
+      "hp": 43,
+      "max_hp": 49,
+      "uid": 3
+     }
+    ],
+    "energy": 2,
+    "player_block": 0,
+    "player_hp": 68,
+    "player_max_hp": 80,
+    "round": 2
+   },
+   "target_index": 1,
+   "ties": 0,
+   "value_sum": 1.1855,
+   "visits": 1,
+   "wins": 1
+  },
+  {
+   "chance_action": null,
+   "chance_closed": false,
+   "chance_draws": 0,
+   "children": [],
+   "edges": [],
+   "id": 37,
+   "is_terminal": false,
+   "kind": "outcome",
+   "label": "outcome #35",
+   "losses": 0,
+   "node_kind": "decision",
+   "outcome_cap": 0,
+   "outcome_ordinal": 35,
+   "parent": 1,
+   "proven_loss": false,
+   "proven_win": false,
+   "q": 1.2249,
+   "summary": {
+    "enemies": [
+     {
+      "hp": 20,
+      "max_hp": 32,
+      "uid": 2
+     },
+     {
+      "hp": 49,
+      "max_hp": 49,
+      "uid": 3
+     }
+    ],
+    "energy": 3,
+    "player_block": 0,
+    "player_hp": 68,
+    "player_max_hp": 80,
+    "round": 2
+   },
+   "target_index": null,
+   "ties": 0,
+   "value_sum": 1.2249,
+   "visits": 1,
+   "wins": 1
+  },
+  {
+   "chance_action": null,
+   "chance_closed": false,
+   "chance_draws": 0,
+   "children": [],
+   "edges": [],
+   "id": 38,
+   "is_terminal": false,
+   "kind": "outcome",
+   "label": "outcome #36",
+   "losses": 0,
+   "node_kind": "decision",
+   "outcome_cap": 0,
+   "outcome_ordinal": 36,
+   "parent": 1,
+   "proven_loss": false,
+   "proven_win": false,
+   "q": 1.1676,
+   "summary": {
+    "enemies": [
+     {
+      "hp": 20,
+      "max_hp": 32,
+      "uid": 2
+     },
+     {
+      "hp": 49,
+      "max_hp": 49,
+      "uid": 3
+     }
+    ],
+    "energy": 3,
+    "player_block": 0,
+    "player_hp": 68,
+    "player_max_hp": 80,
+    "round": 2
+   },
+   "target_index": null,
+   "ties": 0,
+   "value_sum": 1.1676,
+   "visits": 1,
+   "wins": 1
+  },
+  {
+   "chance_action": null,
+   "chance_closed": false,
+   "chance_draws": 0,
+   "children": [],
+   "edges": [],
+   "id": 39,
+   "is_terminal": false,
+   "kind": "outcome",
+   "label": "outcome #37",
+   "losses": 0,
+   "node_kind": "decision",
+   "outcome_cap": 0,
+   "outcome_ordinal": 37,
+   "parent": 1,
+   "proven_loss": false,
+   "proven_win": false,
+   "q": 1.1712,
+   "summary": {
+    "enemies": [
+     {
+      "hp": 20,
+      "max_hp": 32,
+      "uid": 2
+     },
+     {
+      "hp": 49,
+      "max_hp": 49,
+      "uid": 3
+     }
+    ],
+    "energy": 3,
+    "player_block": 0,
+    "player_hp": 68,
+    "player_max_hp": 80,
+    "round": 2
+   },
+   "target_index": null,
+   "ties": 0,
+   "value_sum": 1.1712,
+   "visits": 1,
+   "wins": 1
+  },
+  {
+   "chance_action": null,
+   "chance_closed": false,
+   "chance_draws": 0,
+   "children": [],
+   "edges": [],
+   "id": 40,
+   "is_terminal": false,
+   "kind": "play",
+   "label": "StrikeIronclad",
+   "losses": 0,
+   "node_kind": "decision",
+   "outcome_cap": 0,
+   "outcome_ordinal": null,
+   "parent": 26,
+   "proven_loss": false,
+   "proven_win": false,
+   "q": 1.1605,
+   "summary": {
+    "enemies": [
+     {
+      "hp": 14,
       "max_hp": 32,
       "uid": 2
      },
@@ -2494,7 +2236,7 @@
    },
    "target_index": 0,
    "ties": 0,
-   "value_sum": 1.157,
+   "value_sum": 1.1605,
    "visits": 1,
    "wins": 1
   },
@@ -2504,18 +2246,18 @@
    "chance_draws": 0,
    "children": [],
    "edges": [],
-   "id": 47,
+   "id": 41,
    "is_terminal": false,
    "kind": "play",
-   "label": "DefendIronclad",
+   "label": "StrikeIronclad",
    "losses": 0,
    "node_kind": "decision",
    "outcome_cap": 0,
    "outcome_ordinal": null,
-   "parent": 22,
+   "parent": 26,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.2034,
+   "q": 1.1712,
    "summary": {
     "enemies": [
      {
@@ -2524,20 +2266,20 @@
       "uid": 2
      },
      {
-      "hp": 49,
+      "hp": 43,
       "max_hp": 49,
       "uid": 3
      }
     ],
     "energy": 2,
-    "player_block": 3,
+    "player_block": 0,
     "player_hp": 68,
     "player_max_hp": 80,
     "round": 2
    },
-   "target_index": null,
+   "target_index": 1,
    "ties": 0,
-   "value_sum": 1.2034,
+   "value_sum": 1.1712,
    "visits": 1,
    "wins": 1
   },
@@ -2547,7 +2289,7 @@
    "chance_draws": 0,
    "children": [],
    "edges": [],
-   "id": 48,
+   "id": 42,
    "is_terminal": false,
    "kind": "play",
    "label": "Bloodletting",
@@ -2555,10 +2297,10 @@
    "node_kind": "decision",
    "outcome_cap": 0,
    "outcome_ordinal": null,
-   "parent": 19,
+   "parent": 14,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1641,
+   "q": 1.2141,
    "summary": {
     "enemies": [
      {
@@ -2580,7 +2322,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 1.1641,
+   "value_sum": 1.2141,
    "visits": 1,
    "wins": 1
   },
@@ -2590,22 +2332,151 @@
    "chance_draws": 0,
    "children": [],
    "edges": [],
-   "id": 49,
+   "id": 43,
    "is_terminal": false,
    "kind": "play",
-   "label": "Tremble",
+   "label": "Bloodletting",
    "losses": 0,
    "node_kind": "decision",
    "outcome_cap": 0,
    "outcome_ordinal": null,
-   "parent": 29,
+   "parent": 32,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1784,
+   "q": 1.2034,
    "summary": {
     "enemies": [
      {
       "hp": 20,
+      "max_hp": 32,
+      "uid": 2
+     },
+     {
+      "hp": 49,
+      "max_hp": 49,
+      "uid": 3
+     }
+    ],
+    "energy": 5,
+    "player_block": 0,
+    "player_hp": 65,
+    "player_max_hp": 80,
+    "round": 2
+   },
+   "target_index": null,
+   "ties": 0,
+   "value_sum": 1.2034,
+   "visits": 1,
+   "wins": 1
+  },
+  {
+   "chance_action": null,
+   "chance_closed": false,
+   "chance_draws": 0,
+   "children": [],
+   "edges": [],
+   "id": 44,
+   "is_terminal": false,
+   "kind": "outcome",
+   "label": "outcome #40",
+   "losses": 0,
+   "node_kind": "decision",
+   "outcome_cap": 0,
+   "outcome_ordinal": 40,
+   "parent": 1,
+   "proven_loss": false,
+   "proven_win": false,
+   "q": 1.2141,
+   "summary": {
+    "enemies": [
+     {
+      "hp": 20,
+      "max_hp": 32,
+      "uid": 2
+     },
+     {
+      "hp": 49,
+      "max_hp": 49,
+      "uid": 3
+     }
+    ],
+    "energy": 3,
+    "player_block": 0,
+    "player_hp": 68,
+    "player_max_hp": 80,
+    "round": 2
+   },
+   "target_index": null,
+   "ties": 0,
+   "value_sum": 1.2141,
+   "visits": 1,
+   "wins": 1
+  },
+  {
+   "chance_action": null,
+   "chance_closed": false,
+   "chance_draws": 0,
+   "children": [],
+   "edges": [],
+   "id": 45,
+   "is_terminal": false,
+   "kind": "outcome",
+   "label": "outcome #41",
+   "losses": 0,
+   "node_kind": "decision",
+   "outcome_cap": 0,
+   "outcome_ordinal": 41,
+   "parent": 1,
+   "proven_loss": false,
+   "proven_win": false,
+   "q": 1.1534,
+   "summary": {
+    "enemies": [
+     {
+      "hp": 20,
+      "max_hp": 32,
+      "uid": 2
+     },
+     {
+      "hp": 49,
+      "max_hp": 49,
+      "uid": 3
+     }
+    ],
+    "energy": 3,
+    "player_block": 0,
+    "player_hp": 68,
+    "player_max_hp": 80,
+    "round": 2
+   },
+   "target_index": null,
+   "ties": 0,
+   "value_sum": 1.1534,
+   "visits": 1,
+   "wins": 1
+  },
+  {
+   "chance_action": null,
+   "chance_closed": false,
+   "chance_draws": 0,
+   "children": [],
+   "edges": [],
+   "id": 46,
+   "is_terminal": false,
+   "kind": "play",
+   "label": "UltimateStrike",
+   "losses": 0,
+   "node_kind": "decision",
+   "outcome_cap": 0,
+   "outcome_ordinal": null,
+   "parent": 8,
+   "proven_loss": false,
+   "proven_win": false,
+   "q": 1.2249,
+   "summary": {
+    "enemies": [
+     {
+      "hp": 6,
       "max_hp": 32,
       "uid": 2
      },
@@ -2623,7 +2494,136 @@
    },
    "target_index": 0,
    "ties": 0,
-   "value_sum": 1.1784,
+   "value_sum": 1.2249,
+   "visits": 1,
+   "wins": 1
+  },
+  {
+   "chance_action": null,
+   "chance_closed": false,
+   "chance_draws": 0,
+   "children": [],
+   "edges": [],
+   "id": 47,
+   "is_terminal": false,
+   "kind": "play",
+   "label": "DefendIronclad",
+   "losses": 0,
+   "node_kind": "decision",
+   "outcome_cap": 0,
+   "outcome_ordinal": null,
+   "parent": 22,
+   "proven_loss": false,
+   "proven_win": false,
+   "q": 1.1676,
+   "summary": {
+    "enemies": [
+     {
+      "hp": 20,
+      "max_hp": 32,
+      "uid": 2
+     },
+     {
+      "hp": 49,
+      "max_hp": 49,
+      "uid": 3
+     }
+    ],
+    "energy": 2,
+    "player_block": 3,
+    "player_hp": 68,
+    "player_max_hp": 80,
+    "round": 2
+   },
+   "target_index": null,
+   "ties": 0,
+   "value_sum": 1.1676,
+   "visits": 1,
+   "wins": 1
+  },
+  {
+   "chance_action": null,
+   "chance_closed": false,
+   "chance_draws": 0,
+   "children": [],
+   "edges": [],
+   "id": 48,
+   "is_terminal": false,
+   "kind": "play",
+   "label": "Bloodletting",
+   "losses": 0,
+   "node_kind": "decision",
+   "outcome_cap": 0,
+   "outcome_ordinal": null,
+   "parent": 19,
+   "proven_loss": false,
+   "proven_win": false,
+   "q": 1.1748,
+   "summary": {
+    "enemies": [
+     {
+      "hp": 20,
+      "max_hp": 32,
+      "uid": 2
+     },
+     {
+      "hp": 49,
+      "max_hp": 49,
+      "uid": 3
+     }
+    ],
+    "energy": 5,
+    "player_block": 0,
+    "player_hp": 65,
+    "player_max_hp": 80,
+    "round": 2
+   },
+   "target_index": null,
+   "ties": 0,
+   "value_sum": 1.1748,
+   "visits": 1,
+   "wins": 1
+  },
+  {
+   "chance_action": null,
+   "chance_closed": false,
+   "chance_draws": 0,
+   "children": [],
+   "edges": [],
+   "id": 49,
+   "is_terminal": false,
+   "kind": "play",
+   "label": "UltimateStrike",
+   "losses": 0,
+   "node_kind": "decision",
+   "outcome_cap": 0,
+   "outcome_ordinal": null,
+   "parent": 29,
+   "proven_loss": false,
+   "proven_win": false,
+   "q": 1.1891,
+   "summary": {
+    "enemies": [
+     {
+      "hp": 6,
+      "max_hp": 32,
+      "uid": 2
+     },
+     {
+      "hp": 49,
+      "max_hp": 49,
+      "uid": 3
+     }
+    ],
+    "energy": 2,
+    "player_block": 0,
+    "player_hp": 68,
+    "player_max_hp": 80,
+    "round": 2
+   },
+   "target_index": 0,
+   "ties": 0,
+   "value_sum": 1.1891,
    "visits": 1,
    "wins": 1
   }
@@ -2634,8 +2634,8 @@
   },
   {
    "action": "play",
-   "card_index": 1,
-   "target_index": null
+   "card_index": 0,
+   "target_index": 1
   }
  ],
  "root": 0,

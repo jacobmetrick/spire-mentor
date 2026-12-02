@@ -142,6 +142,9 @@ describe("hotkeys", () => {
   it("keeps the mod's own keys and leaves chords and the game's keys alone", () => {
     expect(key("F6")).toBe("ai_once");
     expect(key("F6", { shiftKey: true })).toBe("partner_go");
+    expect(key("F8")).toBe("toggle_advisor");
+    // Shift+F8 was the Brain switch (gone, GH #1778): it must not turn the AI off.
+    expect(key("F8", { shiftKey: true })).toBeNull();
     expect(key("z", { ctrlKey: true })).toBe("undo_turn");
     expect(key("g", { ctrlKey: true })).toBeNull();
     expect(key("G", { shiftKey: true })).toBeNull();

@@ -539,6 +539,21 @@ def test_rewards_are_taken_in_order_and_a_refused_one_is_skipped():
     assert host_answer({"decision": "rewards", "rewards": []}, 8, set()) == {"action": "proceed"}
 
 
+def test_a_card_reward_the_agent_skipped_is_skipped_on_the_screen():
+    # GH #2089: a skipped card reward comes back to the reward screen. The
+    # bench opens each card reward once and then forfeits it, as before.
+    memo: dict = {}
+    screen = {"decision": "rewards", "rewards": [{"index": 3, "type": "card"}]}
+    take = {"action": "take_reward", "args": {"reward_index": 3}}
+    assert host_answer(screen, 1, set(), memo) == take
+    assert host_answer({"decision": "card_reward"}, 2, set(), memo) is None
+    skip = {"action": "skip_reward", "args": {"reward_index": 3}}
+    assert host_answer(screen, 3, set(), memo) == skip
+    # A later screen with a card under the same index is opened afresh.
+    assert host_answer({"decision": "map_select"}, 4, set(), memo) is None
+    assert host_answer(screen, 5, set(), memo) == take
+
+
 def test_an_event_fights_extra_potion_waits_for_the_card_on_a_full_belt():
     # GH #1832: on a full belt the engine asks PunchOff's extra potion's swap
     # after the card pick (Spire Bench seed 180000054); the room's own potion
@@ -711,3 +726,44 @@ def test_an_event_fight_the_host_names_is_still_an_event_fight():
     pol._name_encounter(fight, ["BattleFriendV2"], "unknown")
     assert pol.encounter == "BATTLEWORN_DUMMY_EVENT_ENCOUNTER"
     assert pol.event_fight
+
+
+def test_a_fallbacks_event_answer_goes_into_the_event_trail(monkeypatch):
+    # GH #1908: when Instinct misses an event page, the fallback's pick must
+    # reach the advisor's event trail, as a player's click does live, so the
+    # event's next page is rebuilt on the option really pressed.
+    policy = InstinctPolicy("Ironclad", 10, "v0.111.0")
+    seen: list[dict[str, Any]] = []
+    monkeypatch.setattr(policy.adv, "on_human_action", seen.append)
+    page = {
+        "type": "event",
+        "options": [
+            {"index": 0, "text_key": "SUNKEN_STATUE.pages.INITIAL.options.GRAB"},
+            {"index": 1, "text_key": "SUNKEN_STATUE.pages.INITIAL.options.DIVE"},
+        ],
+    }
+    policy.fallback_answered(page, {"action": "choose", "index": 1})
+    assert seen == [{"decision_type": "event", "choice": {"index": 1}}]
+    assert policy.event_button == "SUNKEN_STATUE.pages.INITIAL.options.DIVE"
+    # Other screens leave the trail alone.
+    policy.fallback_answered({"type": "card_reward"}, {"action": "choose", "index": 0})
+    assert len(seen) == 1
+
+
+def test_a_card_rewards_alternatives_reach_the_advisor_and_back():
+    # GH #1908: Pael's Wing's Sacrifice was dropped on the way to the
+    # advisor, so it could never be pressed.
+    from headless_eval import _bridge_answer_to_command, to_bridge_card_reward
+
+    state = {
+        "decision": "card_reward",
+        "cards": [{"id": "CARD.ANGER", "name": "Anger"}],
+        "can_skip": True,
+        "alternatives": [{"index": 0, "id": "REROLL"}, {"index": 1, "id": "SACRIFICE"}],
+    }
+    msg = to_bridge_card_reward(state, "Ironclad")
+    assert msg["alternatives"] == [{"index": 0, "id": "REROLL"}, {"index": 1, "id": "SACRIFICE"}]
+    cmd = _bridge_answer_to_command(
+        "card_reward", {"action": "alternative", "index": 1}, state, None
+    )
+    assert cmd == {"action": "card_reward_alternative", "args": {"alternative_index": 1}}

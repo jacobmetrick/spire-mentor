@@ -640,9 +640,11 @@ def run(
                 # GH #374: install the live save's real UnlockState off the
                 # envelope, superseding the census guess from startup. Latched,
                 # so this is a dict lookup after the first carrying message.
-                from realgame_adapter import install_unlock_state_from_wire
+                from realgame_adapter import envelope_game_version, install_unlock_state_from_wire
 
-                install_unlock_state_from_wire(state.get("run_state") or {})
+                install_unlock_state_from_wire(
+                    state.get("run_state") or {}, envelope_game_version(state)
+                )
 
                 action = choose_action(
                     state,

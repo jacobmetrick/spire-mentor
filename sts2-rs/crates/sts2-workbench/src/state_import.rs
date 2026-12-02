@@ -90,6 +90,7 @@ const CHARACTER_ID_TO_DISPLAY: &[(&str, &str)] = &[
     ("DEFECT", "Defect"),
     ("NECROBINDER", "Necrobinder"),
     ("REGENT", "Regent"),
+    ("FOOL", "Fool"),
 ];
 
 fn character_display_name(character_id: &str) -> Option<&'static str> {
@@ -153,6 +154,12 @@ pub struct RunSnapshot {
     /// `(registry relic id, counter)` for each relic the board shows a
     /// counter on, the game's number (`counter`, C# `DisplayAmount`).
     pub relic_counters: Vec<(String, i64)>,
+    /// The v0.113.0 Wuppy relic's saved `MaxHp` (C# `Wuppy.MaxHp`, GH
+    /// #1522): the mod's `max_hp` on the `WUPPY` relic, else the headless
+    /// host's `vars.MaxHp`. `None` without a Wuppy, or from a producer that
+    /// sends neither. Its `CurrentHp` is the relic's counter.
+    #[serde(default)]
+    pub wuppy_max_hp: Option<i64>,
     pub potions: Vec<String>,
     pub potion_slots: i64,
     /// The act map graph as the mod serialized it, or `None`.
@@ -166,6 +173,33 @@ pub struct RunSnapshot {
 }
 
 impl RunSnapshot {
+    /// Give a grafted run the live Wuppy's saved HPs (GH #1522): `CurrentHp`
+    /// is the relic's counter as the screen shows it, `MaxHp`
+    /// [`Self::wuppy_max_hp`]. Call it after the relics are added: obtaining
+    /// one runs `Wuppy.AfterObtained`, which fills in 60/60. A no-op when the
+    /// run holds no Wuppy; without a `MaxHp` the run keeps that default.
+    pub fn graft_wuppy_hp(&self, rs: &mut sts2_core::runstate::RunState) {
+        use sts2_core::RelicId;
+        if !rs.relics.contains(&RelicId::Wuppy) {
+            return;
+        }
+        if let Some(max_hp) = self
+            .wuppy_max_hp
+            .and_then(|m| i32::try_from(m).ok())
+            .filter(|m| *m > 0)
+        {
+            rs.wuppy_max_hp = max_hp;
+        }
+        let shown = self
+            .relic_counters
+            .iter()
+            .find(|(id, _)| id == RelicId::Wuppy.to_python_name())
+            .and_then(|(_, c)| i32::try_from(*c).ok());
+        if let Some(current_hp) = shown {
+            rs.relic_counters.insert(RelicId::Wuppy, current_hp);
+        }
+    }
+
     /// The node the player is standing on as `(col, row)`, if known.
     #[must_use]
     pub fn coord(&self) -> Option<(i32, i32)> {
@@ -457,6 +491,21 @@ fn relic_counters_from_wire(entries: &[Value]) -> Vec<(String, i64)> {
         .collect()
 }
 
+/// The `WUPPY` relic's `MaxHp` (GH #1522): the mod's `max_hp`, else the
+/// headless host's `vars.MaxHp` (`RunSimulator`'s relic `vars`).
+fn wuppy_max_hp_from_wire(entries: &[Value]) -> Option<i64> {
+    let wuppy = entries.iter().find(|raw| {
+        raw.get("id")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .is_some_and(|id| id.strip_prefix("RELIC.").unwrap_or(id) == "WUPPY")
+    })?;
+    wuppy
+        .get("max_hp")
+        .and_then(Value::as_i64)
+        .or_else(|| wuppy.get("vars")?.get("MaxHp")?.as_i64())
+}
+
 fn ids_from_wire(
     entries: &[Value],
     template: &'static str,
@@ -613,6 +662,7 @@ pub fn run_snapshot(
             warnings,
         ),
         relic_counters: relic_counters_from_wire(arr("relics")),
+        wuppy_max_hp: wuppy_max_hp_from_wire(arr("relics")),
         potions: ids_from_wire(
             arr("potions"),
             LEFT_OUT[2],

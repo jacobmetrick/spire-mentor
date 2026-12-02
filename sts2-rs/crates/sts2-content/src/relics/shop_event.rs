@@ -568,15 +568,6 @@ pub fn install_pool() {
     // divergence — matches the ArcaneScroll/DustyTome pattern of
     // `random_card_from_rarity` + fresh `Card::pod_defaults()`.
     register_after_obtained(RelicId::Astrolabe, listener_astrolabe as AfterObtainedRunFn);
-    // Bead `sts2-rs-p6dj`: real `after_side_turn_start` listener for
-    // `PaelsFlesh::ENERGY = 1` (Python `shop_event.py::PaelsFlesh`).
-    // From player round 3 onward, +1 energy each player turn.
-    // Combat-side `on_trigger_paels_flesh` stays a `resolved_marker`;
-    // this is the side-turn-start listener that fires the energy gain.
-    register_after_side_turn_start(
-        RelicId::PaelsFlesh,
-        listener_paels_flesh as AfterSideTurnStartFn,
-    );
     // Bead `sts2-rs-83sa`: real `modify_rewards` listener for BlackStar.
     // Python `shop_event.py::BlackStar.modify_rewards` appends a
     // `RelicReward` when `room.room_type == ELITE`. Same shape as
@@ -1647,26 +1638,6 @@ fn listener_very_hot_cocoa(state: &mut CombatState, side: Side) -> EffectResult 
     EffectResult::Resolved
 }
 
-/// `PaelsFlesh::after_side_turn_start` — `if side == PLAYER and
-/// combat.round_number >= 3: combat.gain_energy(owner, 1)` (Python
-/// `sts2-rl-agent@01c094d:sts2_env/relics/shop_event.py::PaelsFlesh`,
-/// `ENERGY = 1`). Single-channel, no per-instance latch (the
-/// `round_no` gate alone is sufficient — fires every player turn
-/// from round 3 to combat end). Bead `sts2-rs-p6dj`.
-fn listener_paels_flesh(state: &mut CombatState, side: Side) -> EffectResult {
-    if side != Side::Player {
-        return EffectResult::NotImplemented;
-    }
-    if !state.relics.owns(RelicKind::PaelsFlesh) {
-        return EffectResult::NotImplemented;
-    }
-    if state.turn_number() < PAELS_FLESH_ROUND_MIN {
-        return EffectResult::NotImplemented;
-    }
-    state.gain_energy(PAELS_FLESH_ENERGY);
-    EffectResult::Resolved
-}
-
 /// `IronClub::after_card_played` — increments a per-instance counter
 /// on every player card play (persistent across turns within a combat)
 /// and triggers `combat.draw_cards(owner, 1)` every
@@ -2299,8 +2270,9 @@ fn listener_paels_eye_reset(state: &mut CombatState) -> EffectResult {
 
 /// `PaelsEye::before_side_turn_start` — `if side == PLAYER:
 /// self._any_cards_played = False` (Python pin same class). Clears
-/// bit 1 of `Relic.counter` on every player side-turn-start. Bead
-/// `sts2-rs-vfzgs`.
+/// bit 1 of `Relic.counter` and the icon's
+/// [`sts2_core::combat_loop::PAELS_EYE_HAND_PLAY_STARTED`] bit on every
+/// player side-turn-start. Bead `sts2-rs-vfzgs`.
 fn listener_paels_eye_side_turn_start(state: &mut CombatState, side: Side) -> EffectResult {
     if side != Side::Player {
         return EffectResult::NotImplemented;
@@ -2310,7 +2282,8 @@ fn listener_paels_eye_side_turn_start(state: &mut CombatState, side: Side) -> Ef
             continue;
         }
         if relic.kind == RelicKind::PaelsEye {
-            relic.counter &= !0b10;
+            // Bit 1 and the icon's "hand play started" bit are per turn.
+            relic.counter &= !(0b10 | sts2_core::combat_loop::PAELS_EYE_HAND_PLAY_STARTED);
             return EffectResult::Resolved;
         }
     }
@@ -2405,7 +2378,7 @@ fn listener_music_box_card_played(state: &mut CombatState, ctx: &CardEventCtx) -
     state.combat_log.music_box_card_being_played = None;
     // C# `cardPlay.Card.CreateClone()` (MusicBox.cs:77): a new instance, so
     // no inherited play-history stamp (Ironclad-6161-a0-act2#b0).
-    let mut cloned = state.cards[idx].create_clone();
+    let mut cloned = state.cards[idx].create_clone_for(state.game_version);
     if state.game_version >= sts2_core::GameVersion::V0_113_0 {
         // v0.113.0: Swift / Sown disable after Music Box (relics precede card
         // enchantments in `AfterCardPlayed`), so the clone keeps them Normal.
@@ -2933,16 +2906,29 @@ fn listener_sand_castle(rs: &mut RunState) -> EffectResult {
 /// `CardReward::empty()` sentinels rolled at drain time with standard reward
 /// odds — wrong rarities, upgrade floats and Rewards-stream reads (act23
 /// probe: Ironclad 1000 / Regent 1007 Orobas → Glass Eye). Each slate runs
-/// the card-reward slate hooks (`CardReward.cs:89`), like Colorful
-/// Philosophers. Bead `sts2-rs-66l9f`.
+/// the card-reward slate hooks (`CardReward.cs:89`) as it is rolled, like
+/// Colorful Philosophers. Bead `sts2-rs-66l9f`.
 fn listener_glass_eye(rs: &mut RunState) -> EffectResult {
     if rs.last_obtained_relic != Some(RelicId::GlassEye) {
         return EffectResult::NotImplemented;
     }
-    for cards in crate::cards::spec_index::roll_glass_eye_card_rewards(rs) {
-        let cards = rs.offer_card_slate(cards, true);
-        rs.pending_rewards
-            .push(Reward::Card(CardReward::from_cards(&cards)));
+    // Each keeps its options for a Driftwood reroll (GH #2061), the same
+    // roll as `roll_glass_eye_card_rewards`: uniform odds, `NoUpgradeRoll`,
+    // card-pool hooks on.
+    use sts2_core::card_rewards::RewardRarity as RR;
+    let pool = rs.character_id;
+    for rarity in [RR::Common, RR::Common, RR::Uncommon, RR::Uncommon, RR::Rare] {
+        let reward = crate::run_callbacks::roll_event_card_reward(
+            rs,
+            sts2_core::runstate::EventCardRoll::UniformRarity {
+                pool,
+                rarity,
+                count: 3,
+                upgrade_roll: false,
+                pool_mods: true,
+            },
+        );
+        rs.pending_rewards.push(Reward::Card(reward));
     }
     EffectResult::Resolved
 }
@@ -4291,7 +4277,7 @@ fn listener_paels_growth(rs: &mut RunState) -> EffectResult {
 /// in v0.107.1 and v0.111.0): append a `CloneRestSiteOption` for the owner,
 /// unconditionally (no Clone-card check — the option is offered, and
 /// succeeds, even when no deck card carries Clone). The pick itself is
-/// `RunState::do_rest_site_action(RestSiteOption::Clone)`.
+/// `RunState::do_rest_site_action(RestSiteOption::Clone { .. })`.
 fn listener_paels_growth_rest_site_options(
     rs: &RunState,
     options: &mut Vec<RestSiteOption>,
@@ -4304,7 +4290,7 @@ fn listener_paels_growth_rest_site_options(
     {
         return EffectResult::NotImplemented;
     }
-    options.push(RestSiteOption::Clone);
+    options.push(RestSiteOption::Clone { enabled: true });
     EffectResult::Resolved
 }
 
@@ -5117,7 +5103,13 @@ fn listener_pandoras_box(rs: &mut RunState) -> EffectResult {
         .master_deck
         .iter()
         .enumerate()
-        .filter(|(_, card)| card.card_id == strike_id || card.card_id == defend_id)
+        // `c.IsBasicStrikeOrDefend && c.IsRemovable`: a Strike carrying
+        // Tezcatara's Ember is Eternal and stays (round-3 loadout Ironclad
+        // v0.114.0 5176).
+        .filter(|(_, card)| {
+            (card.card_id == strike_id || card.card_id == defend_id)
+                && crate::cards::spec_index::card_is_removable_instance(card)
+        })
         .map(|(idx, _)| idx)
         .collect();
     if indices.is_empty() {
@@ -5447,27 +5439,12 @@ fn listener_black_star(
 /// (`shop_event.py::VeryHotCocoa.ENERGY`). Bead `sts2-rs-70anj.1`.
 pub const VERY_HOT_COCOA_ENERGY: i32 = 4;
 
-/// `PaelsFlesh::ENERGY` — energy gained each player turn from round
-/// 3 onward (`shop_event.py::PaelsFlesh.ENERGY`). Bead `sts2-rs-p6dj`.
+/// `PaelsFlesh` `EnergyVar(1)`: the max energy it adds from turn 3 on. C#
+/// `PaelsFlesh.ModifyMaxEnergy` (PaelsFlesh.cs:37-48) is the
+/// `relic_modify_max_energy` arm in sts2-core `hooks.rs` (GH #2058).
 pub const PAELS_FLESH_ENERGY: i32 = 1;
-/// `PaelsFlesh` — first player round in which the energy gain fires
-/// (`if combat.round_number >= 3`,
-/// `sts2-rl-agent@01c094d:sts2_env/relics/shop_event.py::PaelsFlesh`).
-/// `u16` matches the engine's `round_no()` type.
+/// `PaelsFlesh`: the first turn its max energy applies (`TurnNumber >= 3`).
 pub const PAELS_FLESH_ROUND_MIN: u16 = 3;
-
-/// The max energy C#'s `PaelsFlesh.ModifyMaxEnergy` adds (`TurnNumber >= 3`)
-/// and the port grants from [`listener_paels_flesh`] instead, so the engine's
-/// stored `max_energy` leaves it out. The wire carries C#'s
-/// `PlayerCombatState.MaxEnergy`, which counts it (GH #1701).
-#[must_use]
-pub fn paels_flesh_max_energy_bonus(state: &CombatState) -> i32 {
-    if state.relics.owns(RelicKind::PaelsFlesh) && state.turn_number() >= PAELS_FLESH_ROUND_MIN {
-        PAELS_FLESH_ENERGY
-    } else {
-        0
-    }
-}
 
 /// `BeltBuckle::DEXTERITY` — +2 / -2 Dex on potion-procurement state
 /// (C# `BeltBuckle.cs` `PowerVar<DexterityPower>(2m)`).
@@ -8438,6 +8415,139 @@ mod tests {
         }
     }
 
+    /// GH #2061: each Glass Eye `CardReward` keeps its
+    /// `ForNonCombatWithUniformOdds(pool, rarity)` options (`GlassEye.cs:29`)
+    /// for a Driftwood reroll: three `Rewards` reads, no upgrade roll.
+    #[test]
+    fn glass_eye_card_rewards_reroll_from_their_own_options() {
+        use sts2_core::card_rewards::RewardRarity as RR;
+        use sts2_core::runstate::{CardRerollRecipe, EventCardRoll, Reward, RunState};
+        crate::relics::dispatch::ensure_installed();
+        let mut rs = RunState::new();
+        rs.relics.push(RelicId::GlassEye);
+        rs.last_obtained_relic = Some(RelicId::GlassEye);
+        let _ = sts2_core::run_effects::dispatch_after_obtained(&mut rs);
+        let pool = rs.character_id;
+        let want = [RR::Common, RR::Common, RR::Uncommon, RR::Uncommon, RR::Rare];
+        let rolls: Vec<EventCardRoll> = want
+            .iter()
+            .map(|&rarity| EventCardRoll::UniformRarity {
+                pool,
+                rarity,
+                count: 3,
+                upgrade_roll: false,
+                pool_mods: true,
+            })
+            .collect();
+        let got: Vec<_> = rs
+            .pending_rewards
+            .iter()
+            .map(|r| match r {
+                Reward::Card(c) => c.reroll,
+                _ => None,
+            })
+            .collect();
+        let expect: Vec<_> = rolls
+            .iter()
+            .map(|&r| Some(CardRerollRecipe::Event(r)))
+            .collect();
+        assert_eq!(got, expect);
+        let before = rs.rng.rewards.counter();
+        let reroll = crate::run_callbacks::roll_event_card_reward(&mut rs, rolls[4]);
+        assert_eq!(rs.rng.rewards.counter() - before, 3);
+        assert_eq!(reroll.options.len(), 3);
+        assert!(reroll.upgraded.iter().all(|u| !u));
+    }
+
+    /// GH #2061: `RewardsSet.GenerateWithoutOffering` `Populate`s each
+    /// Glass Eye reward in turn (`RewardsSet.cs:129-139`), and each
+    /// `CreateForReward` runs `TryModifyCardRewardOptions` before the next
+    /// reward rolls (`CardFactory.cs:90-110`). So a slate hook that draws on
+    /// Rewards (Wing Charm's Swift pick) lands between the slates' rolls,
+    /// not after all five.
+    #[test]
+    fn glass_eye_runs_each_slates_hooks_before_the_next_roll() {
+        use sts2_core::card_rewards::RewardRarity as RR;
+        use sts2_core::runstate::{EventCardRoll, Reward, RunState};
+        crate::relics::dispatch::ensure_installed();
+        for seed in 0..6_u64 {
+            // Wing Charm picks on Rewards from v0.113.0 (on Niche before).
+            let mut rs = RunState::new();
+            rs.game_version = sts2_core::GameVersion::V0_114_0;
+            rs.rng = sts2_core::run_rng_set::RunRngSet::new_for(rs.game_version, seed);
+            rs.relics.push(RelicId::WingCharm);
+            rs.relics.push(RelicId::GlassEye);
+            let mut want = rs.clone();
+            rs.last_obtained_relic = Some(RelicId::GlassEye);
+            let _ = sts2_core::run_effects::dispatch_after_obtained(&mut rs);
+            let pool = want.character_id;
+            let expect: Vec<_> = [RR::Common, RR::Common, RR::Uncommon, RR::Uncommon, RR::Rare]
+                .into_iter()
+                .map(|rarity| {
+                    let r = crate::run_callbacks::roll_event_card_reward(
+                        &mut want,
+                        EventCardRoll::UniformRarity {
+                            pool,
+                            rarity,
+                            count: 3,
+                            upgrade_roll: false,
+                            pool_mods: true,
+                        },
+                    );
+                    (r.options, r.enchantments)
+                })
+                .collect();
+            let got: Vec<_> = rs
+                .pending_rewards
+                .iter()
+                .filter_map(|r| match r {
+                    Reward::Card(c) => Some((c.options.clone(), c.enchantments.clone())),
+                    _ => None,
+                })
+                .collect();
+            assert_eq!(got, expect, "seed {seed}");
+            assert_eq!(rs.rng.rewards.counter(), want.rng.rewards.counter());
+            // Wing Charm drew once per slate, between the rolls.
+            assert_eq!(rs.rng.rewards.counter(), 15 + 5, "seed {seed}");
+        }
+    }
+
+    /// v0.113.0 Wing Charm draws `PlayerRng.Rewards`, and C# runs it inside
+    /// each Glass Eye reward's `CardFactory.CreateForReward`, before the next
+    /// reward rolls: the second reward's cards come after Wing Charm's draw on
+    /// the first (loadout Silent v0.114.0 5093).
+    #[test]
+    fn glass_eye_rewards_interleave_wing_charm_draws_v0113() {
+        use crate::cards::spec_index::{roll_glass_eye_card_reward, GLASS_EYE_RARITIES};
+        use sts2_core::runstate::{Reward, RunState};
+        crate::relics::dispatch::ensure_installed();
+        let mut rs = RunState {
+            game_version: sts2_core::GameVersion::V0_114_0,
+            rng: sts2_core::run_rng_set::RunRngSet::new_for(sts2_core::GameVersion::V0_114_0, 5093),
+            ..RunState::new()
+        };
+        rs.character_id = sts2_core::potions::CharacterId::Silent;
+        let mut want = rs.clone();
+        rs.relics.push(RelicId::WingCharm);
+        rs.relics.push(RelicId::GlassEye);
+        rs.last_obtained_relic = Some(RelicId::GlassEye);
+        let before = rs.pending_rewards.len();
+        let _ = sts2_core::run_effects::dispatch_after_obtained(&mut rs);
+        // The reference: each reward's three cards, then Wing Charm's one
+        // Rewards draw.
+        for (i, &rarity) in GLASS_EYE_RARITIES.iter().enumerate() {
+            let ids: Vec<_> = roll_glass_eye_card_reward(&mut want, rarity)
+                .iter()
+                .map(|c| c.card_id)
+                .collect();
+            let _ = want.rng.rewards.next_int_exclusive(0, 3);
+            let Reward::Card(got) = &rs.pending_rewards[before + i] else {
+                panic!("GlassEye queues card rewards only");
+            };
+            assert_eq!(got.options, ids, "reward {i}");
+        }
+    }
+
     /// Bead `sts2-rs-66l9f`: GlassEye listener is noop without ownership.
     #[test]
     fn listener_glass_eye_is_noop_without_ownership() {
@@ -10864,7 +10974,7 @@ mod tests {
         let clones = |rs: &RunState| {
             rs.rest_site_options()
                 .iter()
-                .filter(|o| matches!(o, RestSiteOption::Clone))
+                .filter(|o| matches!(o, RestSiteOption::Clone { .. }))
                 .count()
         };
         for (version, with_cards, without_cards) in [
@@ -11114,90 +11224,6 @@ mod tests {
         let _ = sts2_core::run_effects::dispatch_after_obtained(&mut rs);
         assert_eq!(rs.max_hp, before_max);
         assert_eq!(rs.current_hp, before_hp);
-    }
-
-    // -----------------------------------------------------------------
-    // PaelsFlesh listener tests — bead `sts2-rs-p6dj`
-    // -----------------------------------------------------------------
-    //
-    // Single-channel `after_side_turn_start` listener: from player
-    // round 3 onward, the player gains +1 energy each player turn.
-    // Tests stand up a minimal CombatState with a player creature and
-    // exercise the listener end-to-end via the dispatch bus.
-
-    #[cfg(test)]
-    fn paels_flesh_setup(state: &mut CombatState, round: u16, equip: bool) {
-        use std::num::NonZeroU32;
-        use sts2_core::Relic;
-        state.player.current_hp = 80;
-        state.player.max_hp = 80;
-        state.player.energy = 3;
-        state.round = round;
-        let _ = state.init_player_creature();
-        state.sync_player_creature();
-        if equip {
-            state.relics.push(Relic {
-                id: NonZeroU32::new(1).expect("non-zero"),
-                kind: RelicKind::PaelsFlesh,
-                counter: 0,
-                is_wax: false,
-                is_melted: false,
-            });
-        }
-    }
-
-    /// **PaelsFlesh #1** — round 3 player turn-start grants +1 energy.
-    #[test]
-    fn listener_paels_flesh_grants_energy_on_round_three_player_turn() {
-        use sts2_core::relic_effects::dispatch_after_side_turn_start;
-        crate::relics::dispatch::ensure_installed();
-        let mut state = CombatState::default();
-        paels_flesh_setup(&mut state, 3, true);
-        let before = state.player.energy;
-        let _ = dispatch_after_side_turn_start(&mut state, Side::Player);
-        assert_eq!(state.player.energy, before + PAELS_FLESH_ENERGY);
-    }
-
-    /// **PaelsFlesh #2** — no-op on player rounds 1 / 2 (below the
-    /// `round_min` gate).
-    #[test]
-    fn listener_paels_flesh_is_noop_before_round_three() {
-        use sts2_core::relic_effects::dispatch_after_side_turn_start;
-        crate::relics::dispatch::ensure_installed();
-        for round in [1u16, 2] {
-            let mut state = CombatState::default();
-            paels_flesh_setup(&mut state, round, true);
-            let before = state.player.energy;
-            let _ = dispatch_after_side_turn_start(&mut state, Side::Player);
-            assert_eq!(state.player.energy, before, "round {round} must not fire");
-        }
-    }
-
-    /// **PaelsFlesh #3** — enemy-side turn-start is a no-op even on
-    /// round 3+. The listener gates on `side == Player`.
-    #[test]
-    fn listener_paels_flesh_is_noop_on_enemy_side() {
-        use sts2_core::relic_effects::dispatch_after_side_turn_start;
-        crate::relics::dispatch::ensure_installed();
-        let mut state = CombatState::default();
-        paels_flesh_setup(&mut state, 5, true);
-        let before = state.player.energy;
-        let _ = dispatch_after_side_turn_start(&mut state, Side::Enemy);
-        assert_eq!(state.player.energy, before);
-    }
-
-    /// **PaelsFlesh #4** — no-op when the relic is not owned, even
-    /// on round 3+. Required because the dispatch bus iterates every
-    /// registered listener regardless of ownership.
-    #[test]
-    fn listener_paels_flesh_is_noop_without_ownership() {
-        use sts2_core::relic_effects::dispatch_after_side_turn_start;
-        crate::relics::dispatch::ensure_installed();
-        let mut state = CombatState::default();
-        paels_flesh_setup(&mut state, 7, false);
-        let before = state.player.energy;
-        let _ = dispatch_after_side_turn_start(&mut state, Side::Player);
-        assert_eq!(state.player.energy, before);
     }
 
     /// SealOfGold #1 — each player turn, while combat gold ≥ 5, spend 5 for +1
@@ -14561,6 +14587,46 @@ mod tests {
         );
     }
 
+    /// `PandorasBox.AfterObtained` transforms only `IsRemovable` basics: a
+    /// Strike carrying Tezcatara's Ember (Nutritious Soup) is Eternal and
+    /// stays. Round-3 loadout Ironclad v0.114.0 5176: Rust transformed the
+    /// Ember'd Strike+ (deck cs_only STRIKEIRONCLAD|1, and Lucky Fysh's +15
+    /// gold for the extra card).
+    #[test]
+    fn listener_pandoras_box_keeps_an_eternal_strike() {
+        use sts2_core::cards::CardId as InnerCardId;
+        use sts2_core::cards::EnchantmentId;
+        use sts2_core::potions::CharacterId;
+        use sts2_core::run_effects::dispatch_after_obtained;
+        use sts2_core::runstate::RunState;
+        crate::relics::dispatch::ensure_installed();
+        crate::cards::dispatch::ensure_installed();
+
+        let mut rs = RunState::new();
+        rs.character_id = CharacterId::Ironclad;
+        rs.relics.push(RelicId::PandorasBox);
+        let _ = pandoras_box_seed_ironclad_deck(&mut rs);
+        let _ = crate::enchantments::apply_static_enchantment(
+            &mut rs.master_deck[0],
+            EnchantmentId::TezcatarasEmber,
+            1,
+        );
+        rs.last_obtained_relic = Some(RelicId::PandorasBox);
+        let _ = dispatch_after_obtained(&mut rs);
+
+        let strikes: Vec<_> = rs
+            .master_deck
+            .iter()
+            .filter(|c| c.card_id == InnerCardId::StrikeIronclad)
+            .collect();
+        assert_eq!(strikes.len(), 1, "only the Eternal Strike stays");
+        assert_eq!(strikes[0].enchantment(EnchantmentId::TezcatarasEmber), 1);
+        assert!(!rs
+            .master_deck
+            .iter()
+            .any(|c| c.card_id == InnerCardId::DefendIronclad));
+    }
+
     /// `PandorasBox.AfterObtained` (`PandorasBox.cs:22`, same in both builds):
     /// one default-transform roll per basic, in deck order, off the `Niche`
     /// stream (not the old Common-only `rewards` sampler; GH #806).
@@ -15479,6 +15545,63 @@ mod tests {
             })
             .collect();
         assert_eq!(generated, vec![(card.card_id, "discard", true)]);
+    }
+
+    /// GH #2098: Gambling Chip's turn-1 screen offers the free Attack
+    /// Crossbow adds while it is open. C# `FromHand` builds its list after
+    /// `SignalPlayerChoiceBegun` (v0.111.0 `CardSelectCmd.cs:833-839`), and
+    /// the paused setup lets `StartTurn` run `AfterSideTurnStart` first
+    /// (`CombatManager.cs:779-785`). Choose-any: the max grows with it.
+    #[test]
+    fn gambling_chip_offers_the_card_crossbow_adds_while_it_is_open() {
+        use smallvec::SmallVec;
+        use sts2_core::potions::CharacterId;
+        use sts2_core::{Creature, CreatureUid, IntentHistory, MonsterId, MonsterKind};
+        crate::cards::dispatch::ensure_installed();
+        crate::relics::dispatch::ensure_installed();
+        let mut state = CombatState::default();
+        equip_relic(&mut state, RelicKind::GamblingChip);
+        state.relics.push(sts2_core::Relic {
+            id: std::num::NonZeroU32::new(2).expect("non-zero"),
+            kind: RelicKind::Crossbow,
+            counter: 0,
+            is_wax: false,
+            is_melted: false,
+        });
+        state.player.character = Some(CharacterId::Ironclad);
+        state.phase = sts2_core::CombatPhase::PlayerTurnStart;
+        state.round = 1;
+        let enemy = CreatureUid::new(900).expect("non-zero");
+        state.creatures.push(Creature {
+            id: enemy.0,
+            current_hp: 40,
+            max_hp: 40,
+            block: 0,
+            powers: SmallVec::new(),
+            species: Some(MonsterKind::Nibbit),
+            monster_id: MonsterId("Nibbit"),
+            intent: None,
+            intent_history: IntentHistory::default(),
+            ai: None,
+        });
+        state.enemy_uids.push(enemy);
+        let opening: Vec<_> = (0..3).map(|_| push_hand_strike(&mut state)).collect();
+
+        let result = sts2_core::combat_loop::start_player_turn(&mut state);
+
+        assert_eq!(result, sts2_core::StepResult::PendingChoice);
+        assert_eq!(state.player.hand.len(), 4, "Crossbow's Attack is in hand");
+        let crossbow_card = *state.player.hand.last().expect("hand");
+        assert!(!opening.contains(&crossbow_card));
+        let pc = state
+            .pending_choice
+            .as_ref()
+            .expect("the mulligan screen is open");
+        assert_eq!(pc.kind, sts2_core::ChoiceKind::DiscardFromHandAndDraw);
+        let offered: Vec<_> = pc.options.iter().map(|o| o.card_uid).collect();
+        let hand: Vec<_> = state.player.hand.iter().copied().map(Some).collect();
+        assert_eq!(offered, hand, "the whole hand as it is now, in hand order");
+        assert_eq!((pc.min_select, pc.max_select), (0, 4));
     }
 
     /// Crossbow's card goes through the generation listeners, as C#

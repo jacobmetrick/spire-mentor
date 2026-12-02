@@ -35,40 +35,7 @@
   "result": "Advanced",
   "summary": "combat MCTS → End turn"
  },
- "diff": {
-  "autoplayed": 4,
-  "deck": {
-   "added": [],
-   "removed": [],
-   "upgraded": []
-  },
-  "deck_size": 14,
-  "from_floor": 4,
-  "gold": 49,
-  "gold_delta": 14,
-  "hp": 49,
-  "hp_delta": -11,
-  "lines": [
-   "Relic Sword of Stone",
-   "Potion Swift Potion",
-   "Used potion Attack Potion",
-   "HP 49/70 (−11)",
-   "Gold 49 (+14)",
-   "4 decisions auto-played"
-  ],
-  "max_hp": 70,
-  "potions_gained": [
-   "Swift Potion"
-  ],
-  "potions_lost": [
-   "Attack Potion"
-  ],
-  "relics_gained": [
-   "Sword of Stone"
-  ],
-  "relics_lost": [],
-  "to_floor": 5
- },
+ "diff": null,
  "error": null,
  "over": false,
  "played": true,
@@ -76,8 +43,8 @@
   "action": "End turn",
   "enemies": [
    {
-    "block": 4,
-    "hp": 7,
+    "block": 0,
+    "hp": 5,
     "index": 0,
     "intents": [
      {
@@ -109,8 +76,8 @@
     "name": "Seapunk",
     "powers": [
      {
-      "amount": 11,
-      "display_amount": 11,
+      "amount": 4,
+      "display_amount": 4,
       "id": "POISON",
       "name": "Poison"
      },
@@ -157,7 +124,7 @@
   "action_label": "",
   "assets_base": "https://assets.test",
   "chosen_action": null,
-  "decision": "card_reward",
+  "decision": "combat_play",
   "idx": 0,
   "meta": {
    "act": 1,
@@ -167,7 +134,7 @@
    "bg_seed": 2,
    "floor": 5,
    "step_no": 0,
-   "turn": null
+   "turn": 5
   },
   "pv": null,
   "scores": [],
@@ -180,47 +147,366 @@
    "bg_col": 3,
    "bg_row": 4,
    "bg_seed": 2,
-   "can_skip": true,
-   "cards": [
+   "decision": "combat_play",
+   "discard_pile": [
     {
-     "color": "green",
-     "cost": 3,
-     "description": "Sly.\nDraw 2 cards.",
-     "description_rich": "[gold]Sly[/gold].\nDraw 2 cards.",
-     "id": "REFLEX",
-     "image": "https://assets.test/card_atlas/silent/reflex.png",
-     "index": 0,
-     "name": "Reflex",
-     "rarity": "Uncommon",
-     "type": "Skill"
-    },
-    {
-     "color": "green",
-     "cost": 2,
-     "description": "Deal 15 damage.\nNext turn, draw 2 cards.",
-     "description_rich": "Deal 15 damage.\nNext turn, draw 2 cards.",
-     "id": "PREDATOR",
-     "image": "https://assets.test/card_atlas/silent/predator.png",
-     "index": 1,
-     "name": "Predator",
-     "rarity": "Common",
-     "type": "Attack"
-    },
-    {
+     "base_cost": 1,
+     "can_play": false,
      "color": "green",
      "cost": 1,
-     "description": "Gain 4 Block.\nNext turn, gain 4 Block.",
-     "description_rich": "Gain 4 Block.\nNext turn, gain 4 Block.",
-     "id": "DODGE_AND_ROLL",
-     "image": "https://assets.test/card_atlas/silent/dodge_and_roll.png",
-     "index": 2,
-     "name": "Dodge and Roll",
-     "rarity": "Common",
-     "type": "Skill"
+     "description": "Deal 6 damage.",
+     "description_rich": "Deal 6 damage.",
+     "id": "STRIKE_SILENT",
+     "image": "https://assets.test/card_atlas/silent/strike_silent.png",
+     "index": -1,
+     "name": "Strike",
+     "rarity": "Basic",
+     "stats": {
+      "damage": 6
+     },
+     "target_type": "None",
+     "type": "Attack",
+     "upgraded": false
+    },
+    {
+     "base_cost": 1,
+     "can_play": false,
+     "color": "green",
+     "cost": 1,
+     "description": "Deal 6 damage.",
+     "description_rich": "Deal 6 damage.",
+     "id": "STRIKE_SILENT",
+     "image": "https://assets.test/card_atlas/silent/strike_silent.png",
+     "index": -1,
+     "name": "Strike",
+     "rarity": "Basic",
+     "stats": {
+      "damage": 6
+     },
+     "target_type": "None",
+     "type": "Attack",
+     "upgraded": false
+    },
+    {
+     "base_cost": 1,
+     "can_play": false,
+     "color": "green",
+     "cost": 1,
+     "description": "Gain 8 Block.\nDiscard 1 card.",
+     "description_rich": "Gain 8 [gold]Block[/gold].\nDiscard 1 card.",
+     "id": "SURVIVOR",
+     "image": "https://assets.test/card_atlas/silent/survivor.png",
+     "index": -1,
+     "name": "Survivor",
+     "rarity": "Basic",
+     "stats": {
+      "block": 8
+     },
+     "target_type": "None",
+     "type": "Skill",
+     "upgraded": false
+    },
+    {
+     "base_cost": 1,
+     "can_play": false,
+     "color": "green",
+     "cost": 1,
+     "description": "Deal 6 damage.",
+     "description_rich": "Deal 6 damage.",
+     "id": "STRIKE_SILENT",
+     "image": "https://assets.test/card_atlas/silent/strike_silent.png",
+     "index": -1,
+     "name": "Strike",
+     "rarity": "Basic",
+     "stats": {
+      "damage": 6
+     },
+     "target_type": "None",
+     "type": "Attack",
+     "upgraded": false
+    },
+    {
+     "base_cost": 1,
+     "can_play": false,
+     "color": "green",
+     "cost": 1,
+     "description": "Gain 5 Block.",
+     "description_rich": "Gain 5 [gold]Block[/gold].",
+     "id": "DEFEND_SILENT",
+     "image": "https://assets.test/card_atlas/silent/defend_silent.png",
+     "index": -1,
+     "name": "Defend",
+     "rarity": "Basic",
+     "stats": {
+      "block": 5
+     },
+     "target_type": "None",
+     "type": "Skill",
+     "upgraded": false
+    },
+    {
+     "base_cost": 1,
+     "calculated_value": 0,
+     "can_play": false,
+     "color": "green",
+     "cost": 1,
+     "description": "Deal 6 damage for each Attack already played this turn.\n(Hits 0 times)",
+     "description_rich": "Deal 6 damage for each Attack already played this turn.\n(Hits 0 times)",
+     "id": "FINISHER",
+     "image": "https://assets.test/card_atlas/silent/finisher.png",
+     "index": -1,
+     "name": "Finisher",
+     "rarity": "Uncommon",
+     "stats": {
+      "damage": 6
+     },
+     "target_type": "None",
+     "type": "Attack",
+     "upgraded": false
+    },
+    {
+     "base_cost": 1,
+     "can_play": false,
+     "color": "green",
+     "cost": 1,
+     "description": "Gain 5 Block.",
+     "description_rich": "Gain 5 [gold]Block[/gold].",
+     "id": "DEFEND_SILENT",
+     "image": "https://assets.test/card_atlas/silent/defend_silent.png",
+     "index": -1,
+     "name": "Defend",
+     "rarity": "Basic",
+     "stats": {
+      "block": 5
+     },
+     "target_type": "None",
+     "type": "Skill",
+     "upgraded": false
+    },
+    {
+     "base_cost": 0,
+     "can_play": false,
+     "color": "green",
+     "cost": 0,
+     "description": "Deal 3 damage.\nApply 1 Weak.",
+     "description_rich": "Deal 3 damage.\nApply 1 [gold]Weak[/gold].",
+     "id": "NEUTRALIZE",
+     "image": "https://assets.test/card_atlas/silent/neutralize.png",
+     "index": -1,
+     "name": "Neutralize",
+     "rarity": "Basic",
+     "stats": {
+      "damage": 3
+     },
+     "target_type": "None",
+     "type": "Attack",
+     "upgraded": false
+    },
+    {
+     "base_cost": 1,
+     "can_play": false,
+     "color": "green",
+     "cost": 1,
+     "description": "Deal 6 damage.",
+     "description_rich": "Deal 6 damage.",
+     "id": "STRIKE_SILENT",
+     "image": "https://assets.test/card_atlas/silent/strike_silent.png",
+     "index": -1,
+     "name": "Strike",
+     "rarity": "Basic",
+     "stats": {
+      "damage": 6
+     },
+     "target_type": "None",
+     "type": "Attack",
+     "upgraded": false
     }
    ],
-   "decision": "card_reward",
+   "discard_pile_count": 9,
+   "draw_pile": [],
+   "draw_pile_count": 0,
+   "enemies": [
+    {
+     "block": 0,
+     "hp": 1,
+     "image": "https://assets.test/monsters/seapunk.png",
+     "index": 0,
+     "intents": [
+      {
+       "base_damage": 2,
+       "damage": 3,
+       "hits": 4,
+       "intent_image": "https://assets.test/intent_atlas/attack/intent_attack_3.png",
+       "modifiers": [
+        {
+         "add": 1,
+         "image": "https://assets.test/power_atlas/strength_power.png",
+         "kind": "power",
+         "name": "STRENGTH",
+         "side": "enemy",
+         "title": "Strength"
+        }
+       ],
+       "type": "Attack"
+      }
+     ],
+     "kind": "Seapunk",
+     "max_hp": 46,
+     "move_state": "SPINNING_KICK",
+     "name": "Seapunk",
+     "powers": [
+      {
+       "amount": 3,
+       "display_amount": 3,
+       "id": "POISON",
+       "image": "https://assets.test/power_atlas/poison_power.png",
+       "image_big": "https://assets.test/power_big/poison_power.png",
+       "name": "Poison"
+      },
+      {
+       "amount": 1,
+       "display_amount": 1,
+       "id": "STRENGTH",
+       "image": "https://assets.test/power_atlas/strength_power.png",
+       "image_big": "https://assets.test/power_big/strength_power.png",
+       "name": "Strength"
+      }
+     ],
+     "rig": "https://assets.test/monster_rigs/seapunk/seapunk",
+     "rig_arrow_x": 0.0,
+     "rig_arrow_y": -74.0,
+     "rig_bounds_h": 212.0,
+     "rig_bounds_w": 200.0,
+     "rig_scale": 0.256,
+     "uid": 2
+    }
+   ],
+   "energy": 3,
+   "energy_image": "https://assets.test/sprite_fonts/silent_energy_icon.png",
+   "exhaust_pile": [],
+   "exhaust_pile_count": 0,
    "floor": 5,
+   "hand": [
+    {
+     "base_cost": 2,
+     "can_play": true,
+     "color": "green",
+     "cost": 2,
+     "description": "Retain.\nApply 7 Poison.",
+     "description_rich": "[gold]Retain[/gold].\nApply 7 [gold]Poison[/gold].",
+     "id": "SNAKEBITE",
+     "image": "https://assets.test/card_atlas/silent/snakebite.png",
+     "index": 0,
+     "name": "Snakebite",
+     "rarity": "Common",
+     "stats": {},
+     "target_type": "AnyEnemy",
+     "type": "Skill",
+     "upgraded": false
+    },
+    {
+     "base_cost": 1,
+     "can_play": true,
+     "color": "green",
+     "cost": 1,
+     "damage_preview": {
+      "0": 6
+     },
+     "description": "Deal 6 damage.",
+     "description_rich": "Deal 6 damage.",
+     "id": "STRIKE_SILENT",
+     "image": "https://assets.test/card_atlas/silent/strike_silent.png",
+     "index": 1,
+     "name": "Strike",
+     "rarity": "Basic",
+     "stats": {
+      "damage": 6
+     },
+     "target_type": "AnyEnemy",
+     "type": "Attack",
+     "upgraded": false
+    },
+    {
+     "base_cost": 1,
+     "can_play": true,
+     "color": "green",
+     "cost": 1,
+     "description": "Gain 5 Block.",
+     "description_rich": "Gain 5 [gold]Block[/gold].",
+     "id": "DEFEND_SILENT",
+     "image": "https://assets.test/card_atlas/silent/defend_silent.png",
+     "index": 2,
+     "name": "Defend",
+     "rarity": "Basic",
+     "stats": {
+      "block": 5
+     },
+     "target_type": "None",
+     "type": "Skill",
+     "upgraded": false
+    },
+    {
+     "base_cost": 0,
+     "can_play": true,
+     "color": "green",
+     "cost": 0,
+     "damage_preview": {
+      "0": 6
+     },
+     "description": "Deal 6 damage.",
+     "description_rich": "Deal 6 damage.",
+     "id": "SLICE",
+     "image": "https://assets.test/card_atlas/silent/slice.png",
+     "index": 3,
+     "name": "Slice",
+     "rarity": "Common",
+     "stats": {
+      "damage": 6
+     },
+     "target_type": "AnyEnemy",
+     "type": "Attack",
+     "upgraded": false
+    },
+    {
+     "base_cost": 1,
+     "can_play": true,
+     "color": "green",
+     "cost": 1,
+     "description": "Gain 5 Block.",
+     "description_rich": "Gain 5 [gold]Block[/gold].",
+     "id": "DEFEND_SILENT",
+     "image": "https://assets.test/card_atlas/silent/defend_silent.png",
+     "index": 4,
+     "name": "Defend",
+     "rarity": "Basic",
+     "stats": {
+      "block": 5
+     },
+     "target_type": "None",
+     "type": "Skill",
+     "upgraded": false
+    },
+    {
+     "base_cost": 1,
+     "can_play": true,
+     "color": "green",
+     "cost": 1,
+     "description": "Gain 5 Block.",
+     "description_rich": "Gain 5 [gold]Block[/gold].",
+     "id": "DEFEND_SILENT",
+     "image": "https://assets.test/card_atlas/silent/defend_silent.png",
+     "index": 5,
+     "name": "Defend",
+     "rarity": "Basic",
+     "stats": {
+      "block": 5
+     },
+     "target_type": "None",
+     "type": "Skill",
+     "upgraded": false
+    }
+   ],
+   "max_energy": 3,
    "mcts": {
     "actions": [
      {
@@ -250,38 +536,7 @@
      "action": "end_turn"
     }
    },
-   "options": [
-    {
-     "action": "select_card_reward",
-     "args": {
-      "card_index": 0
-     },
-     "enabled": true,
-     "label": "REFLEX.title"
-    },
-    {
-     "action": "select_card_reward",
-     "args": {
-      "card_index": 1
-     },
-     "enabled": true,
-     "label": "PREDATOR.title"
-    },
-    {
-     "action": "select_card_reward",
-     "args": {
-      "card_index": 2
-     },
-     "enabled": true,
-     "label": "DODGE_AND_ROLL.title"
-    },
-    {
-     "action": "skip_card_reward",
-     "args": {},
-     "enabled": true,
-     "label": "Skip"
-    }
-   ],
+   "options": [],
    "player": {
     "block": 0,
     "deck": [
@@ -468,19 +723,13 @@
       "upgraded": false
      }
     ],
-    "gold": 49,
-    "hp": 49,
+    "gold": 35,
+    "hp": 45,
+    "image": "https://assets.test/character_sprites/silent.png",
     "max_hp": 70,
     "name": "Silent",
     "potion_slots": 3,
-    "potions": [
-     {
-      "description": "Draw 3 cards.",
-      "id": "SWIFT_POTION",
-      "image": "https://assets.test/potion_atlas/swift_potion.png",
-      "name": "Swift Potion"
-     }
-    ],
+    "potions": [],
     "relics": [
      {
       "description": "At the start of each combat, draw 2 additional cards.",
@@ -500,10 +749,18 @@
       "image": "https://assets.test/relic_atlas/sword_of_stone.png",
       "name": "Sword of Stone"
      }
-    ]
-   }
+    ],
+    "rig": "https://assets.test/character_rigs/silent/silent",
+    "rig_arrow_x": 0.0,
+    "rig_arrow_y": -146.0,
+    "rig_bounds_h": 244.0,
+    "rig_bounds_w": 244.0,
+    "rig_scale": 0.29
+   },
+   "player_powers": [],
+   "round": 5
   }
  },
- "stopped": true,
+ "stopped": false,
  "won": false
 }

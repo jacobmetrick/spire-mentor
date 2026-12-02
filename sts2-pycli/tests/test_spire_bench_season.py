@@ -9,7 +9,7 @@ import random
 
 import pytest
 from spire_bench import season as season_mod
-from spire_bench.client import SpireBench, VecEnv
+from spire_bench.client import SpireBench, VecEnv, random_action
 from spire_bench.gateway import Config
 from spire_bench.leaderboard import build, judge
 from spire_bench.season import (
@@ -23,7 +23,7 @@ from spire_bench.season import (
     season_id,
 )
 from spire_bench.verify import _against_commitment
-from test_spire_bench_gateway import TOKENS, _play_out, gateway
+from test_spire_bench_gateway import TOKENS, gateway
 
 LIMITS = {"decision_deadline": 600.0, "run_deadline": 3600.0, "max_invalid": 20}
 RANDOMNESS = hashlib.sha256(b"round").digest()
@@ -145,14 +145,39 @@ def test_a_header_must_run_under_the_committed_parameters():
 
 # ── end to end: commit → season server → bots → reveal → leaderboard ────────
 
+# The season test's own limits: three refused actions end an episode.
+E2E_LIMITS = {**LIMITS, "max_invalid": 3}
+# Real decisions each episode plays before it gives up.
+REAL_STEPS = 3
+
+
+def _play_briefly(env: VecEnv, rnd: random.Random) -> None:
+    """A few real decisions per episode, then refused actions until it is lost.
+
+    This keeps the host work small and fixed (GH #1973). A random bot playing
+    to the end takes 60 to several hundred decisions, and each one waits
+    through several of the host's 1 ms polling sleeps. The test replays every
+    episode two or three times, so full games cost it 48 s on an idle box and
+    over 600 s under gate load. `test_spire_bench_gateway` plays to the end.
+    """
+    obs = env.observations()
+    for _ in range(REAL_STEPS):
+        obs = env.step([random_action(o, rnd) if o else None for o in obs])
+    for _ in range(E2E_LIMITS["max_invalid"]):
+        obs = env.step([{"action": "no_such_action"} if o else None for o in obs])
+    assert env.all_done()
+
 
 @pytest.mark.oracle
-def test_a_season_runs_from_commitment_to_a_verified_leaderboard(tmp_path):
+def test_a_season_runs_from_commitment_to_a_verified_leaderboard(tmp_path, monkeypatch):
     import sts2_client
 
+    # A host that stops answering fails the step that waits on it, well
+    # before pytest-timeout, instead of after 300 s per reply (GH #1973).
+    monkeypatch.setenv(sts2_client.REPLY_TIMEOUT_ENV, "120")
     sdir = tmp_path / "season"
     sdir.mkdir()
-    commitment, k = make_commitment("s-e2e", "chain", 1000, sts2_client.GAME_VERSION, LIMITS)
+    commitment, k = make_commitment("s-e2e", "chain", 1000, sts2_client.GAME_VERSION, E2E_LIMITS)
     (sdir / "K.secret").write_text(k.hex() + "\n", encoding="utf-8")
     (sdir / "commitment.json").write_text(json.dumps(commitment), encoding="utf-8")
     bench_json = tmp_path / "bench.json"
@@ -167,28 +192,29 @@ def test_a_season_runs_from_commitment_to_a_verified_leaderboard(tmp_path):
         encoding="utf-8",
     )
     config = Config.load(bench_json)
-    assert config.season_id == season_id(commitment) and config.limits.max_invalid == 20
+    assert config.season_id == season_id(commitment) and config.limits.max_invalid == 3
 
     with gateway(tmp_path, config=config) as (url, _):
         receipts = {}
-        for token, n in (("tok-alpha", 2), ("tok-beta", 2)):
+        for token, n in (("tok-alpha", 1), ("tok-beta", 2)):
             bench = SpireBench(url, token)
             assert bench.info()["season_id"] == config.season_id
             env = VecEnv(bench, "Silent", 0, n)
             env.reset()
-            _play_out(env, random.Random(n))
+            _play_briefly(env, random.Random(n))
+            assert {s["outcome"]["reason"] for s in env.states} == {"invalid_actions"}
             receipts |= env.receipts()
 
     transcripts = sorted((tmp_path / "state" / "transcripts").glob("*.jsonl"))
-    assert len(transcripts) == 4
+    assert len(transcripts) == 3
     reveal = tmp_path / "reveal.json"
     counts = episode_counts(tmp_path / "state")
-    assert counts == {"alpha": 2, "beta": 2}
+    assert counts == {"alpha": 1, "beta": 2}
     reveal.write_text(json.dumps(make_reveal(commitment, k, RANDOMNESS, counts)), encoding="utf-8")
 
     site = tmp_path / "site"
     board = build(reveal, site, transcripts)
-    assert {r["agent_id"]: r["finished"] for r in board["scores"]} == {"alpha": 2, "beta": 2}
+    assert {r["agent_id"]: r["finished"] for r in board["scores"]} == {"alpha": 1, "beta": 2}
     assert board["not_scored"] == {}
     assert {e["episode_id"]: e["fingerprint"] for e in board["episodes"]} == receipts
     page = (site / "index.html").read_text(encoding="utf-8")

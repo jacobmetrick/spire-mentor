@@ -102,6 +102,9 @@ LOG_ENV = "STS2_MIRROR_LOG"
 #: default: it makes the records substantially larger, and the sweeps that do
 #: NOT need it should not pay for it.
 DAMAGE_TRACE_ENV = "STS2_MIRROR_DAMAGE_TRACE"
+#: The host's switch for real turn-start screens (Entropy's pick). A keyed
+#: host pauses without it; a driver of one sets it (``bench_agents``).
+INTERACTIVE_PICKS_ENV = "STS2_INTERACTIVE_TURN_START_PICKS"
 
 
 class MirrorPolicy(StrEnum):
@@ -616,6 +619,10 @@ class CombatMirror:
             run id) so a sweep's divergences can be attributed.
         log_path: Forensic JSONL destination. Defaults to
             ``logs/diag/mirror_divergences.jsonl``.
+        turn_start_picks: Does the world open a turn-start pick (Entropy's
+            transform) as a real screen? The real game always does; a headless
+            host does with its game modes on (``game_modes``), which is what
+            ``None`` reads.
     """
 
     def __init__(
@@ -625,6 +632,7 @@ class CombatMirror:
         policy: MirrorPolicy | None = None,
         label: str = "",
         log_path: str | Path | None = None,
+        turn_start_picks: bool | None = None,
         _core: Any | None = None,
     ) -> None:
         import sts2_rs
@@ -642,6 +650,13 @@ class CombatMirror:
         self._core = _core or sts2_rs.CombatMirrorCore(
             self.policy.value, label, os.environ.get(DAMAGE_TRACE_ENV) == "1"
         )
+        if turn_start_picks is None:
+            turn_start_picks = os.environ.get(INTERACTIVE_PICKS_ENV) == "1"
+        if _core is None and turn_start_picks:
+            # The world pauses for every turn-start pick, so the mirror must
+            # from the first fight on, not only after it recognizes one
+            # (GH #1998).
+            self._core.interactive_turn_start_picks = True
         # The world's own wire object, for :attr:`wire`; the core keeps a
         # JSON copy for its reports. `_wire_generation` says which call's
         # wire the core last adopted.

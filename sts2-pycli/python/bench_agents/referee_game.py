@@ -35,7 +35,10 @@ from bench_agents.move_infer import MoveTracker
 
 
 def host_answer(
-    obs: dict[str, Any], seq: int, refused: set[tuple[int, str]]
+    obs: dict[str, Any],
+    seq: int,
+    refused: set[tuple[int, str]],
+    memo: dict[str, Any] | None = None,
 ) -> dict[str, Any] | None:
     """The answer to a screen the plain host settles itself, or None.
 
@@ -45,8 +48,16 @@ def host_answer(
     referee and the keyed control host both show them, so both arms answer
     them here, the same way. ``refused`` holds ``(seq, action json)`` the
     game turned down at this decision.
+
+    ``memo`` (the caller's, one per episode) remembers the card reward this
+    function opened. A card reward the agent skips goes back on the screen,
+    as in the game (GH #2089); the bench then skips it there, so the agent
+    sees each card reward once, as the engine it trained on offers it.
     """
     decision = obs.get("decision")
+    opened = None if memo is None else memo.pop("opened_card", None)
+    if memo is not None and decision == "card_reward" and opened is not None:
+        memo["opened_card"] = opened
     if decision == "potion_swap":
         return {"action": "potion_swap"}
     if decision == "crystal_sphere":
@@ -74,12 +85,16 @@ def host_answer(
 
     rewards = sorted(obs.get("rewards") or [], key=engine_rank)
     for r in rewards:
+        if r.get("type") == "card" and r["index"] == opened:
+            return {"action": "skip_reward", "args": {"reward_index": r["index"]}}
         take = {"action": "take_reward", "args": {"reward_index": r["index"]}}
         if (seq, json.dumps(take, sort_keys=True)) in refused:
             skip = {"action": "skip_reward", "args": {"reward_index": r["index"]}}
             if (seq, json.dumps(skip, sort_keys=True)) not in refused:
                 return skip
             continue
+        if memo is not None and r.get("type") == "card":
+            memo["opened_card"] = r["index"]
         return take
     return {"action": "proceed"}
 
@@ -111,6 +126,7 @@ class RefereeGame:
         self._maps: dict[int, dict[str, Any]] = {}
         self._act: int | None = None
         self._refused: set[tuple[int, str]] = set()
+        self._reward_memo: dict[str, Any] = {}
 
     # ── Game interface ──────────────────────────────────────────────────────
     def start(self, character: str, *, seed: str = "", ascension: int = 0, **_: Any) -> dict:
@@ -170,7 +186,7 @@ class RefereeGame:
                 self._refused.add((self.seq, json.dumps(auto, sort_keys=True)))
 
     def _host_answer(self, obs: dict[str, Any]) -> dict[str, Any] | None:
-        return host_answer(obs, self.seq, self._refused)
+        return host_answer(obs, self.seq, self._refused, self._reward_memo)
 
     def _enrich(self, obs: dict[str, Any]) -> dict[str, Any]:
         obs["game_version"] = self.game_version
@@ -186,13 +202,15 @@ class RefereeGame:
         if obs.get("map"):
             self._maps[self._act] = obs["map"]
         combat = obs if decision == "combat_play" else obs.get("combat")
-        if isinstance(combat, dict) and combat.get("enemies"):
+        # A lone boss between forms leaves no living enemy, only its corpse
+        # (GH #1933): the corpse needs its revive move all the same.
+        if isinstance(combat, dict) and (combat.get("enemies") or combat.get("dead_enemies")):
             if self._tracker is None:
                 self._tracker = MoveTracker(self.character, self.ascension, self.game_version)
             combat.setdefault("game_version", self.game_version)
             alive, dead = self._tracker.infer_board(combat)
             for enemy, guess in [
-                *zip(combat["enemies"], alive, strict=False),
+                *zip(combat.get("enemies") or [], alive, strict=False),
                 *zip(combat.get("dead_enemies") or [], dead, strict=False),
             ]:
                 enemy["move_state"] = guess["move_state"]

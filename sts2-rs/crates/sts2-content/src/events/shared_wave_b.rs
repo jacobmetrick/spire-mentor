@@ -961,11 +961,21 @@ fn tablet_of_truth_decipher(state: &mut RunState) -> EventOutcome {
         state.lose_max_hp(to_lose);
         // A direct kill, not damage: `CreatureCmd.Kill` bypasses the HP-loss
         // pipeline, so this must NOT route through `lose_hp` (TungstenRod
-        // would shave a point off and leave the player standing at 1).
+        // would shave a point off and leave the player standing at 1). `Kill`
+        // still asks `ShouldDie`, so a Fairy or Lizard Tail saves the player
+        // at 1 Max HP, and `Decipher` then goes on to its next page (or
+        // finishes on the fifth) with no upgrade (GH #2055).
         state.current_hp = 0;
-        return EventOutcome::finished(format!(
-            "Deciphered the tablet at {cost} Max HP — it took everything."
-        ));
+        if !state.prevent_out_of_combat_death() {
+            return EventOutcome::finished(format!(
+                "Deciphered the tablet at {cost} Max HP — it took everything."
+            ));
+        }
+        return EventOutcome {
+            finished: state.event_state.page >= TABLET_OF_TRUTH_MAX_DECIPHERS,
+            description: format!("Deciphered the tablet at {cost} Max HP and survived."),
+            effects: Vec::new(),
+        };
     }
     state.lose_max_hp(cost);
 
@@ -2025,7 +2035,9 @@ pub const TRIAL_NOBLE_INNOCENT_GOLD: i32 = 300;
 /// relics pulled (MerchantGuilty) and card rewards offered
 /// (NondescriptGuilty): every Trial verdict that grants something grants 2.
 const TRIAL_COUNT: usize = 2;
-/// Cards per NondescriptGuilty `CardReward` (`Trial.cs:184`).
+/// Cards per NondescriptGuilty `CardReward` (`Trial.cs:184`), the count
+/// [`crate::run_callbacks::roll_event_card_reward`] rolls.
+#[cfg(test)]
 const TRIAL_REWARD_CARDS: usize = 3;
 
 /// The `Trial.Accept` defendant: `base.Rng.NextInt(3)` (`Trial.cs:73`) —
@@ -2130,15 +2142,14 @@ fn trial_nondescript_guilty(state: &mut RunState) -> EventOutcome {
     // (Dingy Rug / Prismatic Gem, CardFactory.cs:218) widen its pool and the
     // card-reward hooks see the slate.
     trial_add_curse(state, CardId::Doubt);
+    // Each keeps its options for a Driftwood reroll (GH #2061): base odds
+    // and NO upgrade roll, unlike the Lost Coffer / Orrery `NonCombat` one.
     for _ in 0..TRIAL_COUNT {
-        let cards = crate::cards::spec_index::roll_noncombat_card_reward_cards_no_upgrade(
+        let reward = crate::run_callbacks::roll_event_card_reward(
             state,
-            TRIAL_REWARD_CARDS,
+            sts2_core::runstate::EventCardRoll::CharacterNoUpgrade,
         );
-        let cards = state.offer_card_slate(cards, true);
-        state
-            .pending_rewards
-            .push(Reward::Card(CardReward::from_cards(&cards)));
+        state.pending_rewards.push(Reward::Card(reward));
     }
     EventOutcome::finished("Guilty: gained Doubt and two card rewards.")
 }
@@ -2680,16 +2691,11 @@ fn zen_weaver_breathing(state: &mut RunState) -> EventOutcome {
     let (cost, count) = zen_weaver_breathing_terms(state);
     state.gold = state.gold.saturating_sub(cost);
     for _ in 0..count {
-        if let Some(mut card) = card_pod_from_id(CardId::Enlightenment, false) {
-            if state.game_version >= sts2_core::GameVersion::V0_113_0 {
-                // v0.113.0 Enlightenment drops `CanonicalKeywords => [Exhaust]`
-                // (decomp Enlightenment.cs). Zen Weaver is its only source, so
-                // the override is stamped here; `normalize_for_version` keeps a
-                // non-default override.
-                card.keyword_override = Some(crate::cards::spec_index::keyword_override_from(
-                    crate::cards::types::CardKeywords::NONE,
-                ));
-            }
+        // The build's own POD: v0.113.0 Enlightenment drops Exhaust
+        // (`v0111::v0113_spec`, GH #2063).
+        if let Some(card) =
+            crate::cards::v0111::card_pod_for(CardId::Enlightenment, false, state.game_version)
+        {
             state.add_card_to_deck_with_hooks(card, sts2_core::relic_effects::AddSource::EventGain);
         }
     }
@@ -3612,6 +3618,27 @@ mod tests {
         assert_eq!(rs.current_hp, 0, "CreatureCmd.Kill, not a clamp");
     }
 
+    /// GH #2055: `CreatureCmd.Kill` still asks `Hook.ShouldDie`, so an unused
+    /// Lizard Tail saves the player, at `max(1, 1 * 50%)` = 1 HP, and the
+    /// event shows its next page (C# oracle, v0.114.0: 1/1 HP, `event_choice`).
+    #[test]
+    fn tablet_of_truth_kill_is_prevented_by_lizard_tail() {
+        let mut rs = fresh_state();
+        rs.relics.push(sts2_core::RelicId::LizardTail);
+        rs.max_hp = 6;
+        rs.current_hp = 6;
+        rs.event_state.page = 1; // page 1 costs 6
+        let outcome = (TABLET_OF_TRUTH.options[0].handler)(&mut rs);
+        assert!(!outcome.finished, "C# goes on to the DECIPHER_2 page");
+        assert_eq!(rs.event_state.page, 2);
+        assert_eq!(rs.max_hp, 1);
+        assert_eq!(rs.current_hp, 1, "revived at 1/1");
+        assert_eq!(
+            rs.relic_counters.get(&sts2_core::RelicId::LizardTail),
+            Some(&1)
+        );
+    }
+
     /// Page 0 offers Smash; every escalation page swaps it for Give Up, and
     /// Give Up ends the event without touching Max HP.
     #[test]
@@ -4474,6 +4501,44 @@ mod tests {
                 .flatten()
                 .collect()
         }
+    }
+
+    /// GH #2061: each Nondescript Guilty `CardReward` keeps its
+    /// `ForNonCombatWithDefaultOdds(Character.CardPool)` options (`Trial.cs:
+    /// 183`) for a Driftwood reroll: base odds and `NoUpgradeRoll`, so a
+    /// reroll is one rarity float and one `NextItem` per card on Rewards.
+    #[test]
+    fn trial_card_rewards_reroll_from_their_own_options() {
+        use sts2_core::runstate::{CardRerollRecipe, EventCardRoll};
+        crate::cards::dispatch::ensure_installed();
+        let mut rs = RunState::new();
+        rs.rng = sts2_core::run_rng_set::RunRngSet::new(5);
+        rs.character_id = sts2_core::CharacterId::Defect;
+        rs.game_version = sts2_core::GameVersion::V0_111_0;
+        assert!(trial_nondescript_guilty(&mut rs).finished);
+        let rewards: Vec<_> = rs
+            .pending_rewards
+            .iter()
+            .filter_map(|r| match r {
+                Reward::Card(c) => Some(c.clone()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(rewards.len(), TRIAL_COUNT);
+        for reward in &rewards {
+            assert_eq!(
+                reward.reroll,
+                Some(CardRerollRecipe::Event(EventCardRoll::CharacterNoUpgrade))
+            );
+        }
+        let before = rs.rng.rewards.counter();
+        let reroll = crate::run_callbacks::roll_event_card_reward(
+            &mut rs,
+            EventCardRoll::CharacterNoUpgrade,
+        );
+        assert_eq!(reroll.options.len(), TRIAL_REWARD_CARDS);
+        assert_eq!(rs.rng.rewards.counter() - before, 6);
+        assert!(reroll.upgraded.iter().all(|&u| !u));
     }
 
     #[test]

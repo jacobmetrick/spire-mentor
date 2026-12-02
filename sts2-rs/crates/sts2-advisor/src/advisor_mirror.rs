@@ -530,11 +530,11 @@ impl AdvisorMirror {
             self.drop_fight("new fight");
         }
         if self.mirror.is_none() {
-            self.mirror = Some(CombatMirror::new(
-                Policy::Observe,
-                "advisor",
-                self.damage_trace,
-            ));
+            let mut mirror = CombatMirror::new(Policy::Observe, "advisor", self.damage_trace);
+            // The game opens every turn-start pick (Entropy's transform) as a
+            // screen; the mirror must park it from the first one (GH #1998).
+            mirror.set_interactive_turn_start_picks(true);
+            self.mirror = Some(mirror);
             self.key = Some(key);
             self.bump("seeds", 1);
             self.generation += 1;
@@ -1666,6 +1666,37 @@ mod tests {
             "mirror: 0 reconciles, 0 desyncs, 0 plays + 0 turns followed (0 not), 0/0 replays, 0 searched selects | declined: a x2, b x1"
         );
         assert_eq!(m.take_log().len(), 2, "each reason is announced once");
+    }
+
+    /// GH #1998: the game opens Entropy's turn-start pick as a screen, so
+    /// the advisor's mirror parks it from the fight's first board on.
+    #[test]
+    fn the_advisor_mirror_pauses_for_turn_start_picks() {
+        let deck = vec!["STRIKE_IRONCLAD".to_string(); 5];
+        let state = sts2_wire::scenario::build_scenario_state(
+            1,
+            "Ironclad",
+            &deck,
+            70,
+            80,
+            &[],
+            &[],
+            "SHRINKER_BEETLE_WEAK",
+            0,
+            None,
+            None,
+        )
+        .expect("builds");
+        let wire = sts2_wire::emit::combat_state_to_value(&state).expect("emits");
+        let mut m = AdvisorMirror::new(true, false);
+        assert!(m.on_combat_board(&wire, &json!({"act": 1, "floor": 3})));
+        let live = m.mirror_mut(On::Live).expect("mirrored");
+        assert!(live.interactive_turn_start_picks);
+        assert!(
+            live.state_mut_for_test()
+                .expect("a fight")
+                .interactive_turn_start_picks
+        );
     }
 
     #[test]

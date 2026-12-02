@@ -569,17 +569,25 @@ fn listener_pear(rs: &mut RunState) -> EffectResult {
 /// already died, which matters because the runstate dispatcher
 /// also fires `after_room_entered` on `RoomType::Boss` revivals.
 /// Bead `sts2-rs-onyo`.
+///
+/// The same hook writes the icon (GH #1991): C# `Pantograph.AfterRoomEntered`
+/// sets `Status = Active` while the current map node is a parent of the boss
+/// node and `Normal` otherwise (`Pantograph.cs:16-25`, every build), after
+/// the same alive gate, and nothing resets it at combat end. The engine
+/// keeps that on the relic's counter (1 = `Active`), which the fight copies.
 fn listener_pantograph(rs: &mut RunState, room_type: RoomType) -> EffectResult {
     if !rs.owns_active_relic(RelicId::Pantograph) {
-        return EffectResult::NotImplemented;
-    }
-    if !matches!(room_type, RoomType::Boss) {
         return EffectResult::NotImplemented;
     }
     if rs.current_hp <= 0 {
         return EffectResult::NotImplemented;
     }
-    rs.heal(PANTOGRAPH_HEAL);
+    let boss_parent = rs.current_map_point_is_boss_parent();
+    rs.relic_counters
+        .insert(RelicId::Pantograph, i32::from(boss_parent));
+    if matches!(room_type, RoomType::Boss) {
+        rs.heal(PANTOGRAPH_HEAL);
+    }
     EffectResult::Resolved
 }
 

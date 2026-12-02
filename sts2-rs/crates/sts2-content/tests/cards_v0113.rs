@@ -217,3 +217,54 @@ fn memento_mori_is_sly_v0113_only() {
     assert!(card_sly_in(CardId::MementoMori, GameVersion::V0_113_0));
     assert!(!card_sly_in(CardId::MementoMori, GameVersion::V0_111_0));
 }
+
+/// GH #2063: v0.113.1 Enlightenment drops `CanonicalKeywords => [Exhaust]`
+/// (v0.111.0 Enlightenment.cs:10; absent in the v0.113.1 and v0.114.0
+/// decomps), so a card built from its id goes to the discard pile when
+/// played. v0.111.0 still exhausts it.
+#[test]
+fn enlightenment_exhausts_only_before_v0113() {
+    for (version, exhausts) in [(V111, true), (V113, false), (GameVersion::V0_114_0, false)] {
+        for upgraded in [false, true] {
+            let mut state = fresh(version, CharacterId::Ironclad);
+            let i = push_hand(&mut state, CardId::Enlightenment, upgraded);
+            let uid = state.player.hand[usize::from(i)];
+            let _ = sts2_core::combat_loop::play_card(&mut state, i, None);
+            let ctx = format!("{version:?} upgraded={upgraded}");
+            assert_eq!(state.player.exhaust.contains(&uid), exhausts, "{ctx}");
+            assert_eq!(state.player.discard.contains(&uid), !exhausts, "{ctx}");
+        }
+    }
+}
+
+/// v0.113 Memento Mori attacks only when an enemy is hittable
+/// (MementoMori.cs:26-33); with none (an Adaptable Test Subject down between
+/// its lives) no `AttackCommand` runs, so `VigorPower.BeforeAttack` never
+/// latches and Vigor is not spent. Round-3 loadout Silent v0.114.0 5224:
+/// Rust spent Vigor 4 (player.powers.len cs=9 rs=8).
+#[test]
+fn memento_mori_with_no_hittable_enemy_keeps_vigor() {
+    for version in [V113, GameVersion::V0_114_0] {
+        let mut state = fresh(version, CharacterId::Silent);
+        let enemy = state.enemy_uids[0];
+        sts2_core::card_effects::apply_power_to_creature(
+            &mut state,
+            enemy,
+            PowerKind::Adaptable,
+            1,
+        );
+        if let Some(c) = state.creatures.iter_mut().find(|c| c.id == enemy.0) {
+            c.current_hp = 0;
+        }
+        let player = state.player.creature_uid.expect("player mirror");
+        sts2_core::card_effects::apply_power_to_creature(&mut state, player, PowerKind::Vigor, 4);
+        let i = push_hand(&mut state, CardId::MementoMori, false);
+        let _ = sts2_core::combat_loop::play_card(&mut state, i, None);
+        assert_eq!(state.player.energy, 2, "{version:?}: played");
+        assert_eq!(
+            state.player_power_amount(PowerKind::Vigor),
+            4,
+            "{version:?}"
+        );
+    }
+}

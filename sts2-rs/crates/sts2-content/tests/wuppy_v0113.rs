@@ -119,6 +119,41 @@ fn a_relic_at_zero_hp_summons_a_corpse_that_keeps_its_power() {
     assert_eq!(state.player.current_hp, hp - 6);
 }
 
+/// GH #1522: a 0-HP summon is a death and a 0-HP restore is not, and both
+/// match the game. Through v0.113.1 `Wuppy.SummonPet` ends in
+/// `CreatureCmd.SetCurrentHp(pet, 0)`, which kills it (`CreatureCmd.cs:895-911`
+/// → `Kill` → `Hook.AfterDeath`), so Melancholy loses 1 energy. The wire's
+/// `$.player.wuppy` restores a board the game already played: the corpse's
+/// death is in its card costs, so restoring it must not count it again.
+#[test]
+fn a_dead_summon_is_a_death_and_a_dead_restore_is_not() {
+    use sts2_core::cards::{Card, CardId, CardType, TargetType};
+    for (summon, cost) in [(true, 2), (false, 3)] {
+        let mut state = CombatState {
+            game_version: GameVersion::V0_113_0,
+            ..CombatState::default()
+        };
+        let uid = sts2_core::CardUid::new(1).expect("non-zero");
+        state.cards.push(Card {
+            uid,
+            card_id: CardId::Melancholy,
+            cost: sts2_core::CardEnergyCost::new(3),
+            card_type: CardType::Skill,
+            target_type: TargetType::Self_,
+            ..Card::pod_defaults()
+        });
+        state.player.draw.push(uid);
+        if summon {
+            state.summon_wuppy(30, 0);
+        } else {
+            state.restore_wuppy(0, 30, 0);
+        }
+        assert!(has_loyalty(&state), "the corpse holds its power");
+        let got = state.cards[0].local_cost().max(0);
+        assert_eq!(got, cost, "summon={summon}");
+    }
+}
+
 #[test]
 #[serial_test::serial(global_registry)]
 fn a_powered_attack_on_the_player_hits_living_wuppy_before_block() {

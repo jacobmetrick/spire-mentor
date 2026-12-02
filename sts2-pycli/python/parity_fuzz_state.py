@@ -170,7 +170,8 @@ def _sort_powers(powers: list[dict] | None) -> list[dict]:
 #: C# power classes the Rust engine keeps under another name. v0.113.0 renamed
 #: v0.111.0's ``AmbergrisPower`` to ``ExtraTurnPower`` (same body; the Ambergris
 #: potion and The Hanged Man apply it), and the engine kept
-#: ``PowerKind::Ambergris`` for both builds.
+#: ``PowerKind::Ambergris`` for both builds. Same table as the live import's
+#: ``sts2_hint.adapter.POWER_ID_ALIASES``.
 CS_POWER_KIND_ALIASES: dict[str, str] = {
     "EXTRA_TURN": "AMBERGRIS",
 }
@@ -265,6 +266,20 @@ def _canon_osty(raw: dict | None) -> dict | None:
     }
 
 
+def _add_wuppy(out: dict, raw: dict | None) -> None:
+    """Carry a living v0.113.0 Wuppy pet into the canonical dict (GH #1522).
+
+    Same shape and collapse as :func:`_canon_osty`: C# ``get_state`` sends it
+    as top-level ``result["wuppy"]``, Rust ``state_dict.rs`` as
+    ``player.wuppy``. The key is set only for a living pet, so a state without
+    one (every build before v0.113.0, every run without the relic) projects
+    exactly as it did before.
+    """
+    wuppy = _canon_osty(raw)
+    if wuppy is not None:
+        out["wuppy"] = wuppy
+
+
 def normalize_csharp(get_state_response: dict) -> dict:
     """Reshape a C# ``get_state`` response into the canonical dict.
 
@@ -305,7 +320,7 @@ def normalize_csharp(get_state_response: dict) -> dict:
     relics = sorted(r for r in (get_state_response.get("relics") or []) if r != "NEOWS_TORMENT")
 
     player_won = get_state_response.get("player_won")
-    return {
+    out = {
         "player": player,
         "monsters": monsters,
         "orbs": _normalize_orbs(get_state_response.get("orbs")),
@@ -319,6 +334,8 @@ def normalize_csharp(get_state_response: dict) -> dict:
         "combat_terminal": bool(get_state_response.get("combat_terminal")),
         "player_won": None if player_won is None else bool(player_won),
     }
+    _add_wuppy(out, get_state_response.get("wuppy"))
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -474,7 +491,7 @@ def normalize_rust(py_combat_state: Any) -> dict:
     phase = d.get("phase")
     combat_terminal = phase in ("Victory", "Defeat")
     player_won = True if phase == "Victory" else False if phase == "Defeat" else None
-    return {
+    out = {
         "player": player,
         "monsters": monsters,
         "orbs": _normalize_orbs(raw_player.get("orbs")),
@@ -488,3 +505,5 @@ def normalize_rust(py_combat_state: Any) -> dict:
         "combat_terminal": combat_terminal,
         "player_won": player_won,
     }
+    _add_wuppy(out, raw_player.get("wuppy"))
+    return out

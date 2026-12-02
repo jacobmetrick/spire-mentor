@@ -636,6 +636,12 @@ impl E2eNet {
     /// The forward: `(logits, h_STATE)`, `h_STATE` being the final-normed
     /// RUNCTX output (`[dim]`).
     fn forward_row(&self, row: &PolicyRow) -> Result<(Vec<f32>, Vec<f32>), String> {
+        let out = self.forward_row_inner(row)?;
+        crate::tokens::dump_pick(argmax(&out.0), out.0.len());
+        Ok(out)
+    }
+
+    fn forward_row_inner(&self, row: &PolicyRow) -> Result<(Vec<f32>, Vec<f32>), String> {
         let l = &self.header.layout;
         let d = self.d;
         let nt = row.sec.len();

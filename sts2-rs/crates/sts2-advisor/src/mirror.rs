@@ -113,7 +113,7 @@ fn osty(raw: &Value) -> Value {
 /// Nimble 2 and a Nimble 4 Defend block differently), since a Snecko'd hand
 /// and a clean one are genuinely different boards, but not the per-instance
 /// `combat_vars` blob, which is opaque on both sides.
-fn card_key(c: &Value) -> Value {
+pub(crate) fn card_key(c: &Value) -> Value {
     let mut flags: Vec<Value> = list(c, "flags").to_vec();
     flags.sort_by(py::cmp);
     json!([
@@ -570,13 +570,29 @@ fn pair_living_by_hp(world: &[Value], carried: &[Value], out: &mut [Option<usize
 pub fn with_carried_corpses(world_wire: &Value, mirror_wire: &Value) -> Value {
     let carried = list(mirror_wire, "encounter");
     let slots = enemy_alignment(world_wire, mirror_wire);
+    let world = list(world_wire, "encounter");
+    // A corpse the mirror made of an enemy the world still has alive (an
+    // over-kill: the kind's living counts differ, so its world entry stands
+    // unaligned) is that enemy, not a dropped corpse. Splicing it in made a
+    // phantom corpse and shifted every later slot (GH #1902, #1908).
+    let mut unaligned_living: BTreeMap<String, usize> = BTreeMap::new();
+    for (k, e) in world.iter().enumerate() {
+        if slots[k].is_none() && !truthy(get(e, "is_dead")) {
+            *unaligned_living.entry(str_of(get(e, "kind"))).or_insert(0) += 1;
+        }
+    }
     let missing: Vec<usize> = (0..carried.len())
         .filter(|i| truthy(get(&carried[*i], "is_dead")) && !slots.contains(&Some(*i)))
+        .filter(|i| {
+            let left = unaligned_living
+                .get_mut(&str_of(get(&carried[*i], "kind")))
+                .filter(|n| **n > 0);
+            left.map(|n| *n -= 1).is_none()
+        })
         .collect();
     if missing.is_empty() {
         return world_wire.clone();
     }
-    let world = list(world_wire, "encounter");
     // Each corpse goes after the world enemy that preceded it latest in the
     // carried fight, then before the next one that followed it. On a board
     // in carried order that is "before the first that followed it"; a summon
@@ -909,6 +925,24 @@ mod tests {
         );
         // Nothing dropped: the board is used as it is.
         assert_eq!(with_carried_corpses(&carried, &carried), carried);
+    }
+
+    /// GH #1902: the mirror's dupe killed a Flail Knight the game left at
+    /// 2 HP. The carried corpse is that living knight, not a corpse the
+    /// board dropped: no phantom corpse, no slot shift.
+    #[test]
+    fn a_mirror_over_kill_is_not_spliced_as_a_corpse() {
+        let carried = json!({"encounter": [
+            hp_enemy("FlailKnight", 0, true), hp_enemy("MagiKnight", 40, false),
+        ]});
+        let world = json!({"encounter": [
+            hp_enemy("FlailKnight", 2, false), hp_enemy("MagiKnight", 40, false),
+        ]});
+        assert_eq!(with_carried_corpses(&world, &carried), world);
+        // A corpse of a kind the world has none left of alive still goes back.
+        let world = json!({"encounter": [hp_enemy("MagiKnight", 40, false)]});
+        let spliced = with_carried_corpses(&world, &carried);
+        assert_eq!(list(&spliced, "encounter").len(), 2);
     }
 
     fn enemy(kind: &str, dead: bool, hp: i64) -> Value {

@@ -813,43 +813,47 @@ fn deferred_draw_order_over_an_incoherent_pin_layout_fails_loud() {
     });
 }
 
-/// The half the wire CANNOT check — pinned by a test so the limit is a
-/// measured fact, not an assumption.
+/// An unpinned materialized shuffle is caught on the wire too.
 ///
-/// "Canonical" means uid-ascending, and uid order is *card creation* order:
-/// a real engine property. The wire carries no uids — `alloc_card_into`
-/// mints them positionally as it walks `draw_pile`, so whatever order a
-/// producer lists comes back uid-ascending by construction. An unpinned
-/// materialized shuffle is therefore INDISTINGUISHABLE from a belief pile
-/// on ingest, and the gate cannot reject it.
-///
-/// That is not as bad as it sounds: the listed order survives ingest
-/// unchanged either way, so the only thing the flag still buys a lying
-/// producer is `pop_next_card`'s belief-mode RNG consumption — which is
-/// exactly what it asked for. The real defense is that no wire producer
-/// sets the flag; `blindfold::belief_root` is its only writer.
+/// The wire carries no uids (`alloc_card_into` mints them positionally as it
+/// walks `draw_pile`), but it carries every card's content, and the canonical
+/// order sorts by content first (`blindfold::canonical_key`, GH #1969). A
+/// listed order that puts two different cards out of content order fails
+/// ingest. Only identical copies are ordered by uid, and those the minting
+/// always lists in order, which is also all a belief can say about them.
 #[test]
-fn an_unpinned_shuffle_is_indistinguishable_from_a_belief_on_the_wire() {
+fn an_unpinned_shuffle_is_caught_on_the_wire() {
     Python::with_gil(|py| {
         let mut s = build_seeded_state(py, 3, 0).expect("seed=3 must build");
         assert!(s.player.draw.len() >= 3, "fixture needs a draw pile");
-        s.player.draw.sort_unstable();
-        s.player.draw.reverse();
-        s.player.pinned_top.clear();
-        s.player.pinned_bottom.clear();
-        s.player.deferred_draw_order = true;
+        sts2_core::blindfold::belief_root(&mut s, 0xC0FFEE);
+        let ids: std::collections::BTreeSet<_> = s
+            .player
+            .draw
+            .iter()
+            .map(|&u| {
+                let c = sts2_core::card_by_uid(&s.cards, u).expect("draw card");
+                (c.card_id as u32, c.upgraded)
+            })
+            .collect();
         assert!(
-            !sts2_core::blindfold::unknown_middle_is_canonical(&s.player),
-            "pre-wire, the reversed pile is detectably non-canonical"
+            ids.len() >= 2,
+            "fixture needs two different cards in the draw pile"
+        );
+        // Canonical reversed: the different cards now run in descending order.
+        s.player.draw.reverse();
+        assert!(
+            !sts2_core::blindfold::unknown_middle_is_canonical(&s.player, &s.cards),
+            "the reversed pile is non-canonical"
         );
 
         let dict = state_to_dict(py, &s).expect("to_dict must succeed");
-        let s2 = state_from_dict(&dict).expect("re-minted uids make the pile look canonical");
+        let err =
+            state_from_dict(&dict).expect_err("re-minted uids no longer hide an out-of-order pile");
         assert!(
-            sts2_core::blindfold::unknown_middle_is_canonical(&s2.player),
-            "positional uid minting is what erases the distinction",
+            format!("{err}").contains("deferred_draw_order"),
+            "got: {err}"
         );
-        state_equiv(&s, &s2).expect("the listed order itself must survive intact");
     });
 }
 

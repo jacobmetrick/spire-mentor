@@ -270,7 +270,8 @@ fn belief_root_preserves_pins_sorts_middle_and_sets_flag() {
         .copied()
         .filter(|uid| *uid != top_uid && *uid != bottom_uid)
         .collect();
-    expected_middle.sort_by_key(|uid| uid.0);
+    // Canonical order: card content first, uid between copies (GH #1969).
+    expected_middle.sort_by_key(|&uid| sts2_core::blindfold::canonical_key(&state.cards, uid));
 
     belief_root(&mut state, 0x5EED_0043);
 

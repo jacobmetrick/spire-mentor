@@ -74,7 +74,7 @@
    "parent": null,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1962,
+   "q": 1.1986,
    "summary": {
     "enemies": [
      {
@@ -101,7 +101,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 57.4169,
+   "value_sum": 57.5313,
    "visits": 48,
    "wins": 48
   },
@@ -110,15 +110,15 @@
    "chance_closed": false,
    "chance_draws": 0,
    "children": [
-    10,
-    11,
     8,
-    21,
-    28
+    9,
+    11,
+    26,
+    32
    ],
    "edges": [
     {
-     "child": 10,
+     "child": 8,
      "kind": "play",
      "label": "StrikeIronclad",
      "outcome_ordinal": null,
@@ -126,7 +126,7 @@
      "visits": 2
     },
     {
-     "child": 11,
+     "child": 9,
      "kind": "play",
      "label": "StrikeIronclad",
      "outcome_ordinal": null,
@@ -134,7 +134,7 @@
      "visits": 1
     },
     {
-     "child": 8,
+     "child": 11,
      "kind": "play",
      "label": "DefendIronclad",
      "outcome_ordinal": null,
@@ -142,7 +142,7 @@
      "visits": 1
     },
     {
-     "child": 21,
+     "child": 26,
      "kind": "play",
      "label": "Slimed",
      "outcome_ordinal": null,
@@ -150,7 +150,7 @@
      "visits": 2
     },
     {
-     "child": 28,
+     "child": 32,
      "kind": "end_turn",
      "label": "End turn",
      "outcome_ordinal": null,
@@ -169,7 +169,7 @@
    "parent": 0,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1971,
+   "q": 1.199,
    "summary": {
     "enemies": [
      {
@@ -196,7 +196,7 @@
    },
    "target_index": 1,
    "ties": 0,
-   "value_sum": 10.7735,
+   "value_sum": 10.7914,
    "visits": 9,
    "wins": 9
   },
@@ -205,14 +205,14 @@
    "chance_closed": false,
    "chance_draws": 0,
    "children": [
-    11,
+    9,
     13,
     18,
-    25
+    24
    ],
    "edges": [
     {
-     "child": 11,
+     "child": 9,
      "kind": "play",
      "label": "StrikeIronclad",
      "outcome_ordinal": null,
@@ -236,7 +236,7 @@
      "visits": 3
     },
     {
-     "child": 25,
+     "child": 24,
      "kind": "end_turn",
      "label": "End turn",
      "outcome_ordinal": null,
@@ -255,7 +255,7 @@
    "parent": 0,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.2016,
+   "q": 1.202,
    "summary": {
     "enemies": [
      {
@@ -282,7 +282,7 @@
    },
    "target_index": 2,
    "ties": 0,
-   "value_sum": 12.0162,
+   "value_sum": 12.0198,
    "visits": 10,
    "wins": 10
   },
@@ -291,20 +291,20 @@
    "chance_closed": false,
    "chance_draws": 0,
    "children": [
-    8,
+    11,
     13,
-    16,
-    23,
-    30
+    17,
+    22,
+    29
    ],
    "edges": [
     {
-     "child": 8,
+     "child": 11,
      "kind": "play",
      "label": "StrikeIronclad",
      "outcome_ordinal": null,
      "target_index": 1,
-     "visits": 2
+     "visits": 1
     },
     {
      "child": 13,
@@ -315,15 +315,15 @@
      "visits": 1
     },
     {
-     "child": 16,
+     "child": 17,
      "kind": "play",
      "label": "DefendIronclad",
      "outcome_ordinal": null,
      "target_index": null,
-     "visits": 2
+     "visits": 3
     },
     {
-     "child": 23,
+     "child": 22,
      "kind": "play",
      "label": "Slimed",
      "outcome_ordinal": null,
@@ -331,7 +331,7 @@
      "visits": 2
     },
     {
-     "child": 30,
+     "child": 29,
      "kind": "end_turn",
      "label": "End turn",
      "outcome_ordinal": null,
@@ -350,7 +350,7 @@
    "parent": 0,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1998,
+   "q": 1.203,
    "summary": {
     "enemies": [
      {
@@ -377,7 +377,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 11.9983,
+   "value_sum": 12.0304,
    "visits": 10,
    "wins": 10
   },
@@ -387,9 +387,9 @@
    "chance_draws": 10,
    "children": [
     5,
-    9,
-    32,
-    40
+    10,
+    28,
+    39
    ],
    "edges": [
     {
@@ -401,7 +401,7 @@
      "visits": 4
     },
     {
-     "child": 9,
+     "child": 10,
      "kind": "outcome",
      "label": "outcome #1",
      "outcome_ordinal": 1,
@@ -409,7 +409,7 @@
      "visits": 4
     },
     {
-     "child": 32,
+     "child": 28,
      "kind": "outcome",
      "label": "outcome #5",
      "outcome_ordinal": 5,
@@ -417,7 +417,7 @@
      "visits": 1
     },
     {
-     "child": 40,
+     "child": 39,
      "kind": "outcome",
      "label": "outcome #7",
      "outcome_ordinal": 7,
@@ -436,7 +436,7 @@
    "parent": 0,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.2023,
+   "q": 1.2048,
    "summary": {
     "enemies": [
      {
@@ -463,7 +463,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 12.0234,
+   "value_sum": 12.0485,
    "visits": 10,
    "wins": 10
   },
@@ -472,13 +472,13 @@
    "chance_closed": false,
    "chance_draws": 0,
    "children": [
-    22,
+    21,
     19,
-    24
+    23
    ],
    "edges": [
     {
-     "child": 22,
+     "child": 21,
      "kind": "play",
      "label": "StrikeIronclad",
      "outcome_ordinal": null,
@@ -494,7 +494,7 @@
      "visits": 1
     },
     {
-     "child": 24,
+     "child": 23,
      "kind": "play",
      "label": "DefendIronclad",
      "outcome_ordinal": null,
@@ -540,7 +540,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 4.8172,
+   "value_sum": 4.8173,
    "visits": 4,
    "wins": 4
   },
@@ -554,7 +554,6 @@
     15,
     27,
     34,
-    38,
     47
    ],
    "edges": [
@@ -596,15 +595,7 @@
      "label": "outcome #5",
      "outcome_ordinal": 5,
      "target_index": null,
-     "visits": 1
-    },
-    {
-     "child": 38,
-     "kind": "outcome",
-     "label": "outcome #6",
-     "outcome_ordinal": 6,
-     "target_index": null,
-     "visits": 1
+     "visits": 2
     },
     {
      "child": 47,
@@ -626,7 +617,7 @@
    "parent": 0,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1784,
+   "q": 1.1824,
    "summary": {
     "enemies": [
      {
@@ -653,7 +644,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 10.6054,
+   "value_sum": 10.6412,
    "visits": 9,
    "wins": 9
   },
@@ -668,7 +659,7 @@
     {
      "child": 43,
      "kind": "play",
-     "label": "Bash",
+     "label": "StrikeIronclad",
      "outcome_ordinal": null,
      "target_index": 1,
      "visits": 1
@@ -685,7 +676,7 @@
    "parent": 6,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.173,
+   "q": 1.1873,
    "summary": {
     "enemies": [
      {
@@ -712,7 +703,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 2.346,
+   "value_sum": 2.3746,
    "visits": 2,
    "wins": 2
   },
@@ -721,15 +712,15 @@
    "chance_closed": false,
    "chance_draws": 0,
    "children": [
-    36
+    42
    ],
    "edges": [
     {
-     "child": 36,
+     "child": 42,
      "kind": "play",
-     "label": "StrikeIronclad",
+     "label": "DefendIronclad",
      "outcome_ordinal": null,
-     "target_index": 1,
+     "target_index": null,
      "visits": 1
     }
    ],
@@ -741,146 +732,10 @@
    "node_kind": "decision",
    "outcome_cap": 0,
    "outcome_ordinal": null,
-   "parent": 3,
-   "proven_loss": false,
-   "proven_win": false,
-   "q": 1.207,
-   "summary": {
-    "enemies": [
-     {
-      "hp": 0,
-      "max_hp": 11,
-      "uid": 2
-     },
-     {
-      "hp": 13,
-      "max_hp": 34,
-      "uid": 3
-     },
-     {
-      "hp": 5,
-      "max_hp": 8,
-      "uid": 4
-     }
-    ],
-    "energy": 1,
-    "player_block": 5,
-    "player_hp": 52,
-    "player_max_hp": 80,
-    "round": 3
-   },
-   "target_index": 1,
-   "ties": 0,
-   "value_sum": 3.621,
-   "visits": 3,
-   "wins": 3
-  },
-  {
-   "chance_action": null,
-   "chance_closed": false,
-   "chance_draws": 0,
-   "children": [
-    14,
-    17,
-    48
-   ],
-   "edges": [
-    {
-     "child": 14,
-     "kind": "play",
-     "label": "Bash",
-     "outcome_ordinal": null,
-     "target_index": 1,
-     "visits": 1
-    },
-    {
-     "child": 17,
-     "kind": "play",
-     "label": "Bash",
-     "outcome_ordinal": null,
-     "target_index": 2,
-     "visits": 1
-    },
-    {
-     "child": 48,
-     "kind": "play",
-     "label": "StrikeIronclad",
-     "outcome_ordinal": null,
-     "target_index": 1,
-     "visits": 1
-    }
-   ],
-   "id": 9,
-   "is_terminal": false,
-   "kind": "outcome",
-   "label": "outcome #1",
-   "losses": 0,
-   "node_kind": "decision",
-   "outcome_cap": 0,
-   "outcome_ordinal": 1,
-   "parent": 4,
-   "proven_loss": false,
-   "proven_win": false,
-   "q": 1.2007,
-   "summary": {
-    "enemies": [
-     {
-      "hp": 0,
-      "max_hp": 11,
-      "uid": 2
-     },
-     {
-      "hp": 19,
-      "max_hp": 34,
-      "uid": 3
-     },
-     {
-      "hp": 5,
-      "max_hp": 8,
-      "uid": 4
-     }
-    ],
-    "energy": 2,
-    "player_block": 0,
-    "player_hp": 52,
-    "player_max_hp": 80,
-    "round": 3
-   },
-   "target_index": null,
-   "ties": 0,
-   "value_sum": 4.803,
-   "visits": 4,
-   "wins": 4
-  },
-  {
-   "chance_action": null,
-   "chance_closed": false,
-   "chance_draws": 0,
-   "children": [
-    36
-   ],
-   "edges": [
-    {
-     "child": 36,
-     "kind": "play",
-     "label": "DefendIronclad",
-     "outcome_ordinal": null,
-     "target_index": null,
-     "visits": 1
-    }
-   ],
-   "id": 10,
-   "is_terminal": false,
-   "kind": "play",
-   "label": "StrikeIronclad",
-   "losses": 0,
-   "node_kind": "decision",
-   "outcome_cap": 0,
-   "outcome_ordinal": null,
    "parent": 1,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.207,
+   "q": 1.2016,
    "summary": {
     "enemies": [
      {
@@ -907,7 +762,7 @@
    },
    "target_index": 1,
    "ties": 0,
-   "value_sum": 2.414,
+   "value_sum": 2.4032,
    "visits": 2,
    "wins": 2
   },
@@ -916,11 +771,11 @@
    "chance_closed": false,
    "chance_draws": 0,
    "children": [
-    44
+    41
    ],
    "edges": [
     {
-     "child": 44,
+     "child": 41,
      "kind": "play",
      "label": "DefendIronclad",
      "outcome_ordinal": null,
@@ -928,7 +783,7 @@
      "visits": 1
     }
    ],
-   "id": 11,
+   "id": 9,
    "is_terminal": false,
    "kind": "play",
    "label": "StrikeIronclad",
@@ -939,7 +794,7 @@
    "parent": 2,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1998,
+   "q": 1.207,
    "summary": {
     "enemies": [
      {
@@ -966,9 +821,134 @@
    },
    "target_index": 1,
    "ties": 0,
-   "value_sum": 3.5995,
+   "value_sum": 3.621,
    "visits": 3,
    "wins": 3
+  },
+  {
+   "chance_action": null,
+   "chance_closed": false,
+   "chance_draws": 0,
+   "children": [
+    14,
+    16,
+    48
+   ],
+   "edges": [
+    {
+     "child": 14,
+     "kind": "play",
+     "label": "StrikeIronclad",
+     "outcome_ordinal": null,
+     "target_index": 1,
+     "visits": 1
+    },
+    {
+     "child": 16,
+     "kind": "play",
+     "label": "StrikeIronclad",
+     "outcome_ordinal": null,
+     "target_index": 2,
+     "visits": 1
+    },
+    {
+     "child": 48,
+     "kind": "play",
+     "label": "DefendIronclad",
+     "outcome_ordinal": null,
+     "target_index": null,
+     "visits": 1
+    }
+   ],
+   "id": 10,
+   "is_terminal": false,
+   "kind": "outcome",
+   "label": "outcome #1",
+   "losses": 0,
+   "node_kind": "decision",
+   "outcome_cap": 0,
+   "outcome_ordinal": 1,
+   "parent": 4,
+   "proven_loss": false,
+   "proven_win": false,
+   "q": 1.2043,
+   "summary": {
+    "enemies": [
+     {
+      "hp": 0,
+      "max_hp": 11,
+      "uid": 2
+     },
+     {
+      "hp": 19,
+      "max_hp": 34,
+      "uid": 3
+     },
+     {
+      "hp": 5,
+      "max_hp": 8,
+      "uid": 4
+     }
+    ],
+    "energy": 2,
+    "player_block": 0,
+    "player_hp": 52,
+    "player_max_hp": 80,
+    "round": 3
+   },
+   "target_index": null,
+   "ties": 0,
+   "value_sum": 4.8173,
+   "visits": 4,
+   "wins": 4
+  },
+  {
+   "chance_action": null,
+   "chance_closed": false,
+   "chance_draws": 0,
+   "children": [],
+   "edges": [],
+   "id": 11,
+   "is_terminal": false,
+   "kind": "play",
+   "label": "StrikeIronclad",
+   "losses": 0,
+   "node_kind": "decision",
+   "outcome_cap": 0,
+   "outcome_ordinal": null,
+   "parent": 3,
+   "proven_loss": false,
+   "proven_win": false,
+   "q": 1.2016,
+   "summary": {
+    "enemies": [
+     {
+      "hp": 0,
+      "max_hp": 11,
+      "uid": 2
+     },
+     {
+      "hp": 13,
+      "max_hp": 34,
+      "uid": 3
+     },
+     {
+      "hp": 5,
+      "max_hp": 8,
+      "uid": 4
+     }
+    ],
+    "energy": 1,
+    "player_block": 5,
+    "player_hp": 52,
+    "player_max_hp": 80,
+    "round": 3
+   },
+   "target_index": 1,
+   "ties": 0,
+   "value_sum": 2.4032,
+   "visits": 2,
+   "wins": 2
   },
   {
    "chance_action": null,
@@ -1023,11 +1003,11 @@
    "chance_closed": false,
    "chance_draws": 0,
    "children": [
-    44
+    41
    ],
    "edges": [
     {
-     "child": 44,
+     "child": 41,
      "kind": "play",
      "label": "StrikeIronclad",
      "outcome_ordinal": null,
@@ -1038,12 +1018,12 @@
    "id": 13,
    "is_terminal": false,
    "kind": "play",
-   "label": "StrikeIronclad",
+   "label": "DefendIronclad",
    "losses": 0,
    "node_kind": "decision",
    "outcome_cap": 0,
    "outcome_ordinal": null,
-   "parent": 3,
+   "parent": 2,
    "proven_loss": false,
    "proven_win": false,
    "q": 1.1998,
@@ -1071,7 +1051,7 @@
     "player_max_hp": 80,
     "round": 3
    },
-   "target_index": 2,
+   "target_index": null,
    "ties": 0,
    "value_sum": 3.5995,
    "visits": 3,
@@ -1086,15 +1066,15 @@
    "id": 14,
    "is_terminal": false,
    "kind": "play",
-   "label": "Bash",
+   "label": "StrikeIronclad",
    "losses": 0,
    "node_kind": "decision",
    "outcome_cap": 0,
    "outcome_ordinal": null,
-   "parent": 9,
+   "parent": 10,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1927,
+   "q": 1.207,
    "summary": {
     "enemies": [
      {
@@ -1103,7 +1083,7 @@
       "uid": 2
      },
      {
-      "hp": 11,
+      "hp": 13,
       "max_hp": 34,
       "uid": 3
      },
@@ -1113,7 +1093,7 @@
       "uid": 4
      }
     ],
-    "energy": 0,
+    "energy": 1,
     "player_block": 0,
     "player_hp": 52,
     "player_max_hp": 80,
@@ -1121,7 +1101,7 @@
    },
    "target_index": 1,
    "ties": 0,
-   "value_sum": 1.1927,
+   "value_sum": 1.207,
    "visits": 1,
    "wins": 1
   },
@@ -1136,7 +1116,7 @@
     {
      "child": 20,
      "kind": "play",
-     "label": "Bash",
+     "label": "StrikeIronclad",
      "outcome_ordinal": null,
      "target_index": 1,
      "visits": 1
@@ -1153,7 +1133,7 @@
    "parent": 6,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.173,
+   "q": 1.1891,
    "summary": {
     "enemies": [
      {
@@ -1180,7 +1160,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 2.3461,
+   "value_sum": 2.3782,
    "visits": 2,
    "wins": 2
   },
@@ -1188,20 +1168,77 @@
    "chance_action": null,
    "chance_closed": false,
    "chance_draws": 0,
+   "children": [],
+   "edges": [],
+   "id": 16,
+   "is_terminal": false,
+   "kind": "play",
+   "label": "StrikeIronclad",
+   "losses": 0,
+   "node_kind": "decision",
+   "outcome_cap": 0,
+   "outcome_ordinal": null,
+   "parent": 10,
+   "proven_loss": false,
+   "proven_win": false,
+   "q": 1.207,
+   "summary": {
+    "enemies": [
+     {
+      "hp": 0,
+      "max_hp": 11,
+      "uid": 2
+     },
+     {
+      "hp": 19,
+      "max_hp": 34,
+      "uid": 3
+     },
+     {
+      "hp": 0,
+      "max_hp": 8,
+      "uid": 4
+     }
+    ],
+    "energy": 1,
+    "player_block": 0,
+    "player_hp": 52,
+    "player_max_hp": 80,
+    "round": 3
+   },
+   "target_index": 2,
+   "ties": 0,
+   "value_sum": 1.207,
+   "visits": 1,
+   "wins": 1
+  },
+  {
+   "chance_action": null,
+   "chance_closed": false,
+   "chance_draws": 0,
    "children": [
-    39
+    35,
+    49
    ],
    "edges": [
     {
-     "child": 39,
+     "child": 35,
      "kind": "play",
      "label": "StrikeIronclad",
      "outcome_ordinal": null,
      "target_index": 1,
      "visits": 1
+    },
+    {
+     "child": 49,
+     "kind": "play",
+     "label": "StrikeIronclad",
+     "outcome_ordinal": null,
+     "target_index": 2,
+     "visits": 1
     }
    ],
-   "id": 16,
+   "id": 17,
    "is_terminal": false,
    "kind": "play",
    "label": "DefendIronclad",
@@ -1212,7 +1249,7 @@
    "parent": 3,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1873,
+   "q": 1.207,
    "summary": {
     "enemies": [
      {
@@ -1239,57 +1276,9 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 2.3746,
-   "visits": 2,
-   "wins": 2
-  },
-  {
-   "chance_action": null,
-   "chance_closed": false,
-   "chance_draws": 0,
-   "children": [],
-   "edges": [],
-   "id": 17,
-   "is_terminal": false,
-   "kind": "play",
-   "label": "Bash",
-   "losses": 0,
-   "node_kind": "decision",
-   "outcome_cap": 0,
-   "outcome_ordinal": null,
-   "parent": 9,
-   "proven_loss": false,
-   "proven_win": false,
-   "q": 1.1962,
-   "summary": {
-    "enemies": [
-     {
-      "hp": 0,
-      "max_hp": 11,
-      "uid": 2
-     },
-     {
-      "hp": 19,
-      "max_hp": 34,
-      "uid": 3
-     },
-     {
-      "hp": 0,
-      "max_hp": 8,
-      "uid": 4
-     }
-    ],
-    "energy": 0,
-    "player_block": 0,
-    "player_hp": 52,
-    "player_max_hp": 80,
-    "round": 3
-   },
-   "target_index": 2,
-   "ties": 0,
-   "value_sum": 1.1962,
-   "visits": 1,
-   "wins": 1
+   "value_sum": 3.6209,
+   "visits": 3,
+   "wins": 3
   },
   {
    "chance_action": "Slimed",
@@ -1297,7 +1286,7 @@
    "chance_draws": 3,
    "children": [
     19,
-    33
+    31
    ],
    "edges": [
     {
@@ -1309,7 +1298,7 @@
      "visits": 3
     },
     {
-     "child": 33,
+     "child": 31,
      "kind": "outcome",
      "label": "outcome #1",
      "outcome_ordinal": 1,
@@ -1364,11 +1353,11 @@
    "chance_closed": false,
    "chance_draws": 0,
    "children": [
-    42
+    45
    ],
    "edges": [
     {
-     "child": 42,
+     "child": 45,
      "kind": "play",
      "label": "StrikeIronclad",
      "outcome_ordinal": null,
@@ -1387,7 +1376,7 @@
    "parent": 18,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.2034,
+   "q": 1.207,
    "summary": {
     "enemies": [
      {
@@ -1414,7 +1403,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 3.6102,
+   "value_sum": 3.621,
    "visits": 3,
    "wins": 3
   },
@@ -1427,7 +1416,7 @@
    "id": 20,
    "is_terminal": false,
    "kind": "play",
-   "label": "Bash",
+   "label": "StrikeIronclad",
    "losses": 0,
    "node_kind": "decision",
    "outcome_cap": 0,
@@ -1435,7 +1424,7 @@
    "parent": 15,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1641,
+   "q": 1.1855,
    "summary": {
     "enemies": [
      {
@@ -1444,7 +1433,7 @@
       "uid": 2
      },
      {
-      "hp": 11,
+      "hp": 13,
       "max_hp": 34,
       "uid": 3
      },
@@ -1454,7 +1443,7 @@
       "uid": 4
      }
     ],
-    "energy": 1,
+    "energy": 2,
     "player_block": 0,
     "player_hp": 48,
     "player_max_hp": 80,
@@ -1462,79 +1451,20 @@
    },
    "target_index": 1,
    "ties": 0,
-   "value_sum": 1.1641,
+   "value_sum": 1.1855,
    "visits": 1,
    "wins": 1
-  },
-  {
-   "chance_action": "Slimed",
-   "chance_closed": false,
-   "chance_draws": 2,
-   "children": [
-    22
-   ],
-   "edges": [
-    {
-     "child": 22,
-     "kind": "outcome",
-     "label": "outcome #0",
-     "outcome_ordinal": 0,
-     "target_index": null,
-     "visits": 3
-    }
-   ],
-   "id": 21,
-   "is_terminal": false,
-   "kind": "play",
-   "label": "Slimed",
-   "losses": 0,
-   "node_kind": "chance",
-   "outcome_cap": 4,
-   "outcome_ordinal": null,
-   "parent": 1,
-   "proven_loss": false,
-   "proven_win": false,
-   "q": 1.1945,
-   "summary": {
-    "enemies": [
-     {
-      "hp": 0,
-      "max_hp": 11,
-      "uid": 2
-     },
-     {
-      "hp": 13,
-      "max_hp": 34,
-      "uid": 3
-     },
-     {
-      "hp": 5,
-      "max_hp": 8,
-      "uid": 4
-     }
-    ],
-    "energy": 1,
-    "player_block": 0,
-    "player_hp": 52,
-    "player_max_hp": 80,
-    "round": 3
-   },
-   "target_index": null,
-   "ties": 0,
-   "value_sum": 2.389,
-   "visits": 2,
-   "wins": 2
   },
   {
    "chance_action": null,
    "chance_closed": false,
    "chance_draws": 0,
    "children": [
-    41
+    37
    ],
    "edges": [
     {
-     "child": 41,
+     "child": 37,
      "kind": "play",
      "label": "StrikeIronclad",
      "outcome_ordinal": null,
@@ -1542,18 +1472,18 @@
      "visits": 1
     }
    ],
-   "id": 22,
+   "id": 21,
    "is_terminal": false,
-   "kind": "outcome",
-   "label": "outcome #0",
+   "kind": "play",
+   "label": "StrikeIronclad",
    "losses": 0,
    "node_kind": "decision",
    "outcome_cap": 0,
-   "outcome_ordinal": 0,
-   "parent": 21,
+   "outcome_ordinal": null,
+   "parent": 5,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1987,
+   "q": 1.2022,
    "summary": {
     "enemies": [
      {
@@ -1578,9 +1508,9 @@
     "player_max_hp": 80,
     "round": 3
    },
-   "target_index": null,
+   "target_index": 1,
    "ties": 0,
-   "value_sum": 3.596,
+   "value_sum": 3.6067,
    "visits": 3,
    "wins": 3
   },
@@ -1589,11 +1519,11 @@
    "chance_closed": false,
    "chance_draws": 2,
    "children": [
-    24
+    23
    ],
    "edges": [
     {
-     "child": 24,
+     "child": 23,
      "kind": "outcome",
      "label": "outcome #0",
      "outcome_ordinal": 0,
@@ -1601,7 +1531,7 @@
      "visits": 3
     }
    ],
-   "id": 23,
+   "id": 22,
    "is_terminal": false,
    "kind": "play",
    "label": "Slimed",
@@ -1612,7 +1542,7 @@
    "parent": 3,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.207,
+   "q": 1.2016,
    "summary": {
     "enemies": [
      {
@@ -1639,7 +1569,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 2.4139,
+   "value_sum": 2.4032,
    "visits": 2,
    "wins": 2
   },
@@ -1648,11 +1578,11 @@
    "chance_closed": false,
    "chance_draws": 0,
    "children": [
-    35
+    40
    ],
    "edges": [
     {
-     "child": 35,
+     "child": 40,
      "kind": "play",
      "label": "StrikeIronclad",
      "outcome_ordinal": null,
@@ -1660,7 +1590,7 @@
      "visits": 1
     }
    ],
-   "id": 24,
+   "id": 23,
    "is_terminal": false,
    "kind": "outcome",
    "label": "outcome #0",
@@ -1668,10 +1598,10 @@
    "node_kind": "decision",
    "outcome_cap": 0,
    "outcome_ordinal": 0,
-   "parent": 23,
+   "parent": 22,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.207,
+   "q": 1.1998,
    "summary": {
     "enemies": [
      {
@@ -1698,7 +1628,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 3.6209,
+   "value_sum": 3.5995,
    "visits": 3,
    "wins": 3
   },
@@ -1707,12 +1637,12 @@
    "chance_closed": false,
    "chance_draws": 2,
    "children": [
-    26,
-    37
+    25,
+    36
    ],
    "edges": [
     {
-     "child": 26,
+     "child": 25,
      "kind": "outcome",
      "label": "outcome #0",
      "outcome_ordinal": 0,
@@ -1720,7 +1650,7 @@
      "visits": 1
     },
     {
-     "child": 37,
+     "child": 36,
      "kind": "outcome",
      "label": "outcome #1",
      "outcome_ordinal": 1,
@@ -1728,7 +1658,7 @@
      "visits": 1
     }
    ],
-   "id": 25,
+   "id": 24,
    "is_terminal": false,
    "kind": "end_turn",
    "label": "End turn",
@@ -1739,7 +1669,7 @@
    "parent": 2,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1962,
+   "q": 1.1927,
    "summary": {
     "enemies": [
      {
@@ -1766,7 +1696,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 2.3925,
+   "value_sum": 2.3854,
    "visits": 2,
    "wins": 2
   },
@@ -1776,7 +1706,7 @@
    "chance_draws": 0,
    "children": [],
    "edges": [],
-   "id": 26,
+   "id": 25,
    "is_terminal": false,
    "kind": "outcome",
    "label": "outcome #0",
@@ -1784,10 +1714,10 @@
    "node_kind": "decision",
    "outcome_cap": 0,
    "outcome_ordinal": 0,
-   "parent": 25,
+   "parent": 24,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1962,
+   "q": 1.207,
    "summary": {
     "enemies": [
      {
@@ -1814,9 +1744,68 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 1.1962,
+   "value_sum": 1.207,
    "visits": 1,
    "wins": 1
+  },
+  {
+   "chance_action": "Slimed",
+   "chance_closed": false,
+   "chance_draws": 2,
+   "children": [
+    21
+   ],
+   "edges": [
+    {
+     "child": 21,
+     "kind": "outcome",
+     "label": "outcome #0",
+     "outcome_ordinal": 0,
+     "target_index": null,
+     "visits": 3
+    }
+   ],
+   "id": 26,
+   "is_terminal": false,
+   "kind": "play",
+   "label": "Slimed",
+   "losses": 0,
+   "node_kind": "chance",
+   "outcome_cap": 4,
+   "outcome_ordinal": null,
+   "parent": 1,
+   "proven_loss": false,
+   "proven_win": false,
+   "q": 1.1999,
+   "summary": {
+    "enemies": [
+     {
+      "hp": 0,
+      "max_hp": 11,
+      "uid": 2
+     },
+     {
+      "hp": 13,
+      "max_hp": 34,
+      "uid": 3
+     },
+     {
+      "hp": 5,
+      "max_hp": 8,
+      "uid": 4
+     }
+    ],
+    "energy": 1,
+    "player_block": 0,
+    "player_hp": 52,
+    "player_max_hp": 80,
+    "round": 3
+   },
+   "target_index": null,
+   "ties": 0,
+   "value_sum": 2.3997,
+   "visits": 2,
+   "wins": 2
   },
   {
    "chance_action": null,
@@ -1835,7 +1824,7 @@
    "parent": 6,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1927,
+   "q": 1.182,
    "summary": {
     "enemies": [
      {
@@ -1862,251 +1851,17 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 1.1927,
+   "value_sum": 1.182,
    "visits": 1,
    "wins": 1
   },
   {
-   "chance_action": "End turn",
+   "chance_action": null,
    "chance_closed": false,
-   "chance_draws": 2,
-   "children": [
-    29
-   ],
-   "edges": [
-    {
-     "child": 29,
-     "kind": "outcome",
-     "label": "outcome #0",
-     "outcome_ordinal": 0,
-     "target_index": null,
-     "visits": 2
-    }
-   ],
+   "chance_draws": 0,
+   "children": [],
+   "edges": [],
    "id": 28,
-   "is_terminal": false,
-   "kind": "end_turn",
-   "label": "End turn",
-   "losses": 0,
-   "node_kind": "chance",
-   "outcome_cap": 10,
-   "outcome_ordinal": null,
-   "parent": 1,
-   "proven_loss": false,
-   "proven_win": false,
-   "q": 1.1802,
-   "summary": {
-    "enemies": [
-     {
-      "hp": 0,
-      "max_hp": 11,
-      "uid": 2
-     },
-     {
-      "hp": 13,
-      "max_hp": 34,
-      "uid": 3
-     },
-     {
-      "hp": 5,
-      "max_hp": 8,
-      "uid": 4
-     }
-    ],
-    "energy": 3,
-    "player_block": 0,
-    "player_hp": 48,
-    "player_max_hp": 80,
-    "round": 4
-   },
-   "target_index": null,
-   "ties": 0,
-   "value_sum": 2.3604,
-   "visits": 2,
-   "wins": 2
-  },
-  {
-   "chance_action": null,
-   "chance_closed": false,
-   "chance_draws": 0,
-   "children": [
-    45
-   ],
-   "edges": [
-    {
-     "child": 45,
-     "kind": "play",
-     "label": "Bash",
-     "outcome_ordinal": null,
-     "target_index": 1,
-     "visits": 1
-    }
-   ],
-   "id": 29,
-   "is_terminal": false,
-   "kind": "outcome",
-   "label": "outcome #0",
-   "losses": 0,
-   "node_kind": "decision",
-   "outcome_cap": 0,
-   "outcome_ordinal": 0,
-   "parent": 28,
-   "proven_loss": false,
-   "proven_win": false,
-   "q": 1.1802,
-   "summary": {
-    "enemies": [
-     {
-      "hp": 0,
-      "max_hp": 11,
-      "uid": 2
-     },
-     {
-      "hp": 13,
-      "max_hp": 34,
-      "uid": 3
-     },
-     {
-      "hp": 5,
-      "max_hp": 8,
-      "uid": 4
-     }
-    ],
-    "energy": 3,
-    "player_block": 0,
-    "player_hp": 48,
-    "player_max_hp": 80,
-    "round": 4
-   },
-   "target_index": null,
-   "ties": 0,
-   "value_sum": 2.3604,
-   "visits": 2,
-   "wins": 2
-  },
-  {
-   "chance_action": "End turn",
-   "chance_closed": false,
-   "chance_draws": 2,
-   "children": [
-    31,
-    46
-   ],
-   "edges": [
-    {
-     "child": 31,
-     "kind": "outcome",
-     "label": "outcome #0",
-     "outcome_ordinal": 0,
-     "target_index": null,
-     "visits": 1
-    },
-    {
-     "child": 46,
-     "kind": "outcome",
-     "label": "outcome #1",
-     "outcome_ordinal": 1,
-     "target_index": null,
-     "visits": 1
-    }
-   ],
-   "id": 30,
-   "is_terminal": false,
-   "kind": "end_turn",
-   "label": "End turn",
-   "losses": 0,
-   "node_kind": "chance",
-   "outcome_cap": 10,
-   "outcome_ordinal": null,
-   "parent": 3,
-   "proven_loss": false,
-   "proven_win": false,
-   "q": 1.1962,
-   "summary": {
-    "enemies": [
-     {
-      "hp": 0,
-      "max_hp": 11,
-      "uid": 2
-     },
-     {
-      "hp": 19,
-      "max_hp": 34,
-      "uid": 3
-     },
-     {
-      "hp": 5,
-      "max_hp": 8,
-      "uid": 4
-     }
-    ],
-    "energy": 3,
-    "player_block": 0,
-    "player_hp": 52,
-    "player_max_hp": 80,
-    "round": 4
-   },
-   "target_index": null,
-   "ties": 0,
-   "value_sum": 2.3925,
-   "visits": 2,
-   "wins": 2
-  },
-  {
-   "chance_action": null,
-   "chance_closed": false,
-   "chance_draws": 0,
-   "children": [],
-   "edges": [],
-   "id": 31,
-   "is_terminal": false,
-   "kind": "outcome",
-   "label": "outcome #0",
-   "losses": 0,
-   "node_kind": "decision",
-   "outcome_cap": 0,
-   "outcome_ordinal": 0,
-   "parent": 30,
-   "proven_loss": false,
-   "proven_win": false,
-   "q": 1.1962,
-   "summary": {
-    "enemies": [
-     {
-      "hp": 0,
-      "max_hp": 11,
-      "uid": 2
-     },
-     {
-      "hp": 19,
-      "max_hp": 34,
-      "uid": 3
-     },
-     {
-      "hp": 5,
-      "max_hp": 8,
-      "uid": 4
-     }
-    ],
-    "energy": 3,
-    "player_block": 0,
-    "player_hp": 52,
-    "player_max_hp": 80,
-    "round": 4
-   },
-   "target_index": null,
-   "ties": 0,
-   "value_sum": 1.1962,
-   "visits": 1,
-   "wins": 1
-  },
-  {
-   "chance_action": null,
-   "chance_closed": false,
-   "chance_draws": 0,
-   "children": [],
-   "edges": [],
-   "id": 32,
    "is_terminal": false,
    "kind": "outcome",
    "label": "outcome #5",
@@ -2149,12 +1904,128 @@
    "wins": 1
   },
   {
+   "chance_action": "End turn",
+   "chance_closed": false,
+   "chance_draws": 2,
+   "children": [
+    30,
+    44
+   ],
+   "edges": [
+    {
+     "child": 30,
+     "kind": "outcome",
+     "label": "outcome #0",
+     "outcome_ordinal": 0,
+     "target_index": null,
+     "visits": 1
+    },
+    {
+     "child": 44,
+     "kind": "outcome",
+     "label": "outcome #1",
+     "outcome_ordinal": 1,
+     "target_index": null,
+     "visits": 1
+    }
+   ],
+   "id": 29,
+   "is_terminal": false,
+   "kind": "end_turn",
+   "label": "End turn",
+   "losses": 0,
+   "node_kind": "chance",
+   "outcome_cap": 10,
+   "outcome_ordinal": null,
+   "parent": 3,
+   "proven_loss": false,
+   "proven_win": false,
+   "q": 1.1927,
+   "summary": {
+    "enemies": [
+     {
+      "hp": 0,
+      "max_hp": 11,
+      "uid": 2
+     },
+     {
+      "hp": 19,
+      "max_hp": 34,
+      "uid": 3
+     },
+     {
+      "hp": 5,
+      "max_hp": 8,
+      "uid": 4
+     }
+    ],
+    "energy": 3,
+    "player_block": 0,
+    "player_hp": 52,
+    "player_max_hp": 80,
+    "round": 4
+   },
+   "target_index": null,
+   "ties": 0,
+   "value_sum": 2.3854,
+   "visits": 2,
+   "wins": 2
+  },
+  {
    "chance_action": null,
    "chance_closed": false,
    "chance_draws": 0,
    "children": [],
    "edges": [],
-   "id": 33,
+   "id": 30,
+   "is_terminal": false,
+   "kind": "outcome",
+   "label": "outcome #0",
+   "losses": 0,
+   "node_kind": "decision",
+   "outcome_cap": 0,
+   "outcome_ordinal": 0,
+   "parent": 29,
+   "proven_loss": false,
+   "proven_win": false,
+   "q": 1.207,
+   "summary": {
+    "enemies": [
+     {
+      "hp": 0,
+      "max_hp": 11,
+      "uid": 2
+     },
+     {
+      "hp": 19,
+      "max_hp": 34,
+      "uid": 3
+     },
+     {
+      "hp": 5,
+      "max_hp": 8,
+      "uid": 4
+     }
+    ],
+    "energy": 3,
+    "player_block": 0,
+    "player_hp": 52,
+    "player_max_hp": 80,
+    "round": 4
+   },
+   "target_index": null,
+   "ties": 0,
+   "value_sum": 1.207,
+   "visits": 1,
+   "wins": 1
+  },
+  {
+   "chance_action": null,
+   "chance_closed": false,
+   "chance_draws": 0,
+   "children": [],
+   "edges": [],
+   "id": 31,
    "is_terminal": false,
    "kind": "outcome",
    "label": "outcome #1",
@@ -2197,71 +2068,34 @@
    "wins": 1
   },
   {
-   "chance_action": null,
+   "chance_action": "End turn",
    "chance_closed": false,
-   "chance_draws": 0,
-   "children": [],
-   "edges": [],
-   "id": 34,
+   "chance_draws": 2,
+   "children": [
+    33
+   ],
+   "edges": [
+    {
+     "child": 33,
+     "kind": "outcome",
+     "label": "outcome #0",
+     "outcome_ordinal": 0,
+     "target_index": null,
+     "visits": 2
+    }
+   ],
+   "id": 32,
    "is_terminal": false,
-   "kind": "outcome",
-   "label": "outcome #5",
+   "kind": "end_turn",
+   "label": "End turn",
    "losses": 0,
-   "node_kind": "decision",
-   "outcome_cap": 0,
-   "outcome_ordinal": 5,
-   "parent": 6,
-   "proven_loss": false,
-   "proven_win": false,
-   "q": 1.1819,
-   "summary": {
-    "enemies": [
-     {
-      "hp": 0,
-      "max_hp": 11,
-      "uid": 2
-     },
-     {
-      "hp": 19,
-      "max_hp": 34,
-      "uid": 3
-     },
-     {
-      "hp": 5,
-      "max_hp": 8,
-      "uid": 4
-     }
-    ],
-    "energy": 3,
-    "player_block": 0,
-    "player_hp": 48,
-    "player_max_hp": 80,
-    "round": 4
-   },
-   "target_index": null,
-   "ties": 0,
-   "value_sum": 1.1819,
-   "visits": 1,
-   "wins": 1
-  },
-  {
-   "chance_action": null,
-   "chance_closed": false,
-   "chance_draws": 0,
-   "children": [],
-   "edges": [],
-   "id": 35,
-   "is_terminal": false,
-   "kind": "play",
-   "label": "StrikeIronclad",
-   "losses": 0,
-   "node_kind": "decision",
-   "outcome_cap": 0,
+   "node_kind": "chance",
+   "outcome_cap": 10,
    "outcome_ordinal": null,
-   "parent": 24,
+   "parent": 1,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.207,
+   "q": 1.1891,
    "summary": {
     "enemies": [
      {
@@ -2280,36 +2114,47 @@
       "uid": 4
      }
     ],
-    "energy": 0,
-    "player_block": 5,
-    "player_hp": 52,
+    "energy": 3,
+    "player_block": 0,
+    "player_hp": 48,
     "player_max_hp": 80,
-    "round": 3
+    "round": 4
    },
-   "target_index": 1,
+   "target_index": null,
    "ties": 0,
-   "value_sum": 1.207,
-   "visits": 1,
-   "wins": 1
+   "value_sum": 2.3782,
+   "visits": 2,
+   "wins": 2
   },
   {
    "chance_action": null,
    "chance_closed": false,
    "chance_draws": 0,
-   "children": [],
-   "edges": [],
-   "id": 36,
+   "children": [
+    46
+   ],
+   "edges": [
+    {
+     "child": 46,
+     "kind": "play",
+     "label": "StrikeIronclad",
+     "outcome_ordinal": null,
+     "target_index": 1,
+     "visits": 1
+    }
+   ],
+   "id": 33,
    "is_terminal": false,
-   "kind": "play",
-   "label": "DefendIronclad",
+   "kind": "outcome",
+   "label": "outcome #0",
    "losses": 0,
    "node_kind": "decision",
    "outcome_cap": 0,
-   "outcome_ordinal": null,
-   "parent": 10,
+   "outcome_ordinal": 0,
+   "parent": 32,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.207,
+   "q": 1.1891,
    "summary": {
     "enemies": [
      {
@@ -2318,7 +2163,7 @@
       "uid": 2
      },
      {
-      "hp": 7,
+      "hp": 13,
       "max_hp": 34,
       "uid": 3
      },
@@ -2328,15 +2173,15 @@
       "uid": 4
      }
     ],
-    "energy": 0,
-    "player_block": 5,
-    "player_hp": 52,
+    "energy": 3,
+    "player_block": 0,
+    "player_hp": 48,
     "player_max_hp": 80,
-    "round": 3
+    "round": 4
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 2.414,
+   "value_sum": 2.3782,
    "visits": 2,
    "wins": 2
   },
@@ -2344,68 +2189,31 @@
    "chance_action": null,
    "chance_closed": false,
    "chance_draws": 0,
-   "children": [],
-   "edges": [],
-   "id": 37,
+   "children": [
+    38
+   ],
+   "edges": [
+    {
+     "child": 38,
+     "kind": "play",
+     "label": "Bash",
+     "outcome_ordinal": null,
+     "target_index": 1,
+     "visits": 1
+    }
+   ],
+   "id": 34,
    "is_terminal": false,
    "kind": "outcome",
-   "label": "outcome #1",
+   "label": "outcome #5",
    "losses": 0,
    "node_kind": "decision",
    "outcome_cap": 0,
-   "outcome_ordinal": 1,
-   "parent": 25,
-   "proven_loss": false,
-   "proven_win": false,
-   "q": 1.1962,
-   "summary": {
-    "enemies": [
-     {
-      "hp": 0,
-      "max_hp": 11,
-      "uid": 2
-     },
-     {
-      "hp": 19,
-      "max_hp": 34,
-      "uid": 3
-     },
-     {
-      "hp": 0,
-      "max_hp": 8,
-      "uid": 4
-     }
-    ],
-    "energy": 3,
-    "player_block": 0,
-    "player_hp": 52,
-    "player_max_hp": 80,
-    "round": 4
-   },
-   "target_index": null,
-   "ties": 0,
-   "value_sum": 1.1962,
-   "visits": 1,
-   "wins": 1
-  },
-  {
-   "chance_action": null,
-   "chance_closed": false,
-   "chance_draws": 0,
-   "children": [],
-   "edges": [],
-   "id": 38,
-   "is_terminal": false,
-   "kind": "outcome",
-   "label": "outcome #6",
-   "losses": 0,
-   "node_kind": "decision",
-   "outcome_cap": 0,
-   "outcome_ordinal": 6,
+   "outcome_ordinal": 5,
    "parent": 6,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.182,
+   "q": 1.1802,
    "summary": {
     "enemies": [
      {
@@ -2432,9 +2240,9 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 1.182,
-   "visits": 1,
-   "wins": 1
+   "value_sum": 2.3604,
+   "visits": 2,
+   "wins": 2
   },
   {
    "chance_action": null,
@@ -2442,7 +2250,7 @@
    "chance_draws": 0,
    "children": [],
    "edges": [],
-   "id": 39,
+   "id": 35,
    "is_terminal": false,
    "kind": "play",
    "label": "StrikeIronclad",
@@ -2450,10 +2258,10 @@
    "node_kind": "decision",
    "outcome_cap": 0,
    "outcome_ordinal": null,
-   "parent": 16,
+   "parent": 17,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1784,
+   "q": 1.207,
    "summary": {
     "enemies": [
      {
@@ -2480,7 +2288,7 @@
    },
    "target_index": 1,
    "ties": 0,
-   "value_sum": 1.1784,
+   "value_sum": 1.207,
    "visits": 1,
    "wins": 1
   },
@@ -2490,18 +2298,18 @@
    "chance_draws": 0,
    "children": [],
    "edges": [],
-   "id": 40,
+   "id": 36,
    "is_terminal": false,
    "kind": "outcome",
-   "label": "outcome #7",
+   "label": "outcome #1",
    "losses": 0,
    "node_kind": "decision",
    "outcome_cap": 0,
-   "outcome_ordinal": 7,
-   "parent": 4,
+   "outcome_ordinal": 1,
+   "parent": 24,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1962,
+   "q": 1.1784,
    "summary": {
     "enemies": [
      {
@@ -2515,20 +2323,20 @@
       "uid": 3
      },
      {
-      "hp": 5,
+      "hp": 0,
       "max_hp": 8,
       "uid": 4
      }
     ],
-    "energy": 2,
+    "energy": 3,
     "player_block": 0,
     "player_hp": 52,
     "player_max_hp": 80,
-    "round": 3
+    "round": 4
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 1.1962,
+   "value_sum": 1.1784,
    "visits": 1,
    "wins": 1
   },
@@ -2538,7 +2346,7 @@
    "chance_draws": 0,
    "children": [],
    "edges": [],
-   "id": 41,
+   "id": 37,
    "is_terminal": false,
    "kind": "play",
    "label": "StrikeIronclad",
@@ -2546,10 +2354,10 @@
    "node_kind": "decision",
    "outcome_cap": 0,
    "outcome_ordinal": null,
-   "parent": 22,
+   "parent": 21,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.182,
+   "q": 1.1927,
    "summary": {
     "enemies": [
      {
@@ -2576,6 +2384,294 @@
    },
    "target_index": 1,
    "ties": 0,
+   "value_sum": 1.1927,
+   "visits": 1,
+   "wins": 1
+  },
+  {
+   "chance_action": null,
+   "chance_closed": false,
+   "chance_draws": 0,
+   "children": [],
+   "edges": [],
+   "id": 38,
+   "is_terminal": false,
+   "kind": "play",
+   "label": "Bash",
+   "losses": 0,
+   "node_kind": "decision",
+   "outcome_cap": 0,
+   "outcome_ordinal": null,
+   "parent": 34,
+   "proven_loss": false,
+   "proven_win": false,
+   "q": 1.1784,
+   "summary": {
+    "enemies": [
+     {
+      "hp": 0,
+      "max_hp": 11,
+      "uid": 2
+     },
+     {
+      "hp": 11,
+      "max_hp": 34,
+      "uid": 3
+     },
+     {
+      "hp": 5,
+      "max_hp": 8,
+      "uid": 4
+     }
+    ],
+    "energy": 1,
+    "player_block": 0,
+    "player_hp": 48,
+    "player_max_hp": 80,
+    "round": 4
+   },
+   "target_index": 1,
+   "ties": 0,
+   "value_sum": 1.1784,
+   "visits": 1,
+   "wins": 1
+  },
+  {
+   "chance_action": null,
+   "chance_closed": false,
+   "chance_draws": 0,
+   "children": [],
+   "edges": [],
+   "id": 39,
+   "is_terminal": false,
+   "kind": "outcome",
+   "label": "outcome #7",
+   "losses": 0,
+   "node_kind": "decision",
+   "outcome_cap": 0,
+   "outcome_ordinal": 7,
+   "parent": 4,
+   "proven_loss": false,
+   "proven_win": false,
+   "q": 1.207,
+   "summary": {
+    "enemies": [
+     {
+      "hp": 0,
+      "max_hp": 11,
+      "uid": 2
+     },
+     {
+      "hp": 19,
+      "max_hp": 34,
+      "uid": 3
+     },
+     {
+      "hp": 5,
+      "max_hp": 8,
+      "uid": 4
+     }
+    ],
+    "energy": 2,
+    "player_block": 0,
+    "player_hp": 52,
+    "player_max_hp": 80,
+    "round": 3
+   },
+   "target_index": null,
+   "ties": 0,
+   "value_sum": 1.207,
+   "visits": 1,
+   "wins": 1
+  },
+  {
+   "chance_action": null,
+   "chance_closed": false,
+   "chance_draws": 0,
+   "children": [],
+   "edges": [],
+   "id": 40,
+   "is_terminal": false,
+   "kind": "play",
+   "label": "StrikeIronclad",
+   "losses": 0,
+   "node_kind": "decision",
+   "outcome_cap": 0,
+   "outcome_ordinal": null,
+   "parent": 23,
+   "proven_loss": false,
+   "proven_win": false,
+   "q": 1.1962,
+   "summary": {
+    "enemies": [
+     {
+      "hp": 0,
+      "max_hp": 11,
+      "uid": 2
+     },
+     {
+      "hp": 13,
+      "max_hp": 34,
+      "uid": 3
+     },
+     {
+      "hp": 5,
+      "max_hp": 8,
+      "uid": 4
+     }
+    ],
+    "energy": 0,
+    "player_block": 5,
+    "player_hp": 52,
+    "player_max_hp": 80,
+    "round": 3
+   },
+   "target_index": 1,
+   "ties": 0,
+   "value_sum": 1.1962,
+   "visits": 1,
+   "wins": 1
+  },
+  {
+   "chance_action": null,
+   "chance_closed": false,
+   "chance_draws": 0,
+   "children": [],
+   "edges": [],
+   "id": 41,
+   "is_terminal": false,
+   "kind": "play",
+   "label": "DefendIronclad",
+   "losses": 0,
+   "node_kind": "decision",
+   "outcome_cap": 0,
+   "outcome_ordinal": null,
+   "parent": 9,
+   "proven_loss": false,
+   "proven_win": false,
+   "q": 1.2016,
+   "summary": {
+    "enemies": [
+     {
+      "hp": 0,
+      "max_hp": 11,
+      "uid": 2
+     },
+     {
+      "hp": 13,
+      "max_hp": 34,
+      "uid": 3
+     },
+     {
+      "hp": 0,
+      "max_hp": 8,
+      "uid": 4
+     }
+    ],
+    "energy": 0,
+    "player_block": 5,
+    "player_hp": 52,
+    "player_max_hp": 80,
+    "round": 3
+   },
+   "target_index": null,
+   "ties": 0,
+   "value_sum": 2.4032,
+   "visits": 2,
+   "wins": 2
+  },
+  {
+   "chance_action": null,
+   "chance_closed": false,
+   "chance_draws": 0,
+   "children": [],
+   "edges": [],
+   "id": 42,
+   "is_terminal": false,
+   "kind": "play",
+   "label": "DefendIronclad",
+   "losses": 0,
+   "node_kind": "decision",
+   "outcome_cap": 0,
+   "outcome_ordinal": null,
+   "parent": 8,
+   "proven_loss": false,
+   "proven_win": false,
+   "q": 1.207,
+   "summary": {
+    "enemies": [
+     {
+      "hp": 0,
+      "max_hp": 11,
+      "uid": 2
+     },
+     {
+      "hp": 7,
+      "max_hp": 34,
+      "uid": 3
+     },
+     {
+      "hp": 5,
+      "max_hp": 8,
+      "uid": 4
+     }
+    ],
+    "energy": 0,
+    "player_block": 5,
+    "player_hp": 52,
+    "player_max_hp": 80,
+    "round": 3
+   },
+   "target_index": null,
+   "ties": 0,
+   "value_sum": 1.207,
+   "visits": 1,
+   "wins": 1
+  },
+  {
+   "chance_action": null,
+   "chance_closed": false,
+   "chance_draws": 0,
+   "children": [],
+   "edges": [],
+   "id": 43,
+   "is_terminal": false,
+   "kind": "play",
+   "label": "StrikeIronclad",
+   "losses": 0,
+   "node_kind": "decision",
+   "outcome_cap": 0,
+   "outcome_ordinal": null,
+   "parent": 7,
+   "proven_loss": false,
+   "proven_win": false,
+   "q": 1.182,
+   "summary": {
+    "enemies": [
+     {
+      "hp": 0,
+      "max_hp": 11,
+      "uid": 2
+     },
+     {
+      "hp": 13,
+      "max_hp": 34,
+      "uid": 3
+     },
+     {
+      "hp": 5,
+      "max_hp": 8,
+      "uid": 4
+     }
+    ],
+    "energy": 2,
+    "player_block": 0,
+    "player_hp": 48,
+    "player_max_hp": 80,
+    "round": 4
+   },
+   "target_index": 1,
+   "ties": 0,
    "value_sum": 1.182,
    "visits": 1,
    "wins": 1
@@ -2586,7 +2682,55 @@
    "chance_draws": 0,
    "children": [],
    "edges": [],
-   "id": 42,
+   "id": 44,
+   "is_terminal": false,
+   "kind": "outcome",
+   "label": "outcome #1",
+   "losses": 0,
+   "node_kind": "decision",
+   "outcome_cap": 0,
+   "outcome_ordinal": 1,
+   "parent": 29,
+   "proven_loss": false,
+   "proven_win": false,
+   "q": 1.1784,
+   "summary": {
+    "enemies": [
+     {
+      "hp": 0,
+      "max_hp": 11,
+      "uid": 2
+     },
+     {
+      "hp": 19,
+      "max_hp": 34,
+      "uid": 3
+     },
+     {
+      "hp": 5,
+      "max_hp": 8,
+      "uid": 4
+     }
+    ],
+    "energy": 3,
+    "player_block": 0,
+    "player_hp": 52,
+    "player_max_hp": 80,
+    "round": 4
+   },
+   "target_index": null,
+   "ties": 0,
+   "value_sum": 1.1784,
+   "visits": 1,
+   "wins": 1
+  },
+  {
+   "chance_action": null,
+   "chance_closed": false,
+   "chance_draws": 0,
+   "children": [],
+   "edges": [],
+   "id": 45,
    "is_terminal": false,
    "kind": "play",
    "label": "StrikeIronclad",
@@ -2634,18 +2778,18 @@
    "chance_draws": 0,
    "children": [],
    "edges": [],
-   "id": 43,
+   "id": 46,
    "is_terminal": false,
    "kind": "play",
-   "label": "Bash",
+   "label": "StrikeIronclad",
    "losses": 0,
    "node_kind": "decision",
    "outcome_cap": 0,
    "outcome_ordinal": null,
-   "parent": 7,
+   "parent": 33,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1641,
+   "q": 1.1855,
    "summary": {
     "enemies": [
      {
@@ -2654,7 +2798,7 @@
       "uid": 2
      },
      {
-      "hp": 11,
+      "hp": 7,
       "max_hp": 34,
       "uid": 3
      },
@@ -2664,7 +2808,7 @@
       "uid": 4
      }
     ],
-    "energy": 1,
+    "energy": 2,
     "player_block": 0,
     "player_hp": 48,
     "player_max_hp": 80,
@@ -2672,7 +2816,7 @@
    },
    "target_index": 1,
    "ties": 0,
-   "value_sum": 1.1641,
+   "value_sum": 1.1855,
    "visits": 1,
    "wins": 1
   },
@@ -2682,7 +2826,55 @@
    "chance_draws": 0,
    "children": [],
    "edges": [],
-   "id": 44,
+   "id": 47,
+   "is_terminal": false,
+   "kind": "outcome",
+   "label": "outcome #8",
+   "losses": 0,
+   "node_kind": "decision",
+   "outcome_cap": 0,
+   "outcome_ordinal": 8,
+   "parent": 6,
+   "proven_loss": false,
+   "proven_win": false,
+   "q": 1.182,
+   "summary": {
+    "enemies": [
+     {
+      "hp": 0,
+      "max_hp": 11,
+      "uid": 2
+     },
+     {
+      "hp": 19,
+      "max_hp": 34,
+      "uid": 3
+     },
+     {
+      "hp": 5,
+      "max_hp": 8,
+      "uid": 4
+     }
+    ],
+    "energy": 3,
+    "player_block": 0,
+    "player_hp": 48,
+    "player_max_hp": 80,
+    "round": 4
+   },
+   "target_index": null,
+   "ties": 0,
+   "value_sum": 1.182,
+   "visits": 1,
+   "wins": 1
+  },
+  {
+   "chance_action": null,
+   "chance_closed": false,
+   "chance_draws": 0,
+   "children": [],
+   "edges": [],
+   "id": 48,
    "is_terminal": false,
    "kind": "play",
    "label": "DefendIronclad",
@@ -2690,103 +2882,7 @@
    "node_kind": "decision",
    "outcome_cap": 0,
    "outcome_ordinal": null,
-   "parent": 11,
-   "proven_loss": false,
-   "proven_win": false,
-   "q": 1.207,
-   "summary": {
-    "enemies": [
-     {
-      "hp": 0,
-      "max_hp": 11,
-      "uid": 2
-     },
-     {
-      "hp": 13,
-      "max_hp": 34,
-      "uid": 3
-     },
-     {
-      "hp": 0,
-      "max_hp": 8,
-      "uid": 4
-     }
-    ],
-    "energy": 0,
-    "player_block": 5,
-    "player_hp": 52,
-    "player_max_hp": 80,
-    "round": 3
-   },
-   "target_index": null,
-   "ties": 0,
-   "value_sum": 2.414,
-   "visits": 2,
-   "wins": 2
-  },
-  {
-   "chance_action": null,
-   "chance_closed": false,
-   "chance_draws": 0,
-   "children": [],
-   "edges": [],
-   "id": 45,
-   "is_terminal": false,
-   "kind": "play",
-   "label": "Bash",
-   "losses": 0,
-   "node_kind": "decision",
-   "outcome_cap": 0,
-   "outcome_ordinal": null,
-   "parent": 29,
-   "proven_loss": false,
-   "proven_win": false,
-   "q": 1.1784,
-   "summary": {
-    "enemies": [
-     {
-      "hp": 0,
-      "max_hp": 11,
-      "uid": 2
-     },
-     {
-      "hp": 5,
-      "max_hp": 34,
-      "uid": 3
-     },
-     {
-      "hp": 5,
-      "max_hp": 8,
-      "uid": 4
-     }
-    ],
-    "energy": 1,
-    "player_block": 0,
-    "player_hp": 48,
-    "player_max_hp": 80,
-    "round": 4
-   },
-   "target_index": 1,
-   "ties": 0,
-   "value_sum": 1.1784,
-   "visits": 1,
-   "wins": 1
-  },
-  {
-   "chance_action": null,
-   "chance_closed": false,
-   "chance_draws": 0,
-   "children": [],
-   "edges": [],
-   "id": 46,
-   "is_terminal": false,
-   "kind": "outcome",
-   "label": "outcome #1",
-   "losses": 0,
-   "node_kind": "decision",
-   "outcome_cap": 0,
-   "outcome_ordinal": 1,
-   "parent": 30,
+   "parent": 10,
    "proven_loss": false,
    "proven_win": false,
    "q": 1.1962,
@@ -2808,11 +2904,11 @@
       "uid": 4
      }
     ],
-    "energy": 3,
-    "player_block": 0,
+    "energy": 1,
+    "player_block": 5,
     "player_hp": 52,
     "player_max_hp": 80,
-    "round": 4
+    "round": 3
    },
    "target_index": null,
    "ties": 0,
@@ -2826,18 +2922,18 @@
    "chance_draws": 0,
    "children": [],
    "edges": [],
-   "id": 47,
+   "id": 49,
    "is_terminal": false,
-   "kind": "outcome",
-   "label": "outcome #8",
+   "kind": "play",
+   "label": "StrikeIronclad",
    "losses": 0,
    "node_kind": "decision",
    "outcome_cap": 0,
-   "outcome_ordinal": 8,
-   "parent": 6,
+   "outcome_ordinal": null,
+   "parent": 17,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1926,
+   "q": 1.207,
    "summary": {
     "enemies": [
      {
@@ -2851,66 +2947,18 @@
       "uid": 3
      },
      {
-      "hp": 5,
-      "max_hp": 8,
-      "uid": 4
-     }
-    ],
-    "energy": 3,
-    "player_block": 0,
-    "player_hp": 48,
-    "player_max_hp": 80,
-    "round": 4
-   },
-   "target_index": null,
-   "ties": 0,
-   "value_sum": 1.1926,
-   "visits": 1,
-   "wins": 1
-  },
-  {
-   "chance_action": null,
-   "chance_closed": false,
-   "chance_draws": 0,
-   "children": [],
-   "edges": [],
-   "id": 48,
-   "is_terminal": false,
-   "kind": "play",
-   "label": "StrikeIronclad",
-   "losses": 0,
-   "node_kind": "decision",
-   "outcome_cap": 0,
-   "outcome_ordinal": null,
-   "parent": 9,
-   "proven_loss": false,
-   "proven_win": false,
-   "q": 1.207,
-   "summary": {
-    "enemies": [
-     {
       "hp": 0,
-      "max_hp": 11,
-      "uid": 2
-     },
-     {
-      "hp": 13,
-      "max_hp": 34,
-      "uid": 3
-     },
-     {
-      "hp": 5,
       "max_hp": 8,
       "uid": 4
      }
     ],
-    "energy": 1,
-    "player_block": 0,
+    "energy": 0,
+    "player_block": 10,
     "player_hp": 52,
     "player_max_hp": 80,
     "round": 3
    },
-   "target_index": 1,
+   "target_index": 2,
    "ties": 0,
    "value_sum": 1.207,
    "visits": 1,
@@ -2926,7 +2974,7 @@
   {
    "action": "play",
    "card_index": 0,
-   "target_index": 1
+   "target_index": 2
   }
  ],
  "root": 0,

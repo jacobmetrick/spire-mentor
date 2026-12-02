@@ -782,7 +782,7 @@
   },
   {
    "act": 1,
-   "best_label": "Dualcast",
+   "best_label": "Go for the Eyes",
    "best_line": [],
    "best_mean_hp": null,
    "best_win_prob": 1.0,
@@ -791,8 +791,8 @@
    "hp_drop": null,
    "idx": 48,
    "is_blunder": false,
-   "matched_best": true,
-   "message": "Turn 1: Dualcast matched the MCTS line (P(win) 100%)",
+   "matched_best": false,
+   "message": "Turn 1: Dualcast instead of Go for the Eyes dropped P(win) 100%→100% (−0 pts)",
    "n_actions": 4,
    "node_id": 48,
    "played_label": "Dualcast",
@@ -802,7 +802,7 @@
    "regret": 0.0,
    "severity": 0.0,
    "turn": 1,
-   "verdict": "best",
+   "verdict": "uncertain",
    "visits": 5
   },
   {
@@ -907,7 +907,7 @@
   },
   {
    "act": 1,
-   "best_label": "Cold Snap",
+   "best_label": "Zap",
    "best_line": [],
    "best_mean_hp": null,
    "best_win_prob": 1.0,
@@ -917,7 +917,7 @@
    "idx": 55,
    "is_blunder": false,
    "matched_best": false,
-   "message": "Turn 3: Strike instead of Cold Snap dropped P(win) 100%→100% (−0 pts)",
+   "message": "Turn 3: Strike instead of Zap dropped P(win) 100%→100% (−0 pts)",
    "n_actions": 6,
    "node_id": 55,
    "played_label": "Strike",
@@ -982,7 +982,7 @@
   },
   {
    "act": 1,
-   "best_label": "Dualcast",
+   "best_label": "Lightning Rod",
    "best_line": [],
    "best_mean_hp": null,
    "best_win_prob": 1.0,
@@ -991,8 +991,8 @@
    "hp_drop": null,
    "idx": 59,
    "is_blunder": false,
-   "matched_best": true,
-   "message": "Turn 4: Dualcast matched the MCTS line (P(win) 100%)",
+   "matched_best": false,
+   "message": "Turn 4: Dualcast instead of Lightning Rod dropped P(win) 100%→100% (−0 pts)",
    "n_actions": 5,
    "node_id": 59,
    "played_label": "Dualcast",
@@ -1002,7 +1002,7 @@
    "regret": 0.0,
    "severity": 0.0,
    "turn": 4,
-   "verdict": "best",
+   "verdict": "uncertain",
    "visits": 4
   },
   {

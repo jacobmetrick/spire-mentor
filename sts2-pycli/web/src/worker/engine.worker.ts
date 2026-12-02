@@ -51,7 +51,7 @@ async function boot(assetsBase: string, lang?: string): Promise<Engine> {
     // The e2e student (~21 MB): fetched only when the e2e brain is chosen,
     // then kept cache-first by the service worker like the champions.
     e2eFile: Workbench.e2e_file(),
-    // The Fool's student (v0.113.0): fetched only for a Fool run.
+    // The Fool's student (v0.114.0): fetched only for a Fool run.
     e2eFoolFile: Workbench.e2e_fool_file(),
     fetchE2e: async (file) => {
       const res = await fetch(`/e2e/${file}`);

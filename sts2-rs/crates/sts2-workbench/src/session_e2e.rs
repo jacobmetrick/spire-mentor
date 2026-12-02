@@ -236,7 +236,7 @@ impl Session {
     }
 
     /// This run's e2e tables (`sts2_e2e::build::Scope`): an e2e run is on
-    /// its student's build (v0.113.0 for the Fool's), so its env and rows
+    /// its student's build (v0.114.0 for the Fool's), so its env and rows
     /// read that build's tables. `None` on a build no student plays.
     pub(crate) fn e2e_tables(&self) -> Option<sts2_e2e::build::Scope> {
         sts2_e2e::build::resolve(Some(self.game_version.as_str()))

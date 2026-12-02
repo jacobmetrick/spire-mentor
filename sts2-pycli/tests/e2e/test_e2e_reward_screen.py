@@ -135,3 +135,30 @@ def test_lockstep_declared(monkeypatch: pytest.MonkeyPatch) -> None:
     run_seeds(ls, SEED, 8, pinned=False, practice=0)
     assert ls.stats["rows"] > 150, dict(ls.stats)
     assert ls.mismatches == 0, {"stats": dict(ls.stats), "examples": ls.examples[:5]}
+
+
+def test_a_taken_card_removal_offers_the_student_no_cancel(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """GH #2087: a removal taken off the screen is cancelable in the engine (C#
+    `DoUnsyncedCardRemoval`, `Cancelable = true`), but the student declines it
+    with `skip_reward` / `proceed_rewards` instead: the select offers it only the
+    removals, as before."""
+    from ppo.e2e import env as E
+    from ppo.e2e import tokens as TK
+
+    monkeypatch.setenv(factory.REWARD_SCREEN_ENV, "1")
+    rm = factory.new_run(SEED)
+    rm.debug_clear_pending_choices()
+    rm.debug_open_reward_screen([{"type": "card_removal"}])
+    acts = {a["action"] for a in rm.available_actions()}
+    assert {"take_reward", "skip_reward", "proceed_rewards"} <= acts
+    rm.take_action({"action": "take_reward", "idx": 0})
+    assert rm.deck_select_cancelable
+    assert rm.available_actions()[-1] == {"action": "confirm_deck_selection"}
+    d = E.E2EEnv(SEED, rm=rm).reset()
+    assert isinstance(d, E.E2EDecision)
+    assert {a.get("action") for a in d.actions} == {"remove_deck_card"}, d.actions
+    # The screen is empty while the pick is open; the decision still tokenizes.
+    assert rm.reward_screen_entries() is None
+    TK.encode(d)

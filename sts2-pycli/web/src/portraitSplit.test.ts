@@ -437,7 +437,9 @@ describe("splitLayout on inputs no chrome fits", () => {
       }
     }
     expect(checked).toBeGreaterThan(100);
-  });
+    // 3,384 layouts: 7.1 s measured alone with a Rust build beside it, so
+    // the 5 s default made this a load test.
+  }, 30_000);
 
   it("a stage shorter than the band", () => {
     const st = { ...stage(412, 100, 0.25), small: false };

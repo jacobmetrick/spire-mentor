@@ -279,7 +279,7 @@ const zh: Record<string, string> = {
   "Search (MCTS + PPO)": "搜索（MCTS + PPO）",
   "Watch the AI play": "观看 AI 游玩",
   "The run AI plays the whole run out while you watch. Stop it any time and take over from there.": "整局 AI 会把整局打完，你在旁观看。随时可以停下并从那里接手。",
-  "Brain: Heuristic drives card rewards / shops / events / map / rest while the combat MCTS agent searches every fight. Instinct is one transformer that makes EVERY decision, fights included, with no search (Ironclad, Silent, Defect, Regent and Necrobinder on v0.111.0, the Fool on v0.113.0; its ~21 MB net downloads the first time you pick it).": "大脑：启发式负责卡牌奖励 / 商店 / 事件 / 地图 / 休息，战斗 MCTS 代理搜索每场战斗。直觉是单个 Transformer，做出包括战斗在内的所有决策，不做搜索（v0.111.0 上的铁甲战士、静默猎手、故障机器人、储君和亡灵契约师，v0.113.0 上的愚者；首次选择时会下载约 21 MB 的网络）。",
+  "Brain: Heuristic drives card rewards / shops / events / map / rest while the combat MCTS agent searches every fight. Instinct is one transformer that makes EVERY decision, fights included, with no search (Ironclad, Silent, Defect, Regent and Necrobinder on v0.111.0, the Fool on v0.114.0; its ~21 MB net downloads the first time you pick it).": "大脑：启发式负责卡牌奖励 / 商店 / 事件 / 地图 / 休息，战斗 MCTS 代理搜索每场战斗。直觉是单个 Transformer，做出包括战斗在内的所有决策，不做搜索（v0.111.0 上的铁甲战士、静默猎手、故障机器人、储君和亡灵契约师，v0.114.0 上的愚者；首次选择时会下载约 21 MB 的网络）。",
   "Off-combat brain: the heuristic drives card rewards / shops / events / map / rest. Combat itself is always searched by the combat MCTS agent.": "非战斗大脑：启发式负责卡牌奖励 / 商店 / 事件 / 地图 / 休息。战斗本身始终由战斗 MCTS 代理搜索。",
   "brain": "大脑",
   "Heuristic": "启发式",

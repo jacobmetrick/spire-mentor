@@ -64,6 +64,7 @@ static class Program
             GameApiSmoke.Run(_asm, notes);
             B.Init(_asm);
             Hooks.Install(_asm, notes);
+            IntentWireSmoke.Run(_asm, notes);
             bool shim = !argv.Contains("--no-platform-shim");
             if (shim) Hooks.InstallPlatformShim(notes);
             T.Ev("harness_config", new { platform_shim = shim });
@@ -177,6 +178,39 @@ static class GameApiSmoke
         {
             throw new InvalidOperationException($"api_smoke: {t.Name}.{method} threw: {e.InnerException}", e.InnerException);
         }
+    }
+}
+
+/// <summary>
+/// What the mod puts on the board for an enemy's attack intent
+/// (<c>SimStateExtractor.SerializeIntent</c>), built against THIS sts2.dll's
+/// real <c>SingleAttackIntent</c>. An attack carries its move's base damage
+/// (C# <c>AttackIntent.DamageCalc()</c>), as the headless host's board does
+/// (GH #1708, #1709): the shown damage floors at 0 under heavy Strength loss,
+/// so a rebuild that only had it would invert the wrong number. No creature
+/// stands behind the intent here, so the shown damage and the hover tip fail
+/// (and are logged to server.log); the base needs none. Notes go to
+/// meta.json, not the transcript; a failure crashes the harness (exit 2).
+/// </summary>
+static class IntentWireSmoke
+{
+    public static void Run(Assembly asm, List<string> notes)
+    {
+        Type extractor = asm.GetType("SpireMentor.SimStateExtractor", throwOnError: true)!;
+        MethodInfo serialize = extractor.GetMethod("SerializeIntent", BindingFlags.Public | BindingFlags.Static)
+            ?? throw new MissingMethodException("SimStateExtractor", "SerializeIntent");
+        Assembly sts2 = serialize.GetParameters()[0].ParameterType.Assembly;
+        Type single = sts2.GetType("MegaCrit.Sts2.Core.MonsterMoves.Intents.SingleAttackIntent", throwOnError: true)!;
+        Type creature = sts2.GetType("MegaCrit.Sts2.Core.Entities.Creatures.Creature", throwOnError: true)!;
+        object intent = Activator.CreateInstance(single, 12)!;
+        object targets = Array.CreateInstance(creature, 0);
+        var data = (IDictionary<string, object?>)serialize.Invoke(null, new object?[] { intent, null, targets })!;
+        if (!data.TryGetValue("base_damage", out object? b) || b is not int baseDamage || baseDamage != 12)
+        {
+            throw new InvalidOperationException(
+                $"intent_smoke: a SingleAttackIntent(12) serialized without base_damage 12: {JsonSerializer.Serialize(data)}");
+        }
+        notes.Add($"intent_smoke: SingleAttackIntent(12) -> base_damage {baseDamage}");
     }
 }
 

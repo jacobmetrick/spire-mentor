@@ -29,8 +29,7 @@
 //!   today (always treated as satisfied for the act1 pool).
 
 use sts2_core::{
-    CardReward, EventId, EventOptionInfo, EventOutcome, EventVarSpec, PotionReward, RelicId,
-    Reward, RunState,
+    EventId, EventOptionInfo, EventOutcome, EventVarSpec, PotionReward, RelicId, Reward, RunState,
 };
 
 use super::{allowed_act_1_or_2, default_option_info_from_spec, EventOptionSpec, EventSpec};
@@ -86,19 +85,17 @@ fn brain_leech_rip(state: &mut RunState) -> EventOutcome {
     // upgrade float (NoUpgradeRoll). Rolled here (OfferCustom populates
     // at option time); the drain surfaces the options verbatim.
     let lost = state.lose_hp(BRAIN_LEECH_RIP_DAMAGE);
-    let options = crate::cards::spec_index::roll_colorless_reward_options_no_upgrade(state, 3);
     // The colorless 3 is a real `CardReward` (`BrainLeech.cs:57`, both
     // builds), whose `Populate` runs `CreateForReward` with `IsCardReward`
     // (`CardReward.cs:115`) and so the card-reward hooks: SilverCrucible
     // upgrades the slate (`SilverCrucible.cs:94`), FresnelLens / Glitter /
     // WingCharm enchant it. Route it through the same listeners; the reward
     // keeps each option's upgrade flag and enchantment for the pick (GH #806).
-    let cards: Vec<sts2_core::Card> = options
-        .into_iter()
-        .filter_map(|id| crate::cards::spec_index::card_pod_from_id(id, false))
-        .collect();
-    let cards = state.offer_card_slate(cards, true);
-    let reward = CardReward::from_cards(&cards);
+    // A Driftwood reroll repopulates it from the same options (GH #2061).
+    let reward = crate::run_callbacks::roll_event_card_reward(
+        state,
+        sts2_core::runstate::EventCardRoll::Colorless,
+    );
     state.pending_rewards.push(Reward::Card(reward));
     EventOutcome::finished(format!("Took {lost} damage, gained a colorless card."))
 }

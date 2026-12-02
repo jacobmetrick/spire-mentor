@@ -264,6 +264,15 @@ pub fn is_out(state: &CombatState) -> bool {
 ///
 /// Returns whether the fight is lost (and marks it so).
 pub fn seated_player_died(state: &mut CombatState) -> bool {
+    // C# `CreatureCmd.Kill` and a lethal `CreatureCmd.Damage` raise
+    // `AfterCurrentHpChanged` at 0 HP before `Hook.ShouldDie`, while the
+    // player is still on the hook walk: Red Skull crosses its threshold and
+    // shows Active (`StrengthApplied`). Its +3 Strength is moot, the powers go
+    // next. A loss runs no `AfterCombatEnd`, so the icon stays lit at game over
+    // (loadout Ironclad v0.114.0 5046: a Sandpit kill above half HP).
+    if let Some(r) = crate::relic_effects::helpers::red_skull_relic_mut(state) {
+        r.counter = 1;
+    }
     crate::combat_loop::clear_player_powers_on_death(state);
     let others_alive = state.allies.iter().any(|a| a.current_hp > 0);
     if !state.coop.full || !others_alive || !has_seats(state) {
@@ -1025,7 +1034,7 @@ fn hand_over_played_card_body(
     if exhaust {
         pile.exhaust.push(uid);
     } else if pile.deferred_draw_order {
-        crate::cards::insert_into_unknown_sorted(pile, uid);
+        crate::cards::insert_into_unknown_sorted(pile, &state.cards, uid);
     } else {
         let len = i32::try_from(pile.draw.len()).unwrap_or(i32::MAX);
         let at = state.run_rng.shuffle.next_int(0, len);
@@ -1188,7 +1197,8 @@ fn imitation_learning_template_body(
 /// at the end of the first play's `AfterCardPlayed` listeners (before any
 /// `AfterCardPlayedLate`): every living teammate holding an Imitation Learning
 /// bound to the seated player (`cardPlay.Card.Owner == _playerTarget`)
-/// decrements it (`PowerCmd.Decrement`, removed at 0) and auto-plays the
+/// decrements it (`PowerCmd.Decrement`, removed at 0; from v0.113 only when
+/// `Hook.ShouldPlay` allows the clone) and auto-plays the
 /// clone [`imitation_learning_template`] took as their own
 /// (`CardCmd.AutoPlay(clone, null)`), seated for it. The clone's own play may
 /// set off a teammate's Imitation Learning bound to its new owner in turn, as
@@ -1218,15 +1228,24 @@ fn imitation_learning_copies_body(state: &mut CombatState, template: &crate::car
             if state.player.current_hp <= 0 {
                 return;
             }
-            let Some(p) = state.powers.get_mut_by_id(pid) else {
+            if state.powers.get_by_id(pid).is_none() {
                 return;
-            };
-            p.amount -= 1;
-            let spent = p.amount <= 0;
+            }
             crate::event_log::flash_player_power(state, PowerKind::ImitationLearning);
-            if spent {
-                state.drop_power(pid);
-                state.coop.power_seat.retain(|(p, _)| *p != pid);
+            // From v0.113 (`ImitationLearningPower.cs:93`, v0.113.1 and
+            // v0.114.0) the charge is spent only when `Hook.ShouldPlay` lets
+            // the seated owner play the clone; v0.111.0 always spends it. The
+            // auto-play follows either way, and `CardCmd.AutoPlay` refuses a
+            // blocked clone (GH #2067).
+            let charge = state.game_version < crate::GameVersion::V0_113_0
+                || !crate::combat_loop::player_should_play_blocked(state, template);
+            if charge {
+                let p = state.powers.get_mut_by_id(pid).expect("checked above");
+                p.amount -= 1;
+                if p.amount <= 0 {
+                    state.drop_power(pid);
+                    state.coop.power_seat.retain(|(p, _)| *p != pid);
+                }
             }
             let raw = u32::try_from(state.cards.len() + 1).expect("cards arena fits in u32");
             let uid = crate::CardUid::new(raw).expect("non-zero uid");

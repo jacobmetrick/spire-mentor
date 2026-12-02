@@ -357,6 +357,7 @@ export default defineConfig(({ mode, command }) => {
           cardskin: "cardskin.html",
           simlab: "simlab.html",
           seedcheck: "seedcheck.html",
+          pathing: "pathing.html",
           catalog: "catalog.html",
           frame: "frame.html",
         },

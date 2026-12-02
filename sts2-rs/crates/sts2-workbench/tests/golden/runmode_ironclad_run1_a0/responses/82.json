@@ -84,13 +84,13 @@
    "idx": 48,
    "node_id": 48,
    "taken_label": "leave_room",
-   "value": 0.8236
+   "value": 0.8237
   }
  ],
  "summary": {
   "biggest_drop": -0.0521,
   "biggest_gain": 0.025,
-  "final_value": 0.8236,
+  "final_value": 0.8237,
   "first_value": 0.9148,
   "n_points": 8,
   "n_turning_points": 1

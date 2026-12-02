@@ -102,7 +102,10 @@ def test_the_same_screen_gives_the_same_cards_in_either_order():
             for index in (first, 1 - first):
                 cards = host.act("take_reward", reward_index=index)["cards"]
                 shown[index] = [c["id"] for c in cards]
-                host.act("skip_card_reward")
+                back = host.act("skip_card_reward")
+                # GH #2089: a skipped card reward stays on the screen.
+                assert back["decision"] == "rewards"
+                assert [r["index"] for r in back["rewards"]] == [0, 1]
             offers.append(shown)
     assert offers[0] == offers[1]
 

@@ -193,10 +193,23 @@ pub fn card_reward(
     let pick = ev
         .evaluate(&mut rm, &["CARD_REWARD"])
         .map_err(GraftError::Unavailable)?;
+    // Pael's Wing's sacrifice is the screen's SACRIFICE alternative button,
+    // when the screen shows one (GH #1908).
+    let sacrifice = dicts(state, "alternatives")
+        .into_iter()
+        .find(|a| py::str_of(py::get(a, "id")).eq_ignore_ascii_case("SACRIFICE"))
+        .map(|a| py::int_of(py::get(a, "index")));
     let rows: Vec<Option<(Value, String)>> = (0..pick.probs.len())
         .map(|ci| {
             let a = first_action(&pick, ci);
-            // Pael's Wing's sacrifice: not a button on this screen.
+            if py::get(&a, "action").as_str() == Some("sacrifice_card_reward") {
+                return sacrifice.map(|i| {
+                    (
+                        json!({"action": "alternative", "index": i}),
+                        tr("sacrifice").to_string(),
+                    )
+                });
+            }
             if py::get(&a, "action").as_str() != Some("pick_card_reward") {
                 return None;
             }
@@ -560,16 +573,31 @@ pub fn deck_keys(rm: &RunManager) -> Vec<CardKey> {
 /// `picked_deck_card`: the deck card `action` takes away (removes /
 /// upgrades / transforms), found by applying it to a copy of the run: the
 /// card in the deck before and not after is the pick, whatever index space
-/// the action uses.
+/// the action uses. A pick-N transform holds its picks until the last one
+/// (the engine follows C#, `Trial.cs:192-196`): an earlier pick is the card
+/// it adds to the select's picks, and the last one's is what leaves the deck
+/// besides the earlier picks.
 fn picked_deck_card(rm: &RunManager, action: &Value) -> Option<CardKey> {
-    let mut before: Vec<CardKey> = deck_keys(rm);
+    let keys = deck_keys(rm);
+    let held = rm.deck_select_picked_deck_indices();
     let mut probe = rm.clone();
     let act = sts2_wire::emit::run_action_from_value(action).ok()?;
     let _ = probe.take_action(act);
+    let now_held = probe.deck_select_picked_deck_indices();
+    if now_held.len() == held.len() + 1 {
+        return now_held.last().and_then(|&d| keys.get(d).cloned());
+    }
+    let mut before = keys.clone();
     // `Counter(before) - Counter(after)`: what is left of `before` once
     // every card still in the deck is struck off.
     for k in deck_keys(&probe) {
         if let Some(i) = before.iter().position(|b| *b == k) {
+            before.remove(i);
+        }
+    }
+    // The earlier picks of a held select leave with this one.
+    for &d in &held {
+        if let Some(i) = keys.get(d).and_then(|k| before.iter().position(|b| b == k)) {
             before.remove(i);
         }
     }
@@ -3318,6 +3346,65 @@ mod tests {
             let second = deck_select(&mut probe, &state, "v0.111.0", Some("event"), None);
             assert_eq!(probe.0, Some(2), "first pick {first}: {second:?}");
         }
+    }
+
+    /// A pick-2 transform holds its first pick until the second (C#
+    /// `Trial.cs:192-196`): the rebuild replays the first pick into the
+    /// held select, and each pick still maps to its deck card, though the
+    /// deck only changes on the last one.
+    #[test]
+    fn a_pick_two_transform_maps_its_picks_while_the_select_holds_them() {
+        use crate::graft::tests::{reference_run, screen_map, seedless_message};
+        let mut state = seedless_message(&screen_map(&reference_run(1)), 1);
+        state["run_state"]["master_deck"] = json!([
+            {"id": "BASH", "upgraded": 0},
+            {"id": "ANGER", "upgraded": 0},
+            {"id": "TAUNT", "upgraded": 0}
+        ]);
+        state["type"] = json!("card_select");
+        state["prompt_key"] = json!("TO_TRANSFORM");
+        state["cards"] = json!([
+            {"index": 0, "id": "BASH"},
+            {"index": 1, "id": "ANGER"},
+            {"index": 2, "id": "TAUNT"}
+        ]);
+        state["min_count"] = json!(2);
+        state["max_count"] = json!(2);
+        struct Picks(Option<Vec<Option<String>>>);
+        impl Evaluator for Picks {
+            fn evaluate(
+                &mut self,
+                rm: &mut RunManager,
+                _: &[&str],
+            ) -> std::result::Result<Pick, String> {
+                let n = rm.transform_pick_deck_indices().len();
+                self.0 = Some(
+                    (0..n)
+                        .map(|idx| {
+                            let a = json!({"action": "transform_deck_card", "idx": idx});
+                            picked_deck_card(rm, &a).map(|k| k.0)
+                        })
+                        .collect(),
+                );
+                Err("probe".into())
+            }
+        }
+        let names = |v: &[&str]| v.iter().map(|s| Some((*s).to_string())).collect::<Vec<_>>();
+        let mut probe = Picks(None);
+        let _ = deck_select(&mut probe, &state, "v0.111.0", Some("event"), None);
+        assert_eq!(
+            probe.0,
+            Some(names(&["BASH", "ANGER", "TAUNT"])),
+            "first pick"
+        );
+        state["picked_indices"] = json!([1]);
+        let mut probe = Picks(None);
+        let got = deck_select(&mut probe, &state, "v0.111.0", Some("event"), None);
+        assert_eq!(
+            probe.0,
+            Some(names(&["BASH", "TAUNT"])),
+            "second pick: {got:?}"
+        );
     }
 
     /// GH #1715: Kifuda's pick-3 enchant asked one pick at a time holds the

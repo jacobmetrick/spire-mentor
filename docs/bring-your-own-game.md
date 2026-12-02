@@ -118,8 +118,8 @@ data folder; a copy only when neither works (the pck is ~1.9 GB, and the log
 says so) or with `--copy` — and then runs, in order, calling each tool
 directly (no bash, so the same on every platform):
 
-1. `sts2-pycli/scripts/setup_oracle.py` — copies the DLLs to `lib/<version>/`,
-   IL-patches `sts2.dll` for headless use (`tools/IlPatcher`), builds the
+1. `sts2-pycli/scripts/setup_oracle.py` — copies the DLLs to `lib/<version>/`
+   unmodified (the host adapts the game at run time, with Harmony) and builds the
    C# harness. (`setup.sh` runs the same script.)
 2. `sts2-wiki/scripts/extract_pck` and `sts2-pycli/scripts/vendor_localization.py`
    — the English localization and the atlas metadata.

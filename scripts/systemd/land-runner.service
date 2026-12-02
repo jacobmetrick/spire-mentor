@@ -1,0 +1,28 @@
+# scripts/land-runner.sh: lands the PRs that `just land` queued, in batches
+# (merge them onto main, one `just gate`, push main). One box runs it.
+#
+# The gate lowers its own priority (GATE_NICE in scripts/gate.sh), so the
+# unit sets none: the git and gh calls around it stay responsive.
+#
+# Install:  ln -sf <repo>/scripts/systemd/land-runner.service ~/.config/systemd/user/
+#           systemctl --user daemon-reload
+#           systemctl --user enable --now land-runner.service
+#           loginctl enable-linger   (once, so it runs without a login session)
+# Logs:     ~/runs/land-runner/logs/ (one per batch), journalctl --user -u land-runner
+# Status:   just land-status
+[Unit]
+Description=Land queued PRs in batches (scripts/land-runner.sh)
+
+[Service]
+# The main checkout's copy starts the loop; each batch runs with the copy in
+# the runner's own checkout of origin/main (~/runs/land-runner/checkout).
+ExecStart=%h/projects/sts2/sts2-mono/scripts/land-runner.sh
+Environment=PATH=%h/.local/bin:%h/.cargo/bin:%h/.dotnet:/home/linuxbrew/.linuxbrew/bin:/usr/local/bin:/usr/bin:/bin
+Environment=DOTNET_ROOT=%h/.dotnet
+Restart=always
+RestartSec=60
+MemoryHigh=96G
+MemoryMax=128G
+
+[Install]
+WantedBy=default.target

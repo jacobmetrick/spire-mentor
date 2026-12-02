@@ -1512,3 +1512,169 @@ fn tender_and_lost_lute_fire_in_application_order() {
         assert_eq!(player_power(&s, PowerKind::Strength), -2);
     }
 }
+
+fn add_relic(state: &mut CombatState, kind: sts2_core::RelicKind) {
+    let raw = u32::try_from(state.relics.len() + 1).expect("u32");
+    state.relics.push(sts2_core::Relic {
+        id: NonZeroU32::new(raw).expect("nz"),
+        kind,
+        counter: 0,
+        is_wax: false,
+        is_melted: false,
+    });
+}
+
+/// Music Box clones the first Attack in its `AfterCardPlayed`
+/// (MusicBox.cs:73-84), while a Trick Shot that saw an arrow at play start is
+/// still on Play. C# `TrickShot.GetResultLocationForCardPlay` reads
+/// `ArrowCmd.PlayerHasAnyArrows` when each play starts (CardModel.cs:2043,
+/// before `OnPlay`), so the clone keeps nothing of it: played with the quiver
+/// empty it goes to the discard pile (Fool act23 seed 5018 v0.113.0: Rust
+/// put the clone back in hand).
+#[test]
+fn music_box_trick_shot_clone_is_discarded_without_an_arrow() {
+    let mut s = fool_state();
+    add_relic(&mut s, sts2_core::RelicKind::MusicBox);
+    play(&mut s, CardId::TrickShot, false, Some(0));
+    assert_eq!(hand_ids(&s), vec![CardId::TrickShot, CardId::TrickShot]);
+    let clone = s.player.hand[0];
+    assert!(s.cards[clone.get() as usize - 1].is_clone());
+    // The one arrow is in the enemy: the clone shoots nothing.
+    let _ = sts2_core::combat_loop::play_card(&mut s, 0, Some(0));
+    assert_eq!(enemy_hp(&s), 88);
+    assert_eq!(s.player.discard.as_slice(), &[clone]);
+    assert_eq!(hand_ids(&s), vec![CardId::TrickShot]);
+}
+
+/// An arrow card that shoots nothing issues no `AttackCommand`
+/// (ArrowCmd.cs:128-140): `GigantificationPower.BeforeAttack` never latches
+/// and its `AfterAttack` never decrements (GigantificationPower.cs:27-75).
+/// Fool act23 loadout seed 5020 v0.113.0: Rapid Shot with an empty quiver
+/// spent Gigantification in Rust. Same decomp in v0.114.0.
+#[test]
+fn arrow_card_that_shoots_nothing_keeps_gigantification() {
+    for v in [V113, GameVersion::V0_114_0] {
+        for (id, energy) in [(CardId::RapidShot, 10), (CardId::RepeatShot, 0)] {
+            let mut s = fresh(v, CharacterId::Fool);
+            s.player.energy = 10;
+            impale_first(&mut s);
+            s.player.energy = energy;
+            add_player_power(&mut s, 90, PowerKind::Gigantification, 1);
+            play(&mut s, id, false, Some(0));
+            assert_eq!(enemy_hp(&s), 85, "{v:?} {id:?}: no hit");
+            assert_eq!(
+                player_power(&s, PowerKind::Gigantification),
+                1,
+                "{v:?} {id:?}: no AttackCommand, Gigantification stays"
+            );
+        }
+        // With an arrow the attack runs and spends it.
+        let mut s = fresh(v, CharacterId::Fool);
+        s.player.energy = 10;
+        add_player_power(&mut s, 90, PowerKind::Gigantification, 1);
+        play(&mut s, CardId::RapidShot, false, Some(0));
+        assert_eq!(player_power(&s, PowerKind::Gigantification), 0, "{v:?}");
+    }
+}
+
+/// Rain Shot's splash is ONE `CreatureCmd.Damage` over the other enemies
+/// (RainShot.cs): every target loses its HP, then `Kill(killedCreatures)`
+/// runs their deaths (CreatureCmd.cs). When the splash fells the last two
+/// enemies, the combat is already ending (`IsCombatEnding` reads `IsAlive`,
+/// CombatManager.cs:445-464) at each `AfterDeath`, so Gremlin Horn's draw
+/// takes nothing (CardPileCmd.cs `DrawInternal`). Only the target's own
+/// death, an earlier call, draws. Fool act23 loadout seed 5027 v0.113.0:
+/// Rust killed the first splashed enemy before hitting the second and drew
+/// twice (one Confused cost roll too many).
+#[test]
+fn rain_shot_splash_kills_together_so_gremlin_horn_draws_once() {
+    for v in [V113, GameVersion::V0_114_0] {
+        let mut s = fresh(v, CharacterId::Fool);
+        s.player.energy = 10;
+        let e2 = add_enemy(&mut s, 20, 10);
+        let e3 = add_enemy(&mut s, 21, 10);
+        s.creatures[0].current_hp = 5;
+        add_relic(&mut s, sts2_core::RelicKind::GremlinHorn);
+        for _ in 0..3 {
+            push_draw(&mut s, CardId::StrikeFool);
+        }
+        play(&mut s, CardId::RainShot, false, Some(0));
+        assert_eq!(enemy_hp(&s), 0, "{v:?}");
+        assert_eq!(hp_of(&s, e2), 0, "{v:?}");
+        assert_eq!(hp_of(&s, e3), 0, "{v:?}");
+        assert_eq!(
+            s.player.hand.len(),
+            1,
+            "{v:?}: one draw, the target's death"
+        );
+        assert_eq!(s.player.draw.len(), 2, "{v:?}");
+    }
+}
+
+/// Glam replays the card inside ONE `OnPlayWrapper`, after the single
+/// `GetResultLocationForCardPlay` read (CardModel.cs:2043; play-count loop
+/// below it): a Trick Shot that had the last arrow at play start returns to
+/// hand although its replay finds the quiver empty (Fool act23 5027 v0.113.0).
+#[test]
+fn glam_trick_shot_returns_to_hand_on_the_first_plays_arrow() {
+    let mut s = fool_state();
+    let i = push_hand(&mut s, CardId::TrickShot, false);
+    let uid = s.player.hand[usize::from(i)];
+    s.cards[uid.get() as usize - 1].set_enchantment(sts2_core::cards::EnchantmentId::Glam, 1);
+    let _ = sts2_core::combat_loop::play_card(&mut s, i, Some(0));
+    assert_eq!(enemy_hp(&s), 88, "one shot; the replay has no arrow");
+    assert_eq!(hand_ids(&s), vec![CardId::TrickShot]);
+    assert!(s.player.discard.is_empty());
+}
+
+/// Uproar runs its own `AttackCommand`, then auto-plays an Attack from the
+/// draw pile (Uproar.cs). Vigor and Gigantification key their
+/// `BeforeAttack`/`AfterAttack` on each play's command
+/// (VigorPower.cs, GigantificationPower.cs:28-83), so Uproar's command spends
+/// both even when the card it auto-plays is a Rapid Shot that shoots nothing
+/// and issues no command of its own.
+#[test]
+fn uproar_spends_its_buffs_though_its_auto_played_shot_misses() {
+    for v in [V113, GameVersion::V0_114_0] {
+        let mut s = fresh(v, CharacterId::Fool);
+        s.player.energy = 10;
+        impale_first(&mut s);
+        push_draw(&mut s, CardId::RapidShot);
+        add_player_power(&mut s, 90, PowerKind::Gigantification, 1);
+        add_player_power(&mut s, 91, PowerKind::Vigor, 5);
+        play(&mut s, CardId::Uproar, false, Some(0));
+        assert!(
+            s.player.draw.is_empty(),
+            "{v:?}: Rapid Shot was auto-played"
+        );
+        assert_eq!(player_power(&s, PowerKind::Gigantification), 0, "{v:?}");
+        assert_eq!(player_power(&s, PowerKind::Vigor), 0, "{v:?}");
+    }
+}
+
+/// The other Glam direction: no arrow when the play starts, one back before
+/// the replay. `AfterCardPlayed` runs inside the replay loop
+/// (CardModel.cs:2064-2134), so Panache's hit kills the impaled enemy after
+/// the first play and its arrow comes back (ImpaledPower.cs `AfterDeath`
+/// `DislodgeAllArrows`); the replay shoots it. The result pile was read once
+/// at play start (CardModel.cs:2043), with no arrow: Discard.
+#[test]
+fn glam_trick_shot_without_an_arrow_at_play_start_is_discarded() {
+    let mut s = fool_state();
+    let e2 = add_enemy(&mut s, 20, 50);
+    impale_first(&mut s);
+    s.creatures[0].current_hp = 5;
+    add_player_power(&mut s, 90, PowerKind::Panache, 10);
+    s.powers
+        .get_mut_by_id(NonZeroU32::new(90).expect("nz"))
+        .expect("panache")
+        .counter = 1;
+    let i = push_hand(&mut s, CardId::TrickShot, false);
+    let uid = s.player.hand[usize::from(i)];
+    s.cards[uid.get() as usize - 1].set_enchantment(sts2_core::cards::EnchantmentId::Glam, 1);
+    let _ = sts2_core::combat_loop::play_card(&mut s, i, Some(1));
+    assert_eq!(enemy_hp(&s), 0, "Panache killed the impaled enemy");
+    assert_eq!(hp_of(&s, e2), 28, "Panache 10, then the replay's shot 12");
+    assert!(s.player.hand.is_empty());
+    assert!(s.player.discard.contains(&uid));
+}

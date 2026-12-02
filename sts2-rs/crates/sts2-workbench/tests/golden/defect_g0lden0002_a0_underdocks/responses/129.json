@@ -1182,7 +1182,7 @@
   },
   {
    "act": 1,
-   "best_label": "Lightning Rod",
+   "best_label": "Zap",
    "best_line": [],
    "best_mean_hp": null,
    "best_win_prob": 1.0,
@@ -1192,7 +1192,7 @@
    "idx": 70,
    "is_blunder": false,
    "matched_best": false,
-   "message": "Turn 1: Dualcast instead of Lightning Rod dropped P(win) 100%→100% (−0 pts)",
+   "message": "Turn 1: Dualcast instead of Zap dropped P(win) 100%→100% (−0 pts)",
    "n_actions": 6,
    "node_id": 70,
    "played_label": "Dualcast",
@@ -1203,7 +1203,7 @@
    "severity": 0.0,
    "turn": 1,
    "verdict": "uncertain",
-   "visits": 5
+   "visits": 4
   },
   {
    "act": 1,

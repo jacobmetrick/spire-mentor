@@ -1204,6 +1204,10 @@ pub fn eval_features_wide(state: &CombatState) -> [f32; WIDE_FEATURE_DIM] {
     out[206] = player_power_amount(state, PowerKind::ReaperForm) as f32;
     out[207] = player_power_amount(state, PowerKind::Shroud) as f32;
     out[208] = player_power_amount(state, PowerKind::NecroMastery) as f32;
+    // FIXME(GH #2066): the live kind is `DevourLifePower`; the bare
+    // `DevourLife` is vestigial, so this column is always 0. Left as is: the
+    // learned value net (sts2-mcts value_net.rs) reads it with a never-seen
+    // input (std floored to 1.0), so the switch needs a retrain decision.
     out[209] = player_power_amount(state, PowerKind::DevourLife) as f32;
     out[210] = player_power_amount(state, PowerKind::Haunt) as f32;
     out[211] = player_power_amount(state, PowerKind::Countdown) as f32;

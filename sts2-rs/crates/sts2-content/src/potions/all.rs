@@ -393,10 +393,9 @@ const fn character_pool_order(character: CharacterId) -> &'static [PotionKind] {
 ///
 /// The option pool is the character pool concatenated before the shared
 /// pool ([`character_pool_order`] ++ [`SHARED_POOL_ORDER`]) — exactly the
-/// `Character.PotionPool ++ SharedPotionPool` set the game samples, with
-/// **all unlock epochs assumed revealed** (the steady state for any account
-/// that has played enough to be in the scraped corpus). Each potion is
-/// rolled by:
+/// `Character.PotionPool ++ SharedPotionPool` set the game samples, minus
+/// the potions of epochs the save has not revealed (none by default; see
+/// [`full_potion_options`]). Each potion is rolled by:
 /// 1. `rng.NextFloat()` → rarity (`<= 0.1` Rare, `<= 0.35` Uncommon, else
 ///    Common);
 /// 2. `rng.NextItem(pool.where(rarity))` → uniform pick over the
@@ -442,12 +441,18 @@ pub fn create_random_potions_in_combat(
 }
 
 /// C# `PotionFactory.GetPotionOptions`: the character potion pool
-/// concatenated *before* the shared pool, all unlock epochs assumed
-/// revealed.
+/// concatenated *before* the shared pool, each through its
+/// `GetUnlockedPotions`. An unrevealed `<Character>4Epoch` empties the
+/// character pool and `Potion1-2` drop their potions from the shared one
+/// ([`crate::unlocks::is_potion_locked`], GH #2093); the default locks
+/// nothing.
 fn full_potion_options(character: CharacterId) -> Vec<PotionKind> {
-    let mut pool: Vec<PotionKind> = character_pool_order(character).to_vec();
-    pool.extend_from_slice(&SHARED_POOL_ORDER);
-    pool
+    character_pool_order(character)
+        .iter()
+        .chain(&SHARED_POOL_ORDER)
+        .copied()
+        .filter(|k| !crate::unlocks::is_potion_locked(*k))
+        .collect()
 }
 
 /// One `PlayerRng.Rewards` `NextItem` over the FULL character++shared
@@ -624,6 +629,134 @@ pub fn entropic_brew_fill_belt(state: &mut CombatState) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The potion pools the reward and in-combat rolls index into, in every
+    /// game build the engine plays, are the decomp's:
+    /// `SharedPotionPool.GenerateAllPotions` and each `<Character>4Epoch
+    /// .Potions` in C# order, and each pooled potion's `Rarity`. The roll is
+    /// `NextItem` over the rarity-filtered pool, so order and rarity both
+    /// decide which potion a draw lands on. Reads the sibling `sts2-wiki`
+    /// decomp (or `STS2_DECOMP_ROOT`) and skips a build whose tree is absent.
+    #[test]
+    fn potion_pools_match_the_decomp_in_every_build() {
+        fn potions_in(src: &str, after: &str) -> Vec<String> {
+            let at = src.find(after).unwrap_or_else(|| panic!("no {after}"));
+            let body = &src[at..];
+            let end = body
+                .find("return list")
+                .or_else(|| body.find('}'))
+                .expect("end");
+            body[..end]
+                .match_indices("ModelDb.Potion<")
+                .map(|(i, _)| {
+                    let rest = &body[i + "ModelDb.Potion<".len()..];
+                    rest[..rest.find('>').expect(">")].to_owned()
+                })
+                .collect()
+        }
+        let root = std::env::var_os("STS2_DECOMP_ROOT").map_or_else(
+            || {
+                std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                    .join("../../../sts2-wiki/decompiled")
+            },
+            std::path::PathBuf::from,
+        );
+        // The engine's pools take no build: no build has changed them yet.
+        let builds = ["v0.107.1", "v0.111.0", "v0.113.1", "v0.114.0"];
+        let chars = [
+            ("Ironclad", CharacterId::Ironclad),
+            ("Silent", CharacterId::Silent),
+            ("Defect", CharacterId::Defect),
+            ("Regent", CharacterId::Regent),
+            ("Necrobinder", CharacterId::Necrobinder),
+            ("Fool", CharacterId::Fool),
+        ];
+        let mut checked = 0;
+        for dir in builds {
+            let base = root.join(dir);
+            if !base.join("MegaCrit.Sts2.Core.Models.PotionPools").is_dir() {
+                eprintln!("skipping {dir}: no decompiled potion pools");
+                continue;
+            }
+            checked += 1;
+            let read = |rel: &str| std::fs::read_to_string(base.join(rel)).ok();
+            let kind = |class: &str| {
+                crate::names::potion_kind_from_str(class)
+                    .unwrap_or_else(|| panic!("{dir}: no PotionKind for {class}"))
+            };
+            let shared = read("MegaCrit.Sts2.Core.Models.PotionPools/SharedPotionPool.cs")
+                .expect("SharedPotionPool.cs");
+            let shared: Vec<String> = potions_in(&shared, "GenerateAllPotions");
+            let ours: Vec<PotionKind> = SHARED_POOL_ORDER.to_vec();
+            assert_eq!(
+                ours,
+                shared.iter().map(|c| kind(c)).collect::<Vec<_>>(),
+                "{dir} SharedPotionPool"
+            );
+            let mut pooled = shared;
+            for (name, c) in chars {
+                let Some(epoch) = read(&format!(
+                    "MegaCrit.Sts2.Core.Timeline.Epochs/{name}4Epoch.cs"
+                )) else {
+                    continue;
+                };
+                let decomp = potions_in(&epoch, "List<PotionModel> Potions");
+                assert_eq!(
+                    character_pool_order(c).to_vec(),
+                    decomp.iter().map(|p| kind(p)).collect::<Vec<_>>(),
+                    "{dir} {name}4Epoch.Potions"
+                );
+                pooled.extend(decomp);
+            }
+            for class in &pooled {
+                let src = read(&format!("MegaCrit.Sts2.Core.Models.Potions/{class}.cs"))
+                    .unwrap_or_else(|| panic!("{dir}: {class}.cs"));
+                let at = src
+                    .find("PotionRarity Rarity => PotionRarity.")
+                    .expect("rarity");
+                let rest = &src[at + "PotionRarity Rarity => PotionRarity.".len()..];
+                let decomp = &rest[..rest.find(';').expect(";")];
+                let ours = format!("{:?}", spec_for(kind(class)).rarity);
+                assert_eq!(ours, decomp, "{dir} {class} rarity");
+            }
+        }
+        if checked == 0 {
+            eprintln!("skipping: no decompiled potion pools (set STS2_DECOMP_ROOT)");
+        }
+    }
+
+    /// An unrevealed `Ironclad4` empties Ironclad's own potion pool and
+    /// `Potion1` drops its three from the shared one; the survivors keep
+    /// their order, which the rolls index into (GH #2093).
+    #[test]
+    fn unrevealed_potion_epochs_leave_the_options() {
+        use crate::unlocks::{clear_locked_cards, set_locked_epochs, Epoch};
+
+        clear_locked_cards();
+        let full = full_potion_options(CharacterId::Ironclad);
+        assert_eq!(full.len(), 3 + SHARED_POOL_ORDER.len());
+        set_locked_epochs(
+            &[Epoch::Ironclad4, Epoch::Potion1],
+            sts2_core::GameVersion::V0_114_0,
+        );
+        let gated = full_potion_options(CharacterId::Ironclad);
+        let silent = full_potion_options(CharacterId::Silent);
+        clear_locked_cards();
+
+        let locked: Vec<PotionKind> = [Epoch::Ironclad4, Epoch::Potion1]
+            .iter()
+            .flat_map(|e| e.potions())
+            .copied()
+            .collect();
+        let expected: Vec<PotionKind> = full
+            .iter()
+            .copied()
+            .filter(|k| !locked.contains(k))
+            .collect();
+        assert_eq!(gated, expected);
+        assert_eq!(gated.len(), SHARED_POOL_ORDER.len() - 3);
+        assert_eq!(&silent[..3], character_pool_order(CharacterId::Silent));
+    }
 
     /// Every `PotionKind` has a spec whose `id` round-trips.
     #[test]

@@ -325,7 +325,9 @@ fn rebound_claims_trick_shot_on_v0114() {
 /// Thorns 5 and Twine; a 3-HP impaled enemy hits for 10. The reflect kills
 /// it, the arrow comes loose and Twine grants 4 block, but the hit's block
 /// was fixed beforehand (0), so all 10 land and the block stays. v0.113.1
-/// fired Thorns first, and the fresh 4 block absorbed part of the hit.
+/// fired Thorns first, and the fresh 4 block absorbed part of the hit. A
+/// second enemy keeps the combat going: once it is ending, `GainBlock` grants
+/// nothing (GH #2076).
 #[test]
 fn thorns_reflect_block_does_not_absorb_the_hit_on_v0114() {
     use sts2_core::hooks::{CreatureRef, ValueProps};
@@ -333,6 +335,7 @@ fn thorns_reflect_block_does_not_absorb_the_hit_on_v0114() {
         let mut s = fresh(v);
         play(&mut s, CardId::FoolishShot, false, Some(0));
         let enemy = s.enemy_uids[0];
+        let _bystander = s.spawn_enemy(sts2_core::MonsterKind::Nibbit);
         assert_eq!(fool::arrows_in(&s, enemy), 1, "{v:?}: impaled");
         s.creatures[0].current_hp = 3;
         let id = NonZeroU32::new(u32::try_from(s.relics.len() + 1).expect("u32")).expect("nz");
@@ -581,6 +584,59 @@ fn played_this_turn_reads_started_plays() {
     }
 }
 
+/// `CombatHistoryEntry.HappenedThisTurn` also matches every player's
+/// `TurnNumber`, which an extra turn (The Hanged Man's `ExtraTurnPower`)
+/// increments while `RoundNumber` stays put: a note played before the extra
+/// turn no longer counts in it (GH #2026, #2028: Rhythm Strike hit once in
+/// C#, two or three times in Rust).
+#[test]
+fn extra_turn_starts_fresh_melody_tallies() {
+    for v in [V113, V114] {
+        let mut s = fresh(v);
+        let wah = new_card(&mut s, CardId::WahBlast, false);
+        s.player.hand.push(wah);
+        fool::note_play_started(&mut s, wah);
+        fool::note_play_finished(&mut s, wah);
+        assert_eq!(fool::melodies_this_turn(&s), 1, "{v:?}");
+        s.combat_log.extra_turns_taken_this_combat += 1;
+        assert_eq!(s.round, 1);
+        assert_eq!(fool::melodies_this_turn(&s), 0, "{v:?}");
+        assert!(!fool::played_this_turn(&s, CardTag::Wah), "{v:?}");
+        assert_eq!(fool::finished_this_turn(&s, CardTag::Wah), 0, "{v:?}");
+    }
+}
+
+/// `LullabyPower.BeforeSideTurnStart` clears `ProccdThisTurn` at every
+/// player side turn, an extra turn included: all three notes played again
+/// in the extra turn proc it a second time in the same round.
+#[test]
+fn lullaby_procs_again_in_an_extra_turn() {
+    for v in [V113, V114] {
+        let mut s = fresh(v);
+        add_player_power(&mut s, 90, PowerKind::Lullaby, 5);
+        let notes = |s: &mut CombatState| {
+            s.player.energy = 10;
+            let b0 = s.player.block;
+            play(s, CardId::WahBlast, false, Some(0));
+            play(s, CardId::ChoFirm, false, None);
+            play(s, CardId::KiHop, false, Some(0));
+            assert_eq!(fool::melodies_this_turn(s), 3);
+            s.player.block - b0
+        };
+        let mut control = fresh(v);
+        let base = notes(&mut control);
+        let first = notes(&mut s);
+        assert_eq!(
+            first,
+            base + 5,
+            "{v:?}: Lullaby procs once all notes played"
+        );
+        s.combat_log.extra_turns_taken_this_combat += 1;
+        let second = notes(&mut s);
+        assert_eq!(second, base + 5, "{v:?}: and again in the extra turn");
+    }
+}
+
 /// v0.114.0 `KiVersePower`: only Wah or Cho cards play again.
 #[test]
 fn ki_verse_skips_ki_only_cards() {
@@ -767,4 +823,44 @@ fn impaled_ticks_on_osty_card_hits_from_v0114() {
         assert!(enemy_hp(&s) < hp, "{v:?}: Osty hit");
         assert_eq!(fool::impaled_hit_counter(&s, enemy), Some(want), "{v:?}");
     }
+}
+
+/// Tune walks after Lost Lute, and C# awaits each `AfterCardPlayed`
+/// listener: when Lost Lute's auto-played card stops on a select, Tune runs
+/// only once the select and the rest of that play resolve. With only
+/// upgraded cards in hand at the select, Tune can upgrade one of The
+/// Hermit's two drawn Defends only if it waits (Fool:1045 random-loadout,
+/// v0.114.0).
+#[test]
+fn tune_waits_for_a_select_in_lost_lutes_auto_play() {
+    let mut s = fresh(V114);
+    let _ = push_hand(&mut s, CardId::StrikeFool, true);
+    let _ = push_hand(&mut s, CardId::Jest, true);
+    push_draw(&mut s, CardId::TheHermit);
+    push_draw(&mut s, CardId::DefendFool);
+    push_draw(&mut s, CardId::DefendFool);
+    add_player_power(&mut s, 89, PowerKind::LostLute, 1);
+    add_player_power(&mut s, 90, PowerKind::Tune, 1);
+    play(&mut s, CardId::KiHop, false, Some(0));
+    let pc = s
+        .pending_choice
+        .as_ref()
+        .expect("The Hermit's discard select");
+    assert_eq!(pc.kind, sts2_core::ChoiceKind::DiscardFromHand);
+    let _ = sts2_core::resolve_choice_atomic_apply(&mut s, &[0]);
+    assert!(s.pending_choice.is_none());
+    let defends: Vec<bool> = s
+        .player
+        .hand
+        .iter()
+        .map(|u| &s.cards[u.0.get() as usize - 1])
+        .filter(|c| c.card_id == CardId::DefendFool)
+        .map(|c| c.upgraded)
+        .collect();
+    assert_eq!(defends.len(), 2, "The Hermit drew both Defends");
+    assert_eq!(
+        defends.iter().filter(|u| **u).count(),
+        1,
+        "Tune upgraded one drawn Defend: {defends:?}"
+    );
 }

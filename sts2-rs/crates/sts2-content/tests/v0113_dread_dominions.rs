@@ -623,6 +623,26 @@ fn queen_you_are_mine_fires_on_turn_two() {
     assert_eq!(state.player.hand.len(), 5);
 }
 
+/// GH #2049: `YouAreMinePower.cs:40` applies its Vulnerable with
+/// `applier: null`, so `ViciousPower.AfterPowerAmountChanged` (`applier ==
+/// Owner`, ViciousPower.cs:19-25) does not draw. Rust reported the player as
+/// the applier and drew Vicious.Amount extra cards on turn 2.
+#[test]
+fn queen_you_are_mine_vulnerable_does_not_trigger_vicious() {
+    let mut state = entered(Some(Dominion::Queen), &SLEEPER);
+    give_player(&mut state, PowerKind::Vicious, 1);
+    // A Weak already on the player stacks: still one instance.
+    give_player(&mut state, PowerKind::Weak, 5);
+    let _ = apply(&mut state, Action::EndTurn);
+    assert_eq!(state.round, 2);
+    let powers = player_powers(&state);
+    assert!(powers.contains(&(PowerKind::Vulnerable, 3)));
+    let weak: Vec<_> = powers.iter().filter(|p| p.0 == PowerKind::Weak).collect();
+    assert_eq!(weak.len(), 1, "{powers:?}");
+    assert!(weak[0].1 > 3, "the Weak stacked: {powers:?}");
+    assert_eq!(state.player.hand.len(), 5, "no Vicious draw");
+}
+
 /// `LagavulinMatriarchDominion.cs:28-34` + `LagavulinMatriarchDominionPower
 /// .cs:28-38`: the power sits through turn 1; at the player side's first turn
 /// end the owner loses 1 Strength and 1 Dexterity and the power is removed.
@@ -970,4 +990,18 @@ fn knowledge_demon_asks_every_player() {
     );
     assert_eq!(player_powers(&state), [(PowerKind::Amnesia, 1)]);
     assert_eq!(state.player.hand.len(), 3);
+}
+
+/// `YouAreMinePower.AfterPlayerTurnStart` applies its debuffs with no
+/// applier (`PowerCmd.Apply<VulnerablePower>(.., null, null)`), so the
+/// player's Vicious (`applier == base.Owner`) does not draw. Dread Ironclad
+/// v0.114.0 2102: Rust drew a 6th card at the turn start (hand cs=5 rs=6).
+#[test]
+fn queen_you_are_mine_turn_start_draws_no_vicious_card() {
+    let mut state = entered(Some(Dominion::Queen), &SLEEPER);
+    give_player(&mut state, PowerKind::Vicious, 1);
+    let _ = apply(&mut state, Action::EndTurn);
+    assert_eq!(state.round, 2);
+    assert_eq!(state.player_power_amount(PowerKind::Vulnerable), 3);
+    assert_eq!(state.player.hand.len(), 5, "no Vicious draw");
 }

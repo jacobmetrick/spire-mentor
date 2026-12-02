@@ -270,7 +270,6 @@ fn build_encounter_state(
         powered_hits_this_turn: 0,
         powered_hits_by_target_this_turn: smallvec::SmallVec::new(),
         powered_hits_at_card_play_start: 0,
-        attack_command_suppressed_this_play: false,
         vigor_latch_card: None,
         fool: None,
         generated_cards_this_combat: 0,
@@ -1755,13 +1754,20 @@ fn choice_kind_is_generative(kind: &str) -> PyResult<bool> {
 /// An empty list restores the default (`UnlockState.all`), which is what the
 /// C# headless oracle builds — so the engine and DLL arms should leave this
 /// alone, and only the LIVE arm, playing against a real save, installs
-/// anything. Returns the number of cards now locked.
+/// anything. Locks the epochs' cards, relics and potions (GH #2093). Returns
+/// the number of cards now locked.
 ///
 /// Raises on an unrecognised epoch id rather than silently ignoring it: a
 /// typo'd id that no-ops would present as a mysterious residual cursor drift,
 /// which is exactly the class of bug this closes.
+///
+/// `game_version` is the live board's build: an epoch's cards can differ by
+/// build (v0.114.0's Fool 2 gates Honing, v0.113's Quiver). `None` is the
+/// default build, as for every `game_version=` kwarg.
 #[pyfunction]
-fn set_locked_epochs(epoch_ids: Vec<String>) -> PyResult<usize> {
+#[pyo3(signature = (epoch_ids, game_version=None))]
+fn set_locked_epochs(epoch_ids: Vec<String>, game_version: Option<&str>) -> PyResult<usize> {
+    let version = parse_game_version(game_version)?;
     let mut epochs = Vec::with_capacity(epoch_ids.len());
     for id in &epoch_ids {
         let e = sts2_content::unlocks::Epoch::from_id(id).ok_or_else(|| {
@@ -1771,28 +1777,44 @@ fn set_locked_epochs(epoch_ids: Vec<String>) -> PyResult<usize> {
         })?;
         epochs.push(e);
     }
-    sts2_content::unlocks::set_locked_epochs(&epochs);
+    sts2_content::unlocks::set_locked_epochs(&epochs, version);
     Ok(sts2_content::unlocks::locked_cards().len())
 }
 
-/// Every C# epoch id this engine gates cards behind, in declaration order.
-/// GH #374.
+/// Every C# epoch id this engine gates cards, relics or potions behind, in
+/// declaration order. GH #374, #2093.
 ///
 /// The wire carries what the live save has REVEALED
 /// (`UnlockState.ToSerializable().UnlockedEpochs`), and C# knows many epochs
-/// this engine does not model (Relic1-5, Silent1/3/4/6, Underdocks, Darv, …).
-/// Inverting revealed → locked therefore needs *this* engine's coverage, and a
-/// consumer that hardcoded its own copy of the 20 ids would be one more table
-/// to drift. Ask the producer instead.
+/// this engine does not model (Silent1, Underdocks, Darv, …). Inverting
+/// revealed → locked therefore needs *this* engine's coverage, and a consumer
+/// that hardcoded its own copy of the ids would be one more table to drift.
+/// Ask the producer instead.
 ///
 /// So `locked = known_epochs() - revealed`, which is exactly what
-/// [`set_locked_epochs`] wants.
+/// [`set_locked_epochs`] wants. `gates` narrows the list to the epochs that
+/// gate `"cards"`, `"relics"` or `"potions"`.
 #[pyfunction]
-fn known_epochs() -> Vec<String> {
-    sts2_content::unlocks::Epoch::ALL
+#[pyo3(signature = (gates=None))]
+fn known_epochs(gates: Option<&str>) -> PyResult<Vec<String>> {
+    use sts2_content::unlocks::Epoch;
+    let v = sts2_core::GameVersion::default();
+    let keep: fn(Epoch, sts2_core::GameVersion) -> bool = match gates {
+        None => |_, _| true,
+        Some("cards") => |e, v| !e.cards(v).is_empty(),
+        Some("relics") => |e, _| !e.relics().is_empty(),
+        Some("potions") => |e, _| !e.potions().is_empty(),
+        Some(other) => {
+            return Err(pyo3::exceptions::PyValueError::new_err(format!(
+                "known_epochs: gates must be cards, relics or potions, not {other:?}"
+            )))
+        }
+    };
+    Ok(Epoch::ALL
         .into_iter()
+        .filter(|e| keep(*e, v))
         .map(|e| e.id().to_string())
-        .collect()
+        .collect())
 }
 
 /// Every currently-locked card id, as registry names. Diagnostic surface for
@@ -1803,6 +1825,24 @@ fn locked_cards() -> Vec<String> {
     sts2_content::unlocks::locked_cards()
         .into_iter()
         .map(|c| c.to_python_name().to_string())
+        .collect()
+}
+
+/// Every currently-locked relic id (`"RED_SKULL"`). GH #2093.
+#[pyfunction]
+fn locked_relics() -> Vec<String> {
+    sts2_content::unlocks::locked_relics()
+        .into_iter()
+        .map(|r| r.to_python_name().to_string())
+        .collect()
+}
+
+/// Every currently-locked potion id (`"BLOOD_POTION"`). GH #2093.
+#[pyfunction]
+fn locked_potions() -> Vec<String> {
+    sts2_content::unlocks::locked_potions()
+        .into_iter()
+        .map(|p| p.python_name().to_string())
         .collect()
 }
 
@@ -3983,6 +4023,8 @@ pub fn sts2_rs(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(set_locked_epochs, m)?)?;
     m.add_function(wrap_pyfunction!(known_epochs, m)?)?;
     m.add_function(wrap_pyfunction!(locked_cards, m)?)?;
+    m.add_function(wrap_pyfunction!(locked_relics, m)?)?;
+    m.add_function(wrap_pyfunction!(locked_potions, m)?)?;
     m.add_function(wrap_pyfunction!(set_damage_trace, m)?)?;
     m.add_function(wrap_pyfunction!(take_damage_trace, m)?)?;
     m.add_function(wrap_pyfunction!(damage_trace_dropped, m)?)?;
@@ -4236,13 +4278,51 @@ fn combat_state_from_scenario_toml(path: &str) -> PyResult<PyCombatState> {
 // ---------------------------------------------------------------------------
 
 /// One move a monster's AI can be parked on: the engine state id the wire's
-/// `move_state` accepts, whether it is the AI's opening state, and the head
-/// intent it telegraphs (`None` for a move that telegraphs nothing).
+/// `move_state` accepts, whether it is the AI's opening state, the head
+/// intent it telegraphs (`None` for a move that telegraphs nothing), every
+/// intent it telegraphs, and the moves that can follow it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct MonsterMoveInfo {
     pub id: &'static str,
     pub initial: bool,
     pub intent: Option<sts2_core::Intent>,
+    /// All of the move's intents, head first: HARDENING_STRIKE's Attack and
+    /// Defend, where `intent` names only the Attack.
+    pub intents: Vec<sts2_core::Intent>,
+    /// The moves its follow-up can land on, sorted: random and conditional
+    /// branches expanded to every target, whatever their weight, repeat
+    /// rule or condition (a superset of what the machine can roll). Empty
+    /// for a move with no follow-up.
+    pub next: Vec<&'static str>,
+}
+
+/// The `Move` states `from` leads to, through any branch states.
+fn next_moves(
+    states: &sts2_core::monster_ai::StateTable,
+    from: Option<&'static str>,
+) -> Vec<&'static str> {
+    use sts2_core::monster_ai::MonsterState;
+    let mut out = Vec::new();
+    let mut seen = Vec::new();
+    let mut todo: Vec<&'static str> = from.into_iter().collect();
+    while let Some(id) = todo.pop() {
+        if seen.contains(&id) {
+            continue;
+        }
+        seen.push(id);
+        match states.get(id) {
+            Some(MonsterState::Move(_)) => out.push(id),
+            Some(MonsterState::RandomBranch(b)) => {
+                todo.extend(b.branches.iter().map(|x| x.state_id));
+            }
+            Some(MonsterState::ConditionalBranch(b)) => {
+                todo.extend(b.branches.iter().map(|x| x.state_id));
+            }
+            None => {}
+        }
+    }
+    out.sort_unstable();
+    out
 }
 
 /// Every `Move` state of `kind`'s AI, in state-table order.
@@ -4288,6 +4368,8 @@ pub fn monster_moves_impl(
                 id,
                 initial: ai.initial == *id,
                 intent: mv.intents.first().copied(),
+                intents: mv.intents.to_vec(),
+                next: next_moves(&ai.states, mv.follow_up),
             }),
             _ => None,
         })
@@ -4296,10 +4378,12 @@ pub fn monster_moves_impl(
 }
 
 /// Python: `monster_moves(kind, ascension=0, game_version=None) -> [{id,
-/// initial, intent}]`, the machine of `game_version` (default: the legacy
-/// build, as `parse_game_version`).
+/// initial, intent, intents, next}]`, the machine of `game_version`
+/// (default: the legacy build, as `parse_game_version`).
 ///
-/// `intent` is the bare wire intent (`{kind, amount?, times?}`) or `None`.
+/// `intent` is the bare wire intent (`{kind, amount?, times?}`) or `None`;
+/// `intents` lists all of them, head first; `next` is
+/// [`MonsterMoveInfo::next`].
 #[pyfunction]
 #[pyo3(signature = (kind, ascension = 0, game_version = None))]
 fn monster_moves(
@@ -4328,6 +4412,15 @@ fn monster_moves(
             }
             None => d.set_item("intent", py.None())?,
         }
+        let intents = PyList::empty(py);
+        for intent in &mv.intents {
+            intents.append(crate::value_to_pydict(
+                py,
+                &sts2_wire::emit::combat::bare_intent_to_value(*intent),
+            )?)?;
+        }
+        d.set_item("intents", intents)?;
+        d.set_item("next", mv.next)?;
         out.push(d.unbind());
     }
     Ok(out)
@@ -4500,6 +4593,31 @@ mod sandbox_catalog_tests {
         let legacy =
             monster_moves_impl("TorchHeadAmalgam", 10, sts2_core::GameVersion::V0_107_1).unwrap();
         assert!(legacy.iter().any(|m| m.initial && m.id == "TACKLE_1"));
+    }
+
+    /// The move tracker tells same-telegraph branches apart by every intent
+    /// and by what can follow the last move: The Obscura's
+    /// HARDENING_STRIKE is Attack + Defend (`TheObscura.cs:65`), and Fogmog's
+    /// SWIPE leads to SWIPE_RANDOM or HEADBUTT (`Fogmog.cs:46-49`).
+    #[test]
+    fn monster_moves_lists_every_intent_and_the_next_moves() {
+        let v = sts2_core::GameVersion::V0_111_0;
+        let obscura = monster_moves_impl("TheObscura", 10, v).unwrap();
+        let hard = obscura
+            .iter()
+            .find(|m| m.id == "HARDENING_STRIKE_MOVE")
+            .unwrap();
+        assert_eq!(hard.intents.len(), 2, "{:?}", hard.intents);
+        assert_eq!(hard.intent, hard.intents.first().copied());
+        assert_eq!(
+            hard.next,
+            ["HARDENING_STRIKE_MOVE", "PIERCING_GAZE_MOVE", "SAIL_MOVE"]
+        );
+        let fogmog = monster_moves_impl("Fogmog", 10, v).unwrap();
+        let next = |id: &str| fogmog.iter().find(|m| m.id == id).unwrap().next.clone();
+        assert_eq!(next("SWIPE"), ["HEADBUTT", "SWIPE_RANDOM"]);
+        assert_eq!(next("SWIPE_RANDOM"), ["HEADBUTT"]);
+        assert_eq!(next("ILLUSION"), ["SWIPE"]);
     }
 
     #[test]

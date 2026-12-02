@@ -2,14 +2,14 @@ import type { Advisor, Score } from "./api";
 
 /** The characters Instinct plays: the all-character student's five (GH #1197)
  *  on the build it was trained on, and the Fool, whose own student plays
- *  v0.113.0 (GH #1535). */
+ *  v0.114.0 (GH #1535). */
 export const E2E_CHARACTERS = ["Ironclad", "Silent", "Defect", "Regent", "Necrobinder", "Fool"] as const;
 /** The character Instinct falls back to when the picked one is not its. */
 export const E2E_CHARACTER = "Ironclad";
 /** The all-character student's build. */
 export const E2E_GAME_VERSION = "v0.111.0";
 /** The Fool's student's build. */
-export const E2E_FOOL_GAME_VERSION = "v0.113.0";
+export const E2E_FOOL_GAME_VERSION = "v0.114.0";
 
 /** Whether Instinct plays `character`. */
 export function isE2eCharacter(character: string): boolean {

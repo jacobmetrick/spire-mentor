@@ -454,7 +454,7 @@ def locked_epochs_from_wire(run_state: dict) -> list[str] | None:
     SpireMentor emits ``run_state.unlocked_epochs`` =
     ``UnlockState.ToSerializable().UnlockedEpochs`` — what the live save has
     revealed. The engine wants the complement, over the epochs *it* models;
-    C# knows many more (Relic1-5, Silent1/3/4/6, Underdocks, Darv, …), so the
+    C# knows many more (Silent1, Underdocks, Darv, …), so the
     coverage list comes from ``sts2_rs.known_epochs()`` rather than a second
     copy of the table here.
 
@@ -473,7 +473,9 @@ def locked_epochs_from_wire(run_state: dict) -> list[str] | None:
     return [e for e in sts2_rs.known_epochs() if e.upper() not in seen]
 
 
-def install_unlock_state_from_wire(run_state: dict) -> list[str] | None:
+def install_unlock_state_from_wire(
+    run_state: dict, game_version: str | None = None
+) -> list[str] | None:
     """Install the live save's real unlock state off the wire. GH #374.
 
     Idempotent and cheap: latches after the first message that carries the
@@ -482,6 +484,10 @@ def install_unlock_state_from_wire(run_state: dict) -> list[str] | None:
     Returns the locked epoch ids installed, or ``None`` if the wire did not
     carry an unlock state (in which case whatever
     :func:`install_live_unlock_state` put in at startup stays).
+
+    ``game_version`` is the board's build (:func:`envelope_game_version`): an
+    epoch's cards can differ by build (v0.114.0's Fool 2 gates Honing where
+    v0.113's gated Quiver). ``None`` is the engine's default build.
 
     ``$STS2_LIVE_LOCKED_EPOCHS`` still wins. If someone pinned the lock set
     explicitly they are almost certainly bisecting a drift, and having the wire
@@ -502,30 +508,35 @@ def install_unlock_state_from_wire(run_state: dict) -> list[str] | None:
     if locked is None:
         return None
 
-    count = sts2_rs.set_locked_epochs(locked)
+    count = sts2_rs.set_locked_epochs(locked, game_version)
     _WIRE_UNLOCKS_INSTALLED = locked
 
     # The census was a snapshot of one save at one moment, and going stale is
     # its whole failure mode — so say so loudly when the wire disagrees. This
     # line is the signal #374 exists to create: without it, a revealed epoch
     # presents only as an unexplained +1 combat_card_generation drift found by
-    # mining a fresh corpus.
+    # mining a fresh corpus. The census only ever covered card epochs, so the
+    # relic and potion ones (GH #2093) are left out of the comparison.
     inferred = set(LIVE_LOCKED_EPOCHS)
-    if set(locked) != inferred:
+    card_locked = set(locked) & set(sts2_rs.known_epochs("cards"))
+    if card_locked != inferred:
         logger.warning(
             "unlock state: wire DISAGREES with the hardcoded census. "
             "wire-locked=[%s] census-locked=[%s]; newly revealed=[%s], "
             "newly locked=[%s]. The census constant LIVE_LOCKED_EPOCHS is "
             "stale — the wire is authoritative and has been installed.",
-            ", ".join(sorted(locked)) or "(none)",
+            ", ".join(sorted(card_locked)) or "(none)",
             ", ".join(sorted(inferred)) or "(none)",
-            ", ".join(sorted(inferred - set(locked))) or "(none)",
-            ", ".join(sorted(set(locked) - inferred)) or "(none)",
+            ", ".join(sorted(inferred - card_locked)) or "(none)",
+            ", ".join(sorted(card_locked - inferred)) or "(none)",
         )
     logger.info(
-        "unlock state (from wire): %d epoch(s) locked, %d card(s) pruned: %s",
+        "unlock state (from wire): %d epoch(s) locked, %d card(s), %d relic(s) "
+        "and %d potion(s) pruned: %s",
         len(locked),
         count,
+        len(sts2_rs.locked_relics()),
+        len(sts2_rs.locked_potions()),
         ", ".join(sorted(locked)) or "(none)",
     )
     return locked

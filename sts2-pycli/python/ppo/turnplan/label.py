@@ -601,6 +601,12 @@ def main(argv: list[str] | None = None) -> int:
                         else:
                             finish(conn, rec)
                             break
+                        # An overdue cell is not drained further: the watchdog
+                        # below kills it. Draining on while its pipe stayed
+                        # non-empty let a fast cell stream a whole fight, `done`
+                        # included, past a 0.01 s timeout (the Linux land-runner).
+                        if time.monotonic() - cell.t0 > args.cell_timeout_s:
+                            break
                         if not conn.poll():
                             break
                 now = time.monotonic()

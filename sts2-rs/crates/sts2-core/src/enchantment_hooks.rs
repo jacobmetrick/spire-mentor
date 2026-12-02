@@ -1502,6 +1502,33 @@ mod tests {
         assert_eq!(state.player.energy, 4);
     }
 
+    /// v0.113.0 `JugglingPower.AfterCardPlayed` clones the 3rd Attack, and a
+    /// player power comes before the card's enchantment in
+    /// `IterateHookListeners`: like Music Box, the clone is made before Sown
+    /// disables itself, so it keeps a Normal Sown (loadout Ironclad v0.114.0
+    /// 5095: a juggled Sown Bolas gained no energy in Rust).
+    #[test]
+    fn a_juggling_clone_of_a_sown_card_stays_normal() {
+        let mut state = state_with_one_enchanted_card(EnchantmentId::Sown, 2);
+        state.game_version = crate::GameVersion::V0_114_0;
+        let pid = std::num::NonZeroU32::new(900).expect("nz");
+        state.powers.push(crate::Power::new(
+            pid,
+            crate::powers::PowerKind::Juggling,
+            1,
+        ));
+        state.player.powers.push(crate::PowerUid(pid));
+        state.combat_log.juggling_card_to_clone = Some(uid(1));
+        state.player.energy = 0;
+        dispatch_on_card_played(&mut state, uid(1));
+        assert_eq!(state.player.energy, 2);
+        crate::hooks::juggling_after_card_played_v0113(&mut state, uid(1));
+        let clone = *state.player.hand.last().expect("a clone in hand");
+        assert_ne!(clone, uid(1), "the clone is a new card");
+        dispatch_on_card_played(&mut state, clone);
+        assert_eq!(state.player.energy, 4, "the juggled clone's Sown is Normal");
+    }
+
     /// Glam: after_card_played sets bit 1 (matches sts2-content
     /// encoding for `mark_glam_used`). On-played leg is inert.
     #[test]

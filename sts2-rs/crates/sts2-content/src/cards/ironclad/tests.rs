@@ -6123,3 +6123,77 @@ fn burning_sticks_clone_of_free_skill_keeps_free_this_turn() {
         "the played original's WhenPlayed rider expired"
     );
 }
+
+/// Stoke+ upgrades each generated card with the build's own upgrade
+/// (`CardCmd.Upgrade`, Stoke.cs:28-33). The hand-rolled upgrade applied
+/// v0.107.1's delta and then moved only the fields still holding v0.107.1
+/// values, so a v0.113+ Expect a Fight+ kept the unupgraded 15 Block, not 20
+/// (round-3 loadout Ironclad v0.114.0 5190, 5173).
+#[test]
+fn stoke_plus_generates_the_builds_upgraded_cards() {
+    install_pool();
+    // The build-aware card factory `Card::upgrade_for` reads.
+    crate::cards::dispatch::ensure_installed();
+    for version in [
+        sts2_core::GameVersion::V0_111_0,
+        sts2_core::GameVersion::V0_113_0,
+        sts2_core::GameVersion::V0_114_0,
+    ] {
+        for seed in 0..30 {
+            let (mut state, _) = fresh_state_with_enemy(50);
+            state.game_version = version;
+            state.player.character = Some(sts2_core::potions::CharacterId::Ironclad);
+            state.run_rng.combat_card_generation = sts2_core::dotnet_rng::Rng::new(seed);
+            super::stoke::generate_stoke_cards(&mut state, 10, true);
+            assert_eq!(state.player.hand.len(), 10);
+            for &uid in &state.player.hand {
+                let c = &state.cards[uid.0.get() as usize - 1];
+                let want =
+                    crate::cards::v0111::card_pod_for(c.card_id, true, version).expect("spec");
+                assert_eq!(
+                    (c.upgraded, c.cost, c.base_damage, c.base_block),
+                    (want.upgraded, want.cost, want.base_damage, want.base_block),
+                    "{version:?} seed {seed} {:?}",
+                    c.card_id
+                );
+            }
+        }
+    }
+}
+
+/// A dupe Anger's copy. v0.113.0's `CardModel.CreateClone` clones a dupe's
+/// `DupeOf` (the card it duplicates), so the copy is an ordinary card that
+/// is discarded after its own play. Before v0.113.0 `CreateClone` copied the
+/// dupe as is, mark included, so the copy left combat after its play too
+/// (sweep seed 5192). Round-3 loadout Ironclad v0.114.0 5186: a History
+/// Course dupe's Anger copy, hand-played later, vanished in Rust (discard
+/// cs=19 rs=18).
+#[test]
+fn a_dupe_angers_copy_is_a_dupe_only_before_v0113() {
+    for (version, copy_is_dupe) in [
+        (sts2_core::GameVersion::V0_111_0, true),
+        (sts2_core::GameVersion::V0_113_0, false),
+        (sts2_core::GameVersion::V0_114_0, false),
+    ] {
+        install_pool();
+        sts2_core::card_effects::install_default_registry();
+        let (mut state, _enemy) = fresh_state_with_enemy(200);
+        state.game_version = version;
+        state.phase = sts2_core::CombatPhase::PlayerPlayPhase;
+        state.player.energy = 3;
+        let dupe = push_hand_card(&mut state, CardId::Anger);
+        state.cards[dupe.0.get() as usize - 1].set_combat_var(sts2_core::cards::VarKey::IsDupe, 1);
+        let _ = sts2_core::combat_loop::play_card(&mut state, 0, Some(0));
+        assert!(
+            !state.player.discard.contains(&dupe),
+            "{version:?}: the played dupe leaves combat"
+        );
+        assert_eq!(state.player.discard.len(), 1, "{version:?}: the copy");
+        let copy = &state.cards[state.player.discard[0].0.get() as usize - 1];
+        assert_eq!(
+            copy.combat_var(sts2_core::cards::VarKey::IsDupe) != 0,
+            copy_is_dupe,
+            "{version:?}"
+        );
+    }
+}

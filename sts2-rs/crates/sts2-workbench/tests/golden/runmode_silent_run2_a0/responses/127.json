@@ -1,6 +1,6 @@
 {
  "debug": {
-  "action": "Play Strike → Skulking Colony",
+  "action": "Play Neutralize → Skulking Colony",
   "combat_search": {
    "actions": [
     {
@@ -11,19 +11,43 @@
      },
      "bucket": "likely-win",
      "hp_n": 3,
-     "hp_sd": 2.357,
+     "hp_sd": 4.6428,
      "is_best": true,
      "losses": 0,
      "low_confidence": false,
-     "mean_final_hp": 14.6667,
+     "mean_final_hp": 37.6667,
      "p_loss": 0.0,
      "p_tie": 0.0,
      "p_win": 1.0,
-     "q": 1.0522,
+     "q": 1.1343,
      "q_saturated": false,
      "ties": 0,
      "value": 1.0,
-     "value_sum": 3.1566,
+     "value_sum": 3.403,
+     "visits": 3,
+     "wins": 3
+    },
+    {
+     "action": {
+      "action": "play",
+      "card_index": 1,
+      "target_index": 0
+     },
+     "bucket": "likely-win",
+     "hp_n": 3,
+     "hp_sd": 0.4714,
+     "is_best": false,
+     "losses": 0,
+     "low_confidence": false,
+     "mean_final_hp": 35.6667,
+     "p_loss": 0.0,
+     "p_tie": 0.0,
+     "p_win": 1.0,
+     "q": 1.1272,
+     "q_saturated": false,
+     "ties": 0,
+     "value": 1.0,
+     "value_sum": 3.3815,
      "visits": 3,
      "wins": 3
     },
@@ -31,47 +55,23 @@
      "action": {
       "action": "play",
       "card_index": 3,
-      "target_index": 0
-     },
-     "bucket": "likely-win",
-     "hp_n": 3,
-     "hp_sd": 0.0,
-     "is_best": false,
-     "losses": 0,
-     "low_confidence": false,
-     "mean_final_hp": 15.0,
-     "p_loss": 0.0,
-     "p_tie": 0.0,
-     "p_win": 1.0,
-     "q": 1.0534,
-     "q_saturated": false,
-     "ties": 0,
-     "value": 1.0,
-     "value_sum": 3.1601,
-     "visits": 3,
-     "wins": 3
-    },
-    {
-     "action": {
-      "action": "play",
-      "card_index": 2,
       "target_index": null
      },
      "bucket": "likely-win",
      "hp_n": 3,
-     "hp_sd": 1.4142,
+     "hp_sd": 0.4714,
      "is_best": false,
      "losses": 0,
      "low_confidence": false,
-     "mean_final_hp": 17.0,
+     "mean_final_hp": 35.6667,
      "p_loss": 0.0,
      "p_tie": 0.0,
      "p_win": 1.0,
-     "q": 1.0605,
+     "q": 1.1272,
      "q_saturated": false,
      "ties": 0,
      "value": 1.0,
-     "value_sum": 3.1815,
+     "value_sum": 3.3815,
      "visits": 3,
      "wins": 3
     },
@@ -81,19 +81,19 @@
      },
      "bucket": "likely-win",
      "hp_n": 3,
-     "hp_sd": 5.3541,
+     "hp_sd": 4.0825,
      "is_best": false,
      "losses": 0,
      "low_confidence": false,
-     "mean_final_hp": 8.0,
+     "mean_final_hp": 21.0,
      "p_loss": 0.0,
      "p_tie": 0.0,
      "p_win": 1.0,
-     "q": 1.0283,
+     "q": 1.0748,
      "q_saturated": false,
      "ties": 0,
      "value": 1.0,
-     "value_sum": 3.085,
+     "value_sum": 3.2243,
      "visits": 3,
      "wins": 3
     }
@@ -107,33 +107,21 @@
   "is_combat": true,
   "phase": "combat",
   "result": "Advanced",
-  "summary": "combat MCTS → Play Strike → Skulking Colony"
+  "summary": "combat MCTS → Play Neutralize → Skulking Colony"
  },
  "done": false,
  "error": null,
  "over": false,
  "search": {
-  "action": "Play Strike → Skulking Colony",
+  "action": "Play Neutralize → Skulking Colony",
   "enemies": [
    {
     "block": 0,
-    "hp": 67,
+    "hp": 64,
     "index": 0,
     "intents": [
      {
-      "base_damage": 14,
-      "damage": 10,
-      "modifiers": [
-       {
-        "kind": "power",
-        "mul": [
-         3,
-         4
-        ],
-        "name": "WEAK",
-        "side": "enemy"
-       }
-      ],
+      "damage": 14,
       "type": "Attack"
      }
     ],
@@ -153,12 +141,6 @@
       "display_amount": 4,
       "id": "POISON",
       "name": "Poison"
-     },
-     {
-      "amount": 1,
-      "display_amount": 1,
-      "id": "WEAK",
-      "name": "Weak"
      }
     ],
     "uid": 2
@@ -166,17 +148,17 @@
   ],
   "scores": [
    {
-    "action": "Strike",
+    "action": "Neutralize",
     "hp_n": 3,
-    "hp_sd": 2.357,
+    "hp_sd": 4.6428,
     "in_band": false,
     "is_best": true,
     "losses": 0,
     "low_confidence": false,
-    "mean_final_hp": 14.6667,
+    "mean_final_hp": 37.6667,
     "pick_rank": null,
     "pick_reason": null,
-    "q": 1.0522,
+    "q": 1.1343,
     "q_saturated": false,
     "stable_idx": 0,
     "target_index": 0,
@@ -188,17 +170,17 @@
    {
     "action": "Strike",
     "hp_n": 3,
-    "hp_sd": 0.0,
+    "hp_sd": 0.4714,
     "in_band": false,
     "is_best": false,
     "losses": 0,
     "low_confidence": false,
-    "mean_final_hp": 15.0,
+    "mean_final_hp": 35.6667,
     "pick_rank": null,
     "pick_reason": null,
-    "q": 1.0534,
+    "q": 1.1272,
     "q_saturated": false,
-    "stable_idx": 3,
+    "stable_idx": 1,
     "target_index": 0,
     "ties": 0,
     "visits": 3,
@@ -208,17 +190,17 @@
    {
     "action": "Defend",
     "hp_n": 3,
-    "hp_sd": 1.4142,
+    "hp_sd": 0.4714,
     "in_band": false,
     "is_best": false,
     "losses": 0,
     "low_confidence": false,
-    "mean_final_hp": 17.0,
+    "mean_final_hp": 35.6667,
     "pick_rank": null,
     "pick_reason": null,
-    "q": 1.0605,
+    "q": 1.1272,
     "q_saturated": false,
-    "stable_idx": 2,
+    "stable_idx": 3,
     "target_index": null,
     "ties": 0,
     "visits": 3,
@@ -228,15 +210,15 @@
    {
     "action": "end turn",
     "hp_n": 3,
-    "hp_sd": 5.3541,
+    "hp_sd": 4.0825,
     "in_band": false,
     "is_best": false,
     "losses": 0,
     "low_confidence": false,
-    "mean_final_hp": 8.0,
+    "mean_final_hp": 21.0,
     "pick_rank": null,
     "pick_reason": null,
-    "q": 1.0283,
+    "q": 1.0748,
     "q_saturated": false,
     "stable_idx": -1,
     "target_index": null,
@@ -281,6 +263,23 @@
      "can_play": false,
      "color": "green",
      "cost": 1,
+     "description": "Apply 5 Poison.",
+     "description_rich": "Apply 5 [gold]Poison[/gold].",
+     "id": "DEADLY_POISON",
+     "image": "https://assets.test/card_atlas/silent/deadly_poison.png",
+     "index": -1,
+     "name": "Deadly Poison",
+     "rarity": "Common",
+     "stats": {},
+     "target_type": "None",
+     "type": "Skill",
+     "upgraded": false
+    },
+    {
+     "base_cost": 1,
+     "can_play": false,
+     "color": "green",
+     "cost": 1,
      "description": "Gain 5 Block.",
      "description_rich": "Gain 5 [gold]Block[/gold].",
      "id": "DEFEND_SILENT",
@@ -297,53 +296,17 @@
     },
     {
      "base_cost": 1,
+     "calculated_value": 1,
      "can_play": false,
      "color": "green",
      "cost": 1,
-     "description": "Apply 5 Poison.",
-     "description_rich": "Apply 5 [gold]Poison[/gold].",
-     "id": "DEADLY_POISON",
-     "image": "https://assets.test/card_atlas/silent/deadly_poison.png",
-     "index": -1,
-     "name": "Deadly Poison",
-     "rarity": "Common",
-     "stats": {},
-     "target_type": "None",
-     "type": "Skill",
-     "upgraded": false
-    },
-    {
-     "base_cost": 1,
-     "calculated_value": 2,
-     "can_play": false,
-     "color": "green",
-     "cost": 1,
-     "description": "Deal 6 damage for each Attack already played this turn.\n(Hits 2 times)",
-     "description_rich": "Deal 6 damage for each Attack already played this turn.\n(Hits 2 times)",
+     "description": "Deal 6 damage for each Attack already played this turn.\n(Hits 1 time)",
+     "description_rich": "Deal 6 damage for each Attack already played this turn.\n(Hits 1 time)",
      "id": "FINISHER",
      "image": "https://assets.test/card_atlas/silent/finisher.png",
      "index": -1,
      "name": "Finisher",
      "rarity": "Uncommon",
-     "stats": {
-      "damage": 6
-     },
-     "target_type": "None",
-     "type": "Attack",
-     "upgraded": false
-    },
-    {
-     "base_cost": 1,
-     "can_play": false,
-     "color": "green",
-     "cost": 1,
-     "description": "Deal 6 damage.",
-     "description_rich": "Deal 6 damage.",
-     "id": "STRIKE_SILENT",
-     "image": "https://assets.test/card_atlas/silent/strike_silent.png",
-     "index": -1,
-     "name": "Strike",
-     "rarity": "Basic",
      "stats": {
       "damage": 6
      },
@@ -368,6 +331,25 @@
      },
      "target_type": "None",
      "type": "Skill",
+     "upgraded": false
+    },
+    {
+     "base_cost": 1,
+     "can_play": false,
+     "color": "green",
+     "cost": 1,
+     "description": "Deal 6 damage.",
+     "description_rich": "Deal 6 damage.",
+     "id": "STRIKE_SILENT",
+     "image": "https://assets.test/card_atlas/silent/strike_silent.png",
+     "index": -1,
+     "name": "Strike",
+     "rarity": "Basic",
+     "stats": {
+      "damage": 6
+     },
+     "target_type": "None",
+     "type": "Attack",
      "upgraded": false
     },
     {
@@ -464,28 +446,9 @@
      "target_type": "None",
      "type": "Attack",
      "upgraded": false
-    },
-    {
-     "base_cost": 1,
-     "can_play": false,
-     "color": "green",
-     "cost": 1,
-     "description": "Deal 6 damage.",
-     "description_rich": "Deal 6 damage.",
-     "id": "STRIKE_SILENT",
-     "image": "https://assets.test/card_atlas/silent/strike_silent.png",
-     "index": -1,
-     "name": "Strike",
-     "rarity": "Basic",
-     "stats": {
-      "damage": 6
-     },
-     "target_type": "None",
-     "type": "Attack",
-     "upgraded": false
     }
    ],
-   "discard_pile_count": 11,
+   "discard_pile_count": 10,
    "draw_pile": [
     {
      "base_cost": 3,
@@ -589,7 +552,7 @@
      "uid": 2
     }
    ],
-   "energy": 2,
+   "energy": 3,
    "energy_image": "https://assets.test/sprite_fonts/silent_energy_icon.png",
    "exhaust_pile": [],
    "exhaust_pile_count": 0,
@@ -622,11 +585,33 @@
      "can_play": true,
      "color": "green",
      "cost": 1,
+     "damage_preview": {
+      "0": 6
+     },
+     "description": "Deal 6 damage.",
+     "description_rich": "Deal 6 damage.",
+     "id": "STRIKE_SILENT",
+     "image": "https://assets.test/card_atlas/silent/strike_silent.png",
+     "index": 1,
+     "name": "Strike",
+     "rarity": "Basic",
+     "stats": {
+      "damage": 6
+     },
+     "target_type": "AnyEnemy",
+     "type": "Attack",
+     "upgraded": false
+    },
+    {
+     "base_cost": 1,
+     "can_play": true,
+     "color": "green",
+     "cost": 1,
      "description": "Gain 5 Block.",
      "description_rich": "Gain 5 [gold]Block[/gold].",
      "id": "DEFEND_SILENT",
      "image": "https://assets.test/card_atlas/silent/defend_silent.png",
-     "index": 1,
+     "index": 2,
      "name": "Defend",
      "rarity": "Basic",
      "stats": {
@@ -642,21 +627,21 @@
      "color": "green",
      "cost": 1,
      "damage_preview": {
-      "0": 9
+      "0": 6
      },
-     "description": "Deal 9 damage.",
-     "description_rich": "Deal 9 damage.",
+     "description": "Deal 6 damage.",
+     "description_rich": "Deal 6 damage.",
      "id": "STRIKE_SILENT",
      "image": "https://assets.test/card_atlas/silent/strike_silent.png",
-     "index": 2,
+     "index": 3,
      "name": "Strike",
      "rarity": "Basic",
      "stats": {
-      "damage": 9
+      "damage": 6
      },
      "target_type": "AnyEnemy",
      "type": "Attack",
-     "upgraded": true
+     "upgraded": false
     }
    ],
    "max_energy": 3,
@@ -670,19 +655,43 @@
       },
       "bucket": "likely-win",
       "hp_n": 3,
-      "hp_sd": 2.357,
+      "hp_sd": 4.6428,
       "is_best": true,
       "losses": 0,
       "low_confidence": false,
-      "mean_final_hp": 14.6667,
+      "mean_final_hp": 37.6667,
       "p_loss": 0.0,
       "p_tie": 0.0,
       "p_win": 1.0,
-      "q": 1.0522,
+      "q": 1.1343,
       "q_saturated": false,
       "ties": 0,
       "value": 1.0,
-      "value_sum": 3.1566,
+      "value_sum": 3.403,
+      "visits": 3,
+      "wins": 3
+     },
+     {
+      "action": {
+       "action": "play",
+       "card_index": 1,
+       "target_index": 0
+      },
+      "bucket": "likely-win",
+      "hp_n": 3,
+      "hp_sd": 0.4714,
+      "is_best": false,
+      "losses": 0,
+      "low_confidence": false,
+      "mean_final_hp": 35.6667,
+      "p_loss": 0.0,
+      "p_tie": 0.0,
+      "p_win": 1.0,
+      "q": 1.1272,
+      "q_saturated": false,
+      "ties": 0,
+      "value": 1.0,
+      "value_sum": 3.3815,
       "visits": 3,
       "wins": 3
      },
@@ -690,47 +699,23 @@
       "action": {
        "action": "play",
        "card_index": 3,
-       "target_index": 0
-      },
-      "bucket": "likely-win",
-      "hp_n": 3,
-      "hp_sd": 0.0,
-      "is_best": false,
-      "losses": 0,
-      "low_confidence": false,
-      "mean_final_hp": 15.0,
-      "p_loss": 0.0,
-      "p_tie": 0.0,
-      "p_win": 1.0,
-      "q": 1.0534,
-      "q_saturated": false,
-      "ties": 0,
-      "value": 1.0,
-      "value_sum": 3.1601,
-      "visits": 3,
-      "wins": 3
-     },
-     {
-      "action": {
-       "action": "play",
-       "card_index": 2,
        "target_index": null
       },
       "bucket": "likely-win",
       "hp_n": 3,
-      "hp_sd": 1.4142,
+      "hp_sd": 0.4714,
       "is_best": false,
       "losses": 0,
       "low_confidence": false,
-      "mean_final_hp": 17.0,
+      "mean_final_hp": 35.6667,
       "p_loss": 0.0,
       "p_tie": 0.0,
       "p_win": 1.0,
-      "q": 1.0605,
+      "q": 1.1272,
       "q_saturated": false,
       "ties": 0,
       "value": 1.0,
-      "value_sum": 3.1815,
+      "value_sum": 3.3815,
       "visits": 3,
       "wins": 3
      },
@@ -740,19 +725,19 @@
       },
       "bucket": "likely-win",
       "hp_n": 3,
-      "hp_sd": 5.3541,
+      "hp_sd": 4.0825,
       "is_best": false,
       "losses": 0,
       "low_confidence": false,
-      "mean_final_hp": 8.0,
+      "mean_final_hp": 21.0,
       "p_loss": 0.0,
       "p_tie": 0.0,
       "p_win": 1.0,
-      "q": 1.0283,
+      "q": 1.0748,
       "q_saturated": false,
       "ties": 0,
       "value": 1.0,
-      "value_sum": 3.085,
+      "value_sum": 3.2243,
       "visits": 3,
       "wins": 3
      }
@@ -770,15 +755,15 @@
      {
       "color": "green",
       "cost": 1,
-      "description": "Deal 9 damage.",
-      "description_rich": "Deal 9 damage.",
+      "description": "Deal 6 damage.",
+      "description_rich": "Deal 6 damage.",
       "id": "STRIKE_SILENT",
       "image": "https://assets.test/card_atlas/silent/strike_silent.png",
       "index": 0,
       "name": "Strike",
       "rarity": "Basic",
       "type": "Attack",
-      "upgraded": true
+      "upgraded": false
      },
      {
       "color": "green",
@@ -977,7 +962,7 @@
      }
     ],
     "gold": 67,
-    "hp": 35,
+    "hp": 52,
     "image": "https://assets.test/character_sprites/silent.png",
     "max_hp": 70,
     "name": "Silent",

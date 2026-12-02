@@ -7,6 +7,7 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ("End turn", "结束回合"),
     ("end turn", "结束回合"),
     ("skip", "跳过"),
+    ("sacrifice", "献祭"),
     ("Skip", "跳过"),
     ("confirm", "确认"),
     ("select none", "不选"),

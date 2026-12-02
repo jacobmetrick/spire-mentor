@@ -49,6 +49,14 @@ internal static class SeatHistory
         summary["cards_generated_this_combat"] = history.Entries.OfType<CardGeneratedEntry>()
             .Count(e => e.Creator != null && e.Creator.Creature == creature);
 
+        // Gold Axe's multiplier (`GoldAxe.cs`: `CardPlaysFinished.Count()`;
+        // Thrash folds it too), the plays of ours that finished this combat.
+        // Whispering Earring's turn-1 auto-plays finish before the first
+        // screen, so a rebuilt fight otherwise misses them (corpus seeds
+        // 180000541, 180001899).
+        summary["card_plays_finished_this_combat"] = history.CardPlaysFinished
+            .Count(f => f.CardPlay?.Card?.Owner == player);
+
         var finished = history.CardPlaysFinished
             .Where(f => f.CardPlay != null).Select(f => f.CardPlay).ToHashSet();
         var blockGains = history.Entries.OfType<BlockGainedEntry>().Where(e =>

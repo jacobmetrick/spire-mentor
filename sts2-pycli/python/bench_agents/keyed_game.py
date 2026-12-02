@@ -34,6 +34,7 @@ class KeyedLocalGame:
         self.episode_id = self.label
         self._seq = 0
         self._refused: set[tuple[int, str]] = set()
+        self._reward_memo: dict[str, Any] = {}
         # Called with each screen the bench answers itself (GH #1704).
         self.on_auto: Callable[[dict[str, Any]], None] | None = None
 
@@ -73,7 +74,7 @@ class KeyedLocalGame:
     def _settle(self, state: dict[str, Any]) -> dict[str, Any]:
         for _ in range(200):
             self._seq += 1
-            auto = host_answer(state, self._seq, self._refused)
+            auto = host_answer(state, self._seq, self._refused, self._reward_memo)
             if auto is None:
                 return state
             if self.on_auto is not None:

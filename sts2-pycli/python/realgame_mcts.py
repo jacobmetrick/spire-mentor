@@ -57,6 +57,7 @@ from realgame_adapter import (
     UnsupportedGameVersionError,
     character_display_name,
     combat_wire,
+    envelope_game_version,
     install_live_unlock_state,
     install_unlock_state_from_wire,
     run_ascension,
@@ -573,7 +574,9 @@ def run(
                 # keyed on the lock generation and rebuild on change, but a
                 # mirror built against the wrong pool would still have consumed
                 # the wrong number of RNG reads getting there.
-                install_unlock_state_from_wire(state.get("run_state") or {})
+                install_unlock_state_from_wire(
+                    state.get("run_state") or {}, envelope_game_version(state)
+                )
 
                 log_extra: dict[str, Any] | None = None
                 if msg_type == "combat_action":

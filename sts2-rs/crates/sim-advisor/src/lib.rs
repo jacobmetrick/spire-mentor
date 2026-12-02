@@ -421,10 +421,12 @@ pub fn build_advisor(
         settings,
         names: Arc::new(display_names::load(data_root)),
         policies: Arc::new(PolicyCache::new(data_root.to_path_buf())),
-        // The Fool's own net sits beside the all-character one (GH #1535).
+        // The Fool's own nets sit beside the all-character one (GH #1535):
+        // one per build it plays.
         instinct: Arc::new(
             instinct_advisor::InstinctAdvisor::new(weights)
-                .with_fool(data_root.join(instinct_advisor::FOOL_WEIGHTS_RELPATH)),
+                .with_fool(data_root.join(instinct_advisor::FOOL_WEIGHTS_RELPATH))
+                .with_fool_v0114(data_root.join(instinct_advisor::FOOL_V0114_WEIGHTS_RELPATH)),
         ),
         wlog: Arc::new(wlog),
         alog: None,

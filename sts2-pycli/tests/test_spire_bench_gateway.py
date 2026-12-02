@@ -253,6 +253,30 @@ def test_tokens_episodes_and_worker_slots_are_enforced(tmp_path):
         assert exc.value.status == 400
 
 
+@pytestmark_oracle
+def test_a_dev_server_hands_out_the_listed_episode_numbers(tmp_path):
+    with gateway(tmp_path, episode_nos={"alpha": [7, 3]}) as (url, config):
+        alpha, beta = SpireBench(url, "tok-alpha"), SpireBench(url, "tok-beta")
+        first, second = alpha.start("Ironclad", 0, count=2)
+        assert (first["episode_id"], second["episode_id"]) == ("SB-alpha-000007", "SB-alpha-000003")
+        with pytest.raises(BenchError) as exc:
+            alpha.start("Ironclad", 0)
+        assert exc.value.status == 409
+        # An agent without a list counts from 0 as usual.
+        (b,) = beta.start("Ironclad", 0)
+        assert b["episode_id"] == "SB-beta-000000"
+        # The listed number plays the same dice as that episode of a full run.
+        assert config.episode_nos["alpha"] == []
+    assert (
+        json.loads(
+            (tmp_path / "state" / "transcripts" / "SB-alpha-000007.jsonl")
+            .read_text(encoding="utf-8")
+            .splitlines()[0]
+        )["episode_no"]
+        == 7
+    )
+
+
 def test_episodes_a_previous_server_left_running_are_void(tmp_path):
     state = tmp_path / "state"
     (state / "transcripts").mkdir(parents=True)

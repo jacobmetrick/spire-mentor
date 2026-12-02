@@ -12,7 +12,7 @@
   "bg_seed": 2,
   "floor": 6,
   "step_no": 0,
-  "turn": 4
+  "turn": 3
  },
  "pv": null,
  "scores": [],
@@ -81,66 +81,9 @@
     "target_type": "None",
     "type": "Attack",
     "upgraded": false
-   },
-   {
-    "base_cost": 1,
-    "can_play": false,
-    "color": "green",
-    "cost": 1,
-    "description": "Deal 6 damage.",
-    "description_rich": "Deal 6 damage.",
-    "id": "STRIKE_SILENT",
-    "image": "https://assets.test/card_atlas/silent/strike_silent.png",
-    "index": -1,
-    "name": "Strike",
-    "rarity": "Basic",
-    "stats": {
-     "damage": 6
-    },
-    "target_type": "None",
-    "type": "Attack",
-    "upgraded": false
-   },
-   {
-    "base_cost": 1,
-    "can_play": false,
-    "color": "green",
-    "cost": 1,
-    "description": "Gain 8 Block.\nDiscard 1 card.",
-    "description_rich": "Gain 8 [gold]Block[/gold].\nDiscard 1 card.",
-    "id": "SURVIVOR",
-    "image": "https://assets.test/card_atlas/silent/survivor.png",
-    "index": -1,
-    "name": "Survivor",
-    "rarity": "Basic",
-    "stats": {
-     "block": 8
-    },
-    "target_type": "None",
-    "type": "Skill",
-    "upgraded": false
-   },
-   {
-    "base_cost": 1,
-    "can_play": false,
-    "color": "green",
-    "cost": 1,
-    "description": "Deal 6 damage.",
-    "description_rich": "Deal 6 damage.",
-    "id": "STRIKE_SILENT",
-    "image": "https://assets.test/card_atlas/silent/strike_silent.png",
-    "index": -1,
-    "name": "Strike",
-    "rarity": "Basic",
-    "stats": {
-     "damage": 6
-    },
-    "target_type": "None",
-    "type": "Attack",
-    "upgraded": false
    }
   ],
-  "discard_pile_count": 6,
+  "discard_pile_count": 3,
   "draw_pile": [
    {
     "base_cost": 1,
@@ -204,6 +147,100 @@
     "can_play": false,
     "color": "green",
     "cost": 1,
+    "description": "Gain 5 Block.",
+    "description_rich": "Gain 5 [gold]Block[/gold].",
+    "id": "DEFEND_SILENT",
+    "image": "https://assets.test/card_atlas/silent/defend_silent.png",
+    "index": -1,
+    "name": "Defend",
+    "rarity": "Basic",
+    "stats": {
+     "block": 5
+    },
+    "target_type": "None",
+    "type": "Skill",
+    "upgraded": false
+   },
+   {
+    "base_cost": 1,
+    "calculated_value": 1,
+    "can_play": false,
+    "color": "green",
+    "cost": 1,
+    "description": "Deal 6 damage for each Attack already played this turn.\n(Hits 1 time)",
+    "description_rich": "Deal 6 damage for each Attack already played this turn.\n(Hits 1 time)",
+    "id": "FINISHER",
+    "image": "https://assets.test/card_atlas/silent/finisher.png",
+    "index": -1,
+    "name": "Finisher",
+    "rarity": "Uncommon",
+    "stats": {
+     "damage": 6
+    },
+    "target_type": "None",
+    "type": "Attack",
+    "upgraded": false
+   },
+   {
+    "base_cost": 3,
+    "can_play": false,
+    "color": "green",
+    "cost": 3,
+    "description": "Sly.\nDraw 2 cards.",
+    "description_rich": "[gold]Sly[/gold].\nDraw 2 cards.",
+    "id": "REFLEX",
+    "image": "https://assets.test/card_atlas/silent/reflex.png",
+    "index": -1,
+    "name": "Reflex",
+    "rarity": "Uncommon",
+    "stats": {},
+    "target_type": "None",
+    "type": "Skill",
+    "upgraded": false
+   },
+   {
+    "base_cost": 1,
+    "can_play": false,
+    "color": "green",
+    "cost": 1,
+    "description": "Deal 6 damage.",
+    "description_rich": "Deal 6 damage.",
+    "id": "STRIKE_SILENT",
+    "image": "https://assets.test/card_atlas/silent/strike_silent.png",
+    "index": -1,
+    "name": "Strike",
+    "rarity": "Basic",
+    "stats": {
+     "damage": 6
+    },
+    "target_type": "None",
+    "type": "Attack",
+    "upgraded": false
+   },
+   {
+    "base_cost": 1,
+    "can_play": false,
+    "color": "green",
+    "cost": 1,
+    "description": "Deal 6 damage.",
+    "description_rich": "Deal 6 damage.",
+    "id": "STRIKE_SILENT",
+    "image": "https://assets.test/card_atlas/silent/strike_silent.png",
+    "index": -1,
+    "name": "Strike",
+    "rarity": "Basic",
+    "stats": {
+     "damage": 6
+    },
+    "target_type": "None",
+    "type": "Attack",
+    "upgraded": false
+   },
+   {
+    "base_cost": 1,
+    "can_play": false,
+    "color": "green",
+    "cost": 1,
     "description": "Deal 6 damage.",
     "description_rich": "Deal 6 damage.",
     "id": "STRIKE_SILENT",
@@ -238,34 +275,22 @@
     "upgraded": false
    }
   ],
-  "draw_pile_count": 5,
+  "draw_pile_count": 10,
   "enemies": [
    {
     "block": 0,
-    "hp": 20,
+    "hp": 26,
     "image": "https://assets.test/monsters/corpse_slug.png",
     "index": 1,
     "intents": [
      {
-      "base_damage": 8,
-      "damage": 12,
-      "intent_image": "https://assets.test/intent_atlas/attack/intent_attack_3.png",
-      "modifiers": [
-       {
-        "add": 4,
-        "image": "https://assets.test/power_atlas/strength_power.png",
-        "kind": "power",
-        "name": "STRENGTH",
-        "side": "enemy",
-        "title": "Strength"
-       }
-      ],
-      "type": "Attack"
+      "intent_image": "https://assets.test/intent_atlas/intent_stun.png",
+      "type": "Stun"
      }
     ],
     "kind": "CorpseSlug",
     "max_hp": 26,
-    "move_state": "GLOMP",
+    "move_state": "STUNNED",
     "name": "Corpse Slug",
     "powers": [
      {
@@ -294,7 +319,7 @@
     "uid": 3
    }
   ],
-  "energy": 2,
+  "energy": 0,
   "energy_image": "https://assets.test/sprite_fonts/silent_energy_icon.png",
   "exhaust_pile": [],
   "exhaust_pile_count": 0,
@@ -302,7 +327,7 @@
   "hand": [
    {
     "base_cost": 1,
-    "can_play": true,
+    "can_play": false,
     "color": "green",
     "cost": 1,
     "damage_preview": {
@@ -318,76 +343,37 @@
     "stats": {
      "damage": 6
     },
-    "target_type": "AnyEnemy",
-    "type": "Attack",
-    "upgraded": false
-   },
-   {
-    "base_cost": 3,
-    "can_play": false,
-    "color": "green",
-    "cost": 3,
-    "description": "Sly.\nDraw 2 cards.",
-    "description_rich": "[gold]Sly[/gold].\nDraw 2 cards.",
-    "id": "REFLEX",
-    "image": "https://assets.test/card_atlas/silent/reflex.png",
-    "index": 1,
-    "name": "Reflex",
-    "rarity": "Uncommon",
-    "stats": {},
     "target_type": "None",
-    "type": "Skill",
+    "type": "Attack",
     "unplayable_reason": "cost",
     "upgraded": false
    },
    {
     "base_cost": 1,
-    "calculated_value": 1,
-    "can_play": true,
+    "block_preview": 6,
+    "can_play": false,
     "color": "green",
     "cost": 1,
-    "damage_preview": {
-     "1": 6
-    },
-    "description": "Deal 6 damage for each Attack already played this turn.\n(Hits 1 time)",
-    "description_rich": "Deal 6 damage for each Attack already played this turn.\n(Hits 1 time)",
-    "id": "FINISHER",
-    "image": "https://assets.test/card_atlas/silent/finisher.png",
-    "index": 2,
-    "name": "Finisher",
-    "rarity": "Uncommon",
-    "stats": {
-     "damage": 6
-    },
-    "target_type": "AnyEnemy",
-    "type": "Attack",
-    "upgraded": false
-   },
-   {
-    "base_cost": 1,
-    "block_preview": 3,
-    "can_play": true,
-    "color": "green",
-    "cost": 1,
-    "description": "Gain 5 Block.",
-    "description_rich": "Gain 5 [gold]Block[/gold].",
-    "id": "DEFEND_SILENT",
-    "image": "https://assets.test/card_atlas/silent/defend_silent.png",
-    "index": 3,
-    "name": "Defend",
+    "description": "Gain 8 Block.\nDiscard 1 card.",
+    "description_rich": "Gain 8 [gold]Block[/gold].\nDiscard 1 card.",
+    "id": "SURVIVOR",
+    "image": "https://assets.test/card_atlas/silent/survivor.png",
+    "index": 1,
+    "name": "Survivor",
     "rarity": "Basic",
     "stats": {
-     "block": 5
+     "block": 8
     },
     "target_type": "None",
     "type": "Skill",
+    "unplayable_reason": "cost",
     "upgraded": false
    }
   ],
   "max_energy": 3,
   "options": [],
   "player": {
-   "block": 0,
+   "block": 3,
    "deck": [
     {
      "color": "green",
@@ -586,7 +572,7 @@
     }
    ],
    "gold": 49,
-   "hp": 48,
+   "hp": 44,
    "image": "https://assets.test/character_sprites/silent.png",
    "max_hp": 70,
    "name": "Silent",
@@ -621,14 +607,14 @@
   },
   "player_powers": [
    {
-    "amount": 2,
-    "display_amount": 2,
+    "amount": 3,
+    "display_amount": 3,
     "id": "FRAIL",
     "image": "https://assets.test/power_atlas/frail_power.png",
     "image_big": "https://assets.test/power_big/frail_power.png",
     "name": "Frail"
    }
   ],
-  "round": 4
+  "round": 3
  }
 }

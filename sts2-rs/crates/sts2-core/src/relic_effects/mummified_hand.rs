@@ -40,15 +40,15 @@ pub(crate) fn on_after_card_played_mummified_hand(
     }
     let hand: Vec<crate::CardUid> = state.player.hand.iter().copied().collect();
     // `favorable` = base energy cost > 0 OR base star cost > 0.
-    // `GetWithModifiers(CostModifiers.None)` is the card's `_base`, with no
-    // local or global modifier, so it reads a fresh copy of the card: our
-    // `cost` field also carries this combat's cost changes (a card set to 0
-    // for the combat is still favorable in C#).
+    // `GetWithModifiers(CostModifiers.None)` is the card's live `_base`, with
+    // no local or global modifier: `Card::base_cost`. A this-combat cost
+    // change is a modifier, so a card set to 0 for the combat stays
+    // favorable, while Tezcatara's Ember rewrites `_base` to 0
+    // (`UpgradeBy(-base)`) and so drops out (GH #2048).
     let version = state.game_version;
     let is_favorable = |uid: &crate::CardUid| {
         crate::card_by_uid(&state.cards, *uid).is_some_and(|c| {
-            let base_cost = crate::build_card_for_version(c.card_id, c.upgraded, version)
-                .map_or(c.base_cost(), |fresh| fresh.base_cost());
+            let base_cost = c.base_cost();
             let base_stars = if version >= crate::GameVersion::V0_111_0 {
                 crate::card_base_star_cost_v0111(c.card_id)
                     .unwrap_or_else(|| crate::card_base_star_cost(c.card_id))

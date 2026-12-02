@@ -819,6 +819,12 @@ pub fn purchase_card_removal(
         run_state.card_shop_removals_used,
         run_state.shop_ascension(),
     );
+    // The removal service is a merchant entry like any other: C#
+    // `MerchantEntry.OnTryPurchaseUnsynchronized` (v0.114.0
+    // MerchantEntry.cs:116; v0.111.0 `MerchantCardRemovalEntry
+    // .OnTryPurchaseWrapper`) fires `Hook.AfterItemPurchased(goldSpent =
+    // Cost)` after a successful removal, which latches Maw Bank (GH #2054).
+    let _ = crate::run_effects::dispatch_on_item_purchased(run_state, cost);
     PurchaseCardRemovalResult::Removed { card, gold_spent }
 }
 

@@ -507,7 +507,7 @@
   },
   {
    "act": 1,
-   "best_label": "Defend",
+   "best_label": "Glow",
    "best_line": [],
    "best_mean_hp": null,
    "best_win_prob": 1.0,
@@ -516,8 +516,8 @@
    "hp_drop": null,
    "idx": 32,
    "is_blunder": false,
-   "matched_best": false,
-   "message": "Turn 2: Glow instead of Defend dropped P(win) 100%→100% (−0 pts)",
+   "matched_best": true,
+   "message": "Turn 2: Glow matched the MCTS line (P(win) 100%)",
    "n_actions": 3,
    "node_id": 32,
    "played_label": "Glow",
@@ -527,7 +527,7 @@
    "regret": 0.0,
    "severity": 0.0,
    "turn": 2,
-   "verdict": "uncertain",
+   "verdict": "best",
    "visits": 8
   },
   {
@@ -682,7 +682,7 @@
   },
   {
    "act": 1,
-   "best_label": "Venerate",
+   "best_label": "Glow",
    "best_line": [],
    "best_mean_hp": null,
    "best_win_prob": 1.0,
@@ -691,8 +691,8 @@
    "hp_drop": null,
    "idx": 44,
    "is_blunder": false,
-   "matched_best": false,
-   "message": "Turn 1: Glow instead of Venerate dropped P(win) 100%→100% (−0 pts)",
+   "matched_best": true,
+   "message": "Turn 1: Glow matched the MCTS line (P(win) 100%)",
    "n_actions": 5,
    "node_id": 44,
    "played_label": "Glow",
@@ -702,7 +702,7 @@
    "regret": 0.0,
    "severity": 0.0,
    "turn": 1,
-   "verdict": "uncertain",
+   "verdict": "best",
    "visits": 4
   },
   {
@@ -732,7 +732,7 @@
   },
   {
    "act": 1,
-   "best_label": "Venerate",
+   "best_label": "Strike",
    "best_line": [],
    "best_mean_hp": null,
    "best_win_prob": 1.0,
@@ -742,7 +742,7 @@
    "idx": 46,
    "is_blunder": false,
    "matched_best": false,
-   "message": "Turn 1: Defend instead of Venerate dropped P(win) 100%→100% (−0 pts)",
+   "message": "Turn 1: Defend instead of Strike dropped P(win) 100%→100% (−0 pts)",
    "n_actions": 4,
    "node_id": 46,
    "played_label": "Defend",
@@ -1082,7 +1082,7 @@
   },
   {
    "act": 1,
-   "best_label": "Photon Cut",
+   "best_label": "Glow",
    "best_line": [],
    "best_mean_hp": null,
    "best_win_prob": 1.0,
@@ -1091,8 +1091,8 @@
    "hp_drop": null,
    "idx": 67,
    "is_blunder": false,
-   "matched_best": false,
-   "message": "Turn 6: Glow instead of Photon Cut dropped P(win) 100%→100% (−0 pts)",
+   "matched_best": true,
+   "message": "Turn 6: Glow matched the MCTS line (P(win) 100%)",
    "n_actions": 6,
    "node_id": 67,
    "played_label": "Glow",
@@ -1102,8 +1102,8 @@
    "regret": 0.0,
    "severity": 0.0,
    "turn": 6,
-   "verdict": "uncertain",
-   "visits": 4
+   "verdict": "best",
+   "visits": 3
   },
   {
    "act": 1,
@@ -1211,24 +1211,24 @@
    "best_line": [],
    "best_mean_hp": null,
    "best_win_prob": 1.0,
-   "drop_pct": 20,
+   "drop_pct": 25,
    "floor": 4,
    "hp_drop": null,
    "idx": 74,
    "is_blunder": false,
    "matched_best": false,
-   "message": "Turn 8: Slimed instead of Strike dropped P(win) 100%→80% (−20 pts)",
+   "message": "Turn 8: Slimed instead of Strike dropped P(win) 100%→75% (−25 pts)",
    "n_actions": 4,
    "node_id": 74,
    "played_label": "Slimed",
    "played_mean_hp": null,
-   "played_win_prob": 0.8,
+   "played_win_prob": 0.75,
    "player_rank": 2,
-   "regret": 0.2,
-   "severity": 20.0,
+   "regret": 0.25,
+   "severity": 25.0,
    "turn": 8,
    "verdict": "uncertain",
-   "visits": 7
+   "visits": 8
   },
   {
    "act": 1,
@@ -1253,7 +1253,7 @@
    "severity": 0.0,
    "turn": 8,
    "verdict": "best",
-   "visits": 11
+   "visits": 8
   },
   {
    "act": 1,
@@ -1457,7 +1457,7 @@
   },
   {
    "act": 1,
-   "best_label": "Photon Cut",
+   "best_label": "Glow",
    "best_line": [],
    "best_mean_hp": null,
    "best_win_prob": 0.0,
@@ -1466,8 +1466,8 @@
    "hp_drop": null,
    "idx": 92,
    "is_blunder": false,
-   "matched_best": false,
-   "message": "Turn 3: Glow instead of Photon Cut dropped P(win) 0%→0% (−0 pts)",
+   "matched_best": true,
+   "message": "Turn 3: Glow matched the MCTS line (P(win) 0%)",
    "n_actions": 5,
    "node_id": 92,
    "played_label": "Glow",
@@ -1477,13 +1477,13 @@
    "regret": 0.0,
    "severity": 0.0,
    "turn": 3,
-   "verdict": "uncertain",
+   "verdict": "best",
    "visits": 4
   }
  ],
  "summary": {
   "blunder_count": 0,
-  "cumulative_drop_pct": 20,
+  "cumulative_drop_pct": 25,
   "cumulative_hp_drop": 0,
   "total_decisions": 59,
   "worst_drop_pct": 0

@@ -54,6 +54,9 @@ const INLINE_HANDLED: &[RelicId] = &[
     RelicId::BowlerHat,
     RelicId::IceCream,
     RelicId::LizardTail,
+    // GH #2058: PaelsFlesh's +1 max energy from turn 3 is a
+    // `relic_modify_max_energy` arm in `hooks.rs`.
+    RelicId::PaelsFlesh,
     RelicId::PaelsWing,
     // PaperKrane's `ModifyWeakMultiplier` is read by C# `WeakPower`
     // (WeakPower.cs:36), so it lives in the `PowerKind::Weak` damage arm.

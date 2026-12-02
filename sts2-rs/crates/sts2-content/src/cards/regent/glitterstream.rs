@@ -20,8 +20,19 @@ pub(crate) fn play_glitterstream(state: &mut CombatState, _t: Option<CreatureUid
     // cluster, e.g. Dexterity 7 → C# 14 vs raw 7).
     let bnt = if current_card_upgraded(state) { 7 } else { 5 };
     let bnt_modified = modify_player_block_move(state, bnt);
+    let bnt_positive = sts2_core::card_effects::player_block_move_is_positive(state, bnt);
     gain_block_player(state, current_block(state));
-    apply_power_to_player(state, PowerKind::BlockNextTurn, bnt_modified);
+    if bnt_modified > 0 {
+        apply_power_to_player(state, PowerKind::BlockNextTurn, bnt_modified);
+    } else if bnt_positive {
+        // C# passes the unfloored decimal (Dexterity -4 and Frail: 0.75), so
+        // the power still lands, at `(int)0.75 == 0` (Glitterstream.cs:35-37,
+        // the Dodge and Roll shape; GH #2064).
+        sts2_core::card_effects::apply_truncated_zero_power_to_player(
+            state,
+            PowerKind::BlockNextTurn,
+        );
+    }
     EffectResult::Resolved
 }
 

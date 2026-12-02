@@ -14,6 +14,9 @@ class Program
         WriteIndented = false,
     };
 
+    [System.Runtime.InteropServices.DllImport("winmm.dll", EntryPoint = "timeBeginPeriod")]
+    private static extern uint TimeBeginPeriod(uint milliseconds);
+
     static void Main(string[] args)
     {
         // Prevent unhandled exceptions from crashing the process
@@ -26,6 +29,13 @@ class Program
             Console.Error.WriteLine($"[WARN] Unobserved task exception: {e.Exception?.Message}");
             e.SetObserved();
         };
+
+        // The host polls the game with Thread.Sleep(1) (WaitForActionExecutor waits
+        // for 5 idle pumps after every action). Windows rounds a sleep up to the
+        // timer tick, 15.6 ms unless the process asks for less, so each action
+        // cost ~120 ms there against a few ms on Linux. Ask for 1 ms.
+        if (OperatingSystem.IsWindows())
+            _ = TimeBeginPeriod(1);
 
         // Set up assembly resolution to find game DLLs: lib/<GameVersion>/, the
         // build this binary was compiled against (see HeadlessPaths).

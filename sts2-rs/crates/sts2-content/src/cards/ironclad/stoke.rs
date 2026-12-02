@@ -64,15 +64,12 @@ pub(crate) fn generate_stoke_cards(state: &mut CombatState, count: u8, upgraded:
     );
     for uid in uids {
         if upgrade_all {
-            let idx = uid.0.get() as usize - 1;
-            state.cards[idx].upgraded = true;
-            crate::cards::spec_index::apply_spec_upgrade(&mut state.cards[idx]);
-            // `apply_spec_upgrade` writes the v0.107.1 upgraded values over
-            // the build-normalized base; move them onto this build's upgraded
-            // values (v0.111.0 Taunt+ blocks 7, not 8: Taunt.cs:20,41).
-            // No-op in the default build.
+            // `CardCmd.Upgrade` with this build's `OnUpgrade` (v0.111.0
+            // Taunt+ blocks 7, not 8: Taunt.cs:20,41; v0.113.0 Expect a
+            // Fight+ blocks 20). Writing v0.107.1's upgraded values and then
+            // normalizing missed every field v0.107.1's upgrade leaves alone.
             let version = state.game_version;
-            state.cards[idx].normalize_for_version(version);
+            let _ = state.cards[uid.0.get() as usize - 1].upgrade_for(version);
         }
         let pile = if sts2_core::cards::try_add_to_hand(&mut state.player, uid) {
             PileKind::Hand

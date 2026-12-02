@@ -1,0 +1,111 @@
+/* Pathing trainer layout on top of the workbench theme tokens (theme.css). */
+body { background: var(--bg); color: var(--text); font-family: var(--font); margin: 0; }
+
+:root {
+  /* Route inks on the parchment: three distinct hues for the pick-3 paths,
+     the player's own pencil, and gold for the best plan. */
+  --pt-a: #b8322a;
+  --pt-b: #2d62b0;
+  --pt-c: #2c8a4b;
+  --pt-you: #a3261f;
+  --pt-best: #c79a12;
+  --pt-maxe: #7a3fb0;
+  --pt-exit: #2e9b5f;
+}
+
+.pt-page { max-width: 1280px; margin: 0 auto; padding: 12px 16px 40px; box-sizing: border-box; }
+.pt-head { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.pt-title { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.pt-title h1 { margin: 0; font-size: 22px; }
+.pt-controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.pt-muted { color: var(--muted); font-size: 13px; line-height: 1.45; }
+.pt-error { color: var(--hp); }
+.pt-progress { font-family: var(--mono); font-size: 13px; color: var(--muted); }
+
+.pt-seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.pt-seg button { border: 0; border-radius: 0; background: var(--panel); padding: 6px 12px; font-size: 13px; min-height: 36px; }
+.pt-seg button + button { border-left: 1px solid var(--border); }
+.pt-seg button.pt-seg-on { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+
+.pt-main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 14px; align-items: start; }
+/* As tall as the viewport allows under the header, so the whole act fits at a
+   legible scale; a short tablet scrolls the page a little rather than shrink
+   the stamps below tap size. */
+.pt-map { min-width: 0; height: clamp(500px, calc(100dvh - 76px), 960px); display: flex; }
+.pt-map > .gs-map { flex: 1; min-width: 0; }
+.pt-side { display: flex; flex-direction: column; gap: 12px; }
+
+.pt-card { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; box-shadow: var(--elev-1); }
+.pt-card h2 { margin: 0 0 8px; font-size: 16px; }
+.pt-state { font-size: 13px; line-height: 1.5; display: flex; flex-direction: column; gap: 4px; }
+.pt-stats { display: flex; gap: 16px; font-size: 14px; }
+.pt-legend { list-style: none; padding: 0; margin: 6px 0 0; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--muted); }
+.pt-legend li { display: inline-flex; align-items: center; gap: 4px; }
+.pt-legend-ico { width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; }
+.pt-legend-ico img { width: 20px; height: 20px; object-fit: contain; }
+.pt-legend-ico--coin { border-radius: 50%; background: radial-gradient(circle at 38% 32%, #c9a13c 0%, #a5801f 62%, #7d5f12 100%); }
+.pt-legend-ico--coin img { width: 13px; height: 13px; filter: brightness(1.9) saturate(0.25); }
+.pt-label { font-size: 12px; color: var(--muted); margin: 10px 0 4px; text-transform: uppercase; letter-spacing: 0.06em; font-family: var(--mono); }
+
+.pt-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; list-style: none; padding: 0; margin: 8px 0 0; }
+.pt-pick { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.pt-pick-btn { display: flex; align-items: center; gap: 10px; border-width: 2px; padding: 8px 12px; min-height: 44px; font-size: 15px; text-align: left; }
+.pt-pick-on { background: var(--accent-weak); }
+.pt-swatch { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; }
+.pt-primary { background: var(--accent); color: var(--on-accent); font-weight: 600; min-height: 40px; padding: 8px 16px; }
+.pt-primary:disabled { background: var(--panel-raised); color: var(--muted); }
+.pt-next { align-self: stretch; }
+
+.pt-feedback.pt-ok { border-color: oklch(62% 0.13 150); }
+.pt-feedback.pt-miss { border-color: var(--hp); }
+.pt-table { border-collapse: collapse; font-size: 14px; width: 100%; }
+.pt-table th { text-align: left; color: var(--muted); font-weight: normal; padding: 3px 10px 3px 0; white-space: nowrap; }
+.pt-table td { padding: 3px 10px 3px 0; }
+.pt-tags { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.5; }
+.pt-reveal { list-style: none; padding: 0; margin: 10px 0 0; font-size: 14px; line-height: 1.7; }
+
+/* Flowchart drill */
+.pt-verdict { flex-direction: column; align-items: flex-start; gap: 2px; }
+.pt-verdict .pt-muted { font-size: 12.5px; }
+.pt-step p { margin: 0 0 4px; font-size: 14px; }
+.pt-step.pt-ok { border-color: oklch(62% 0.13 150); }
+.pt-step.pt-miss { border-color: var(--hp); }
+.pt-chart { margin: 10px 0 0; }
+.pt-chart svg { width: 100%; height: auto; display: block; }
+.pt-chart figcaption { margin-top: 4px; font-size: 12px; }
+.pt-grid { stroke: var(--border); stroke-width: 0.6; }
+.pt-tick { fill: var(--muted); font-size: 9px; font-family: var(--mono); }
+.pt-axis { fill: var(--muted); font-size: 10px; }
+.pt-iso { fill: none; stroke: var(--pt-best); stroke-width: 1.2; stroke-dasharray: 4 3; }
+.pt-dot { fill: var(--muted); opacity: 0.55; }
+.pt-dot-best { fill: var(--pt-best); stroke: var(--panel); stroke-width: 1.5; }
+.pt-dot-off { fill: var(--panel); stroke: var(--pt-maxe); stroke-width: 2; }
+.pt-dot-on { fill: var(--pt-maxe); stroke: var(--panel); stroke-width: 1.5; }
+.pt-arrow { stroke: var(--pt-maxe); stroke-width: 1.5; }
+.pt-key { display: inline-block; width: 9px; height: 9px; border-radius: 50%; vertical-align: -1px; }
+.pt-key-best { background: var(--pt-best); }
+.pt-key-off { border: 2px solid var(--pt-maxe); box-sizing: border-box; }
+.pt-key-on { background: var(--pt-maxe); }
+
+.pt-end { max-width: 640px; }
+.pt-wrap { flex-wrap: wrap; }
+.pt-note { margin-top: 18px; font-size: 13px; color: var(--muted); max-width: 900px; line-height: 1.5; }
+.pt-note summary { cursor: pointer; color: var(--text); }
+
+/* Tablet and phone: the map on top, the panel below it. */
+@media (max-width: 900px) {
+  .pt-main { grid-template-columns: minmax(0, 1fr); }
+  .pt-map { height: clamp(460px, 70dvh, 760px); }
+}
+
+/* Count it */
+.pt-rule p { margin: 4px 0; font-size: 14px; line-height: 1.5; }
+.pt-count-inputs { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 12px; }
+.pt-count-input { display: flex; align-items: center; gap: 10px; font-size: 15px; }
+.pt-count-input input { margin-left: auto; width: 5em; min-height: 40px; font-size: 16px; text-align: right; padding: 4px 8px; }
+.pt-count-list { list-style: none; padding: 0; margin: 8px 0; display: flex; flex-direction: column; gap: 8px; }
+.pt-count-list p { margin: 2px 0 0 24px; font-size: 13px; }
+.pt-count-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 15px; }
+.pt-count-wr { margin-left: auto; font-size: 13px; }
+.pt-good { color: oklch(52% 0.13 150); font-weight: 600; }
+.pt-bad { color: var(--hp); font-weight: 600; }

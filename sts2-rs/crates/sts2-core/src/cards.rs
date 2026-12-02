@@ -144,12 +144,15 @@ pub enum VarKey {
     /// (`CardModel.cs:1608-1616`) so a played dupe is REMOVED from combat
     /// instead of discarded; HistoryCourse's `CardPlaysFinished` scan
     /// filters `!IsDupe` so a dupe can't seed next round's replay; and —
-    /// crucially — `AbstractModel.MutableClone()` is `MemberwiseClone()`
+    /// before v0.113.0 — `AbstractModel.MutableClone()` is `MemberwiseClone()`
     /// (`AbstractModel.cs:104`), so a card the DUPE's own OnPlay clones
     /// (Anger's self-copy) INHERITS the flag: that poisoned copy, later
     /// hand-played, also vanishes instead of discarding (sweep seed 5192:
-    /// discard cs=13 rs=14). Rust card clones copy `combat_vars`, so the
-    /// propagation is automatic. Bead `sts2-rs-ummci` follow-up.
+    /// discard cs=13 rs=14). From v0.113.0 `CreateClone` clones the dupe's
+    /// `DupeOf` instead, so the copy is no dupe
+    /// ([`Card::clone_template_for`], and
+    /// [`crate::card_effects::stamp_generated_in_combat`] for a copy made
+    /// another way, GH #2041). Bead `sts2-rs-ummci` follow-up.
     IsDupe = 13,
     /// Marker (non-zero = flag set): this card was GENERATED mid-combat
     /// (spawned status/token, Stoke/Discovery/Calamity generation, clone)
@@ -1122,7 +1125,40 @@ impl Card {
         // drawn (Juggling cloning a parked Hellraiser play).
         clone.combat_vars.zero(VarKey::AfterCardDrawnDeferred);
         clone.combat_vars.zero(VarKey::AfterCardDrawnWalk);
+        // A v0.113.0 Trick Shot keeps its play-start "had an arrow" read in
+        // `Generic` while it resolves. C# computes it in
+        // `GetResultLocationForCardPlay` when each play starts
+        // (CardModel.cs:2043), so a copy made mid-play (Music Box's
+        // `AfterCardPlayed` clone) carries nothing of it (Fool act23 5018).
+        if clone.card_id == CardId::TrickShot {
+            clone.combat_vars.zero(VarKey::Generic);
+        }
         clone
+    }
+
+    /// The card C# `CardModel.CreateClone()` copies in game build `version`.
+    /// From v0.113.0 it clones a dupe's `DupeOf`, the card the dupe
+    /// duplicates (`CardModel.cs` `CreateClone`), so the clone is no dupe:
+    /// a Rust dupe is a copy of that card made for the replay, so the
+    /// template is the dupe without its [`VarKey::IsDupe`] mark. Before
+    /// v0.113.0 `CreateClone` copied the dupe as is, mark included, so a
+    /// dupe Anger's copy left combat after its own play too (sweep seed
+    /// 5192). Round-3 loadout Ironclad v0.114.0 5186: Rust kept the mark and
+    /// a later hand-played copy vanished (discard cs=19 rs=18).
+    #[must_use]
+    pub fn clone_template_for(&self, version: crate::GameVersion) -> Self {
+        let mut template = *self;
+        if version >= crate::GameVersion::V0_113_0 {
+            template.combat_vars.zero(VarKey::IsDupe);
+        }
+        template
+    }
+
+    /// [`Self::create_clone`] of [`Self::clone_template_for`]: C#
+    /// `CardModel.CreateClone()` in game build `version`.
+    #[must_use]
+    pub fn create_clone_for(&self, version: crate::GameVersion) -> Self {
+        self.clone_template_for(version).create_clone()
     }
 
     /// C# `CardModel.IsClone` (`CloneOf != null`): this card was made by
@@ -2342,8 +2378,11 @@ pub fn emit_pile_trace(
 /// site. Real consumers (Headbutt's PendingChoice resolver,
 /// [`draw`] itself, [`discard_pile_into_draw_pile`]) maintain the
 /// invariant in the common path.
-pub fn shuffle(player: &mut PlayerCombatState, rng: &mut CombatRng) {
-    shuffle_for(player, rng, crate::GameVersion::V0_107_1);
+///
+/// `cards` is the card arena the pile's uids index: a deferred-order pile
+/// re-sorts by card content ([`crate::blindfold::canonical_key`]).
+pub fn shuffle(player: &mut PlayerCombatState, cards: &[Card], rng: &mut CombatRng) {
+    shuffle_for(player, cards, rng, crate::GameVersion::V0_107_1);
 }
 
 /// [`shuffle`] for game build `version`. v0.113.0 `UnstableShuffle` draws
@@ -2352,6 +2391,7 @@ pub fn shuffle(player: &mut PlayerCombatState, rng: &mut CombatRng) {
 /// that one draw.
 pub fn shuffle_for(
     player: &mut PlayerCombatState,
+    cards: &[Card],
     rng: &mut CombatRng,
     version: crate::GameVersion,
 ) {
@@ -2365,7 +2405,7 @@ pub fn shuffle_for(
     // Bead `sts2-rs-09x5n` (F2 `HiddenInfoMode::BeliefDraw`, lightspeed
     // `CardPile` port): an order-dissolving mutation on a deferred-draw-order
     // pile re-sorts the unknown middle segment into its canonical
-    // (uid-ascending) form instead of physically shuffling it, consuming NO
+    // (content, then uid) form instead of physically shuffling it, consuming NO
     // RNG — the random CHOICE of draw order is deferred to draw time
     // (`crate::cards::draw`), never sampled here. This covers every caller
     // of `shuffle` uniformly: the auto-reshuffle
@@ -2377,7 +2417,7 @@ pub fn shuffle_for(
     // the root — so there is exactly one canonical ordering in the engine,
     // not two competing definitions.
     if player.deferred_draw_order {
-        crate::blindfold::canonicalize_unknown_middle(player);
+        crate::blindfold::canonicalize_unknown_middle(player, cards);
         return;
     }
     // Fast path: no pins -> identical to the legacy single-call shuffle.
@@ -2450,7 +2490,7 @@ pub fn unknown_middle_uids(player: &PlayerCombatState) -> SmallVec<[CardUid; 32]
 /// (player-KNOWN information — deterministic, no RNG), and
 /// [`PlayerCombatState::pinned_bottom`] still pops last once the middle is
 /// exhausted; but the "unknown" middle segment (kept CANONICAL —
-/// uid-sorted, never physically shuffled — by [`shuffle`] and every other
+/// content-sorted, never physically shuffled — by [`shuffle`] and every other
 /// order-dissolving mutation) draws a uniformly random ELEMENT instead of
 /// always taking the front. A singleton unknown segment draws
 /// deterministically with **no** RNG read (mirrors
@@ -2512,7 +2552,7 @@ pub(crate) fn pop_next_card(player: &mut PlayerCombatState, rng: &mut CombatRng)
 ///
 /// Under [`PlayerCombatState::deferred_draw_order`] the physical top of
 /// the unknown middle is not `draw[0]`: that segment is kept CANONICAL
-/// (uid-sorted), so `draw[0]` is merely its lowest-uid card. "The top
+/// (content-sorted), so `draw[0]` is merely its first card in that order. "The top
 /// card" is the same random variable "the next card drawn" is, so this
 /// delegates to [`pop_next_card`] — a known `pinned_top` card pops
 /// deterministically with no RNG, a >=2-card unknown middle samples
@@ -2611,7 +2651,7 @@ pub(crate) fn peek_top_card_if(
 
 /// Undo the PIN of a top card that [`peek_top_card_if`] SAMPLED and that did
 /// not satisfy its predicate: take it off the physical top, clear its pin and
-/// fold it back into the canonical (uid-sorted) unknown middle. The pile is
+/// fold it back into the canonical (content-sorted) unknown middle. The pile is
 /// then laid out exactly as before the peek; only the RNG cursor moved, and
 /// `chance_outcome_hash` ignores that, so every miss of one peek is the same
 /// search outcome. GH #785 / #894.
@@ -2624,7 +2664,7 @@ pub(crate) fn peek_top_card_if(
 /// Nostalgia) is information the player has and must never be dropped. As a
 /// guard, this is a no-op unless `uid` is the pinned physical top of a
 /// deferred-order pile.
-pub(crate) fn drop_sampled_top_pin(player: &mut PlayerCombatState, uid: CardUid) {
+pub(crate) fn drop_sampled_top_pin(player: &mut PlayerCombatState, cards: &[Card], uid: CardUid) {
     if !player.deferred_draw_order
         || player.draw.first() != Some(&uid)
         || !player.pinned_top.contains(&uid)
@@ -2633,7 +2673,7 @@ pub(crate) fn drop_sampled_top_pin(player: &mut PlayerCombatState, uid: CardUid)
     }
     player.draw.remove(0);
     unpin(player, uid);
-    insert_into_unknown_sorted(player, uid);
+    insert_into_unknown_sorted(player, cards, uid);
 }
 
 /// Remove and return the FIRST draw-pile card, counting from the physical
@@ -2686,7 +2726,7 @@ pub(crate) fn pop_first_card_matching(
 }
 
 /// Insert `uid` into the unknown middle segment of `player.draw`,
-/// preserving canonical (uid-ascending) sortedness, consuming NO RNG (bead
+/// preserving canonical (content, then uid) sortedness, consuming NO RNG (bead
 /// `sts2-rs-09x5n`, F2 `HiddenInfoMode::BeliefDraw`).
 ///
 /// Shared by every "gh#181-family" random-position-into-draw call site
@@ -2701,8 +2741,16 @@ pub(crate) fn pop_first_card_matching(
 ///
 /// Callers are responsible for gating on the flag themselves — this
 /// function unconditionally inserts sorted (it has no "legacy" branch of
-/// its own).
-pub(crate) fn insert_into_unknown_sorted(player: &mut PlayerCombatState, uid: CardUid) {
+/// its own). `cards` is the arena the uids index: the slot is by card
+/// content first ([`crate::blindfold::canonical_key`]), and `uid` must
+/// already be in it.
+pub(crate) fn insert_into_unknown_sorted(
+    player: &mut PlayerCombatState,
+    cards: &[Card],
+    uid: CardUid,
+) {
+    let key = crate::blindfold::canonical_key(cards, uid);
+    let before = |u: &CardUid| crate::blindfold::canonical_key(cards, *u) < key;
     // Stale-pin sweep FIRST — same retain-against-draw sweep
     // [`crate::blindfold::canonicalize_unknown_middle`] and [`shuffle`]
     // perform. Without it, a pin whose card left the pile WITHOUT an
@@ -2715,7 +2763,7 @@ pub(crate) fn insert_into_unknown_sorted(player: &mut PlayerCombatState, uid: Ca
     player.pinned_top.retain(|u| player.draw.contains(u));
     player.pinned_bottom.retain(|u| player.draw.contains(u));
     if player.pinned_top.is_empty() && player.pinned_bottom.is_empty() {
-        let pos = player.draw.partition_point(|&u| u < uid);
+        let pos = player.draw.partition_point(before);
         player.draw.insert(pos, uid);
         return;
     }
@@ -2727,7 +2775,7 @@ pub(crate) fn insert_into_unknown_sorted(player: &mut PlayerCombatState, uid: Ca
         .copied()
         .filter(|u| !top.contains(u) && !bot.contains(u))
         .collect();
-    let pos = middle.partition_point(|&u| u < uid);
+    let pos = middle.partition_point(before);
     middle.insert(pos, uid);
     player.draw.clear();
     player.draw.extend(top);
@@ -3655,7 +3703,7 @@ pub fn discard_pile_into_draw_pile_signaling_for(
     // uid instead of per comparison) replicates .NET's algorithm exactly so
     // the tied run lands at the C# slot.
     presort_draw_for_reshuffle_for(player, cards, version);
-    shuffle_for(player, rng, version);
+    shuffle_for(player, cards, rng, version);
     // Phase 6+: apply_enchantment_shuffle_order(state.draw, is_initial_shuffle=False)
     // Bead `sts2-rs-jlc`: the caller now fires the `after_shuffle`
     // relic-bus channel based on the returned signal.
@@ -3713,7 +3761,7 @@ pub fn shuffle_draw_and_discard_for(
     // `Shuffle` command (Reboot, BottledPotential) routes through the
     // same C# `StableShuffle` -> `list.Sort()` as the auto-reshuffle.
     presort_draw_for_reshuffle_for(player, cards, version);
-    shuffle_for(player, rng, version);
+    shuffle_for(player, cards, rng, version);
 }
 
 /// Number of shuffles that occurred during the most recent
@@ -4716,7 +4764,7 @@ mod tests {
         let before: Vec<u32> = pile_iter(&p, PileKind::Draw).map(CardUid::get).collect();
 
         let mut r = rng();
-        shuffle(&mut p, &mut r);
+        shuffle(&mut p, &[], &mut r);
 
         let after: Vec<u32> = pile_iter(&p, PileKind::Draw).map(CardUid::get).collect();
         // Same multiset.
@@ -4736,7 +4784,7 @@ mod tests {
             p2.draw.push(uid(n));
         }
         let mut r2 = rng();
-        shuffle(&mut p2, &mut r2);
+        shuffle(&mut p2, &[], &mut r2);
         let after2: Vec<u32> = pile_iter(&p2, PileKind::Draw).map(CardUid::get).collect();
         assert_eq!(after, after2, "same seed must produce same permutation");
     }
@@ -5034,7 +5082,7 @@ mod tests {
         expected.draw.push(uid(1));
         presort_draw_for_reshuffle(&mut expected, &store);
         let mut re = rng();
-        shuffle(&mut expected, &mut re);
+        shuffle(&mut expected, &[], &mut re);
         assert_eq!(p.draw.as_slice(), expected.draw.as_slice());
     }
 
@@ -5513,7 +5561,7 @@ mod tests {
             // Pin uid(7) to top.
             pin_top(&mut p, pinned);
             let mut r = crate::dotnet_rng::Rng::new((seed) as i32);
-            shuffle(&mut p, &mut r);
+            shuffle(&mut p, &[], &mut r);
             assert_eq!(
                 p.draw.first().copied(),
                 Some(pinned),
@@ -5541,7 +5589,7 @@ mod tests {
             }
             pin_bottom(&mut p, pinned);
             let mut r = crate::dotnet_rng::Rng::new((seed) as i32);
-            shuffle(&mut p, &mut r);
+            shuffle(&mut p, &[], &mut r);
             assert_eq!(
                 p.draw.last().copied(),
                 Some(pinned),
@@ -5584,7 +5632,7 @@ mod tests {
         assert_eq!(middle_count, 0, "test premise: middle must be empty");
 
         let mut r = crate::dotnet_rng::Rng::new(0xDEAD_BEEF_u32 as i32);
-        shuffle(&mut p, &mut r);
+        shuffle(&mut p, &[], &mut r);
 
         // Result is deterministic: top ++ middle ++ bot
         // = [uid(2), uid(1)] ++ [] ++ [uid(3)].
@@ -5593,7 +5641,7 @@ mod tests {
         // Re-shuffling with a different seed produces the same result —
         // confirms no RNG influence when middle is empty.
         let mut r2 = crate::dotnet_rng::Rng::new(0xBADF00D_u32 as i32);
-        shuffle(&mut p, &mut r2);
+        shuffle(&mut p, &[], &mut r2);
         assert_eq!(
             p.draw.as_slice(),
             &[uid(2), uid(1), uid(3)],
@@ -5614,7 +5662,7 @@ mod tests {
         // pinned_top is in draw-order: index 0 = next-drawn = uid(7), then uid(3).
         assert_eq!(p.pinned_top.as_slice(), &[uid(7), uid(3)]);
         let mut r = crate::dotnet_rng::Rng::new(0xDEAD_BEEF_u32 as i32);
-        shuffle(&mut p, &mut r);
+        shuffle(&mut p, &[], &mut r);
         assert_eq!(p.draw.first().copied(), Some(uid(7)));
         assert_eq!(p.draw.get(1).copied(), Some(uid(3)));
     }
@@ -5632,7 +5680,7 @@ mod tests {
         pin_bottom(&mut p, stale);
         assert_eq!(p.pinned_bottom.as_slice(), &[stale]);
         let mut r = crate::dotnet_rng::Rng::new(0xC0FFEE_u32 as i32);
-        shuffle(&mut p, &mut r);
+        shuffle(&mut p, &[], &mut r);
         assert!(
             p.pinned_bottom.is_empty(),
             "shuffle must drop the stale bottom pin via retain-against-draw"
@@ -5655,7 +5703,7 @@ mod tests {
         assert_eq!(p.pinned_top.as_slice(), &[stale]);
         // First shuffle: retain drops stale (not in draw).
         let mut r = crate::dotnet_rng::Rng::new(0xC0FFEE_u32 as i32);
-        shuffle(&mut p, &mut r);
+        shuffle(&mut p, &[], &mut r);
         assert!(
             p.pinned_top.is_empty(),
             "shuffle must drop the stale pin via retain-against-draw"
@@ -5702,7 +5750,7 @@ mod tests {
             let bot_snapshot = p.pinned_bottom.clone();
 
             let mut r = crate::dotnet_rng::Rng::new((seed) as i32);
-            shuffle(&mut p, &mut r);
+            shuffle(&mut p, &[], &mut r);
 
             // The first |top_snapshot| draw entries must equal top_snapshot.
             let prefix: Vec<CardUid> = p.draw.iter().take(top_snapshot.len()).copied().collect();
@@ -5888,7 +5936,7 @@ mod tests {
             let mut pre: Vec<u32> = p.draw.iter().map(|c| c.get()).collect();
             pre.sort_unstable();
 
-            shuffle(&mut p, &mut rng);
+            shuffle(&mut p, &[], &mut rng);
 
             let mut post: Vec<u32> = p.draw.iter().map(|c| c.get()).collect();
             post.sort_unstable();
@@ -6712,7 +6760,7 @@ mod tests {
         // `shuffle`'s canonicalize-under-`deferred_draw_order` branch does,
         // so the physical front matches `pinned_top` before measuring.
         let mut setup_rng = crate::dotnet_rng::Rng::new(1);
-        shuffle(&mut p, &mut setup_rng);
+        shuffle(&mut p, &[], &mut setup_rng);
 
         let mut rng = crate::dotnet_rng::Rng::new(7);
         let before = rng.counter();
@@ -6806,7 +6854,7 @@ mod tests {
         let mut p = deferred_player_with_draw(&[1, 2, 3, 4, 5]);
         pin_top(&mut p, uid(1));
         let mut setup_rng = crate::dotnet_rng::Rng::new(1);
-        shuffle(&mut p, &mut setup_rng);
+        shuffle(&mut p, &[], &mut setup_rng);
 
         let mut rng = crate::dotnet_rng::Rng::new(7);
         let before = rng.counter();
@@ -6837,8 +6885,8 @@ mod tests {
     //
     // Havoc / Cascade / Distilled Chaos / Mayhem / I Am Invincible /
     // ToastyMittens act on the PHYSICAL top of the draw pile. Under a
-    // deferred-order pile the unknown middle is kept uid-sorted, so its
-    // `draw[0]` is a fixed stand-in (the lowest uid), not the top.
+    // deferred-order pile the unknown middle is kept sorted, so its
+    // `draw[0]` is a fixed stand-in (the first in canonical order), not the top.
 
     #[test]
     fn pop_top_card_multi_card_segment_consumes_rng() {
@@ -7069,7 +7117,7 @@ mod tests {
                 "seed {seed}: a sampled pin"
             );
             sampled.insert(top.get());
-            drop_sampled_top_pin(&mut p, top);
+            drop_sampled_top_pin(&mut p, &[], top);
             assert_eq!(p.draw, before.draw, "seed {seed}");
             assert_eq!(p.pinned_top, before.pinned_top, "seed {seed}");
             assert_eq!(p.pinned_bottom, before.pinned_bottom, "seed {seed}");
@@ -7085,13 +7133,13 @@ mod tests {
         let mut p = deferred_player_with_draw(&[3, 1, 2]);
         pin_top(&mut p, uid(3));
         let known = p.clone();
-        drop_sampled_top_pin(&mut p, uid(1));
+        drop_sampled_top_pin(&mut p, &[], uid(1));
         assert_eq!(p, known, "uid 1 is not the pinned top");
         // ... and the clairvoyant pile is never touched.
         let mut q = player_with_draw(&[3, 1, 2]);
         pin_top(&mut q, uid(3));
         let clair = q.clone();
-        drop_sampled_top_pin(&mut q, uid(3));
+        drop_sampled_top_pin(&mut q, &[], uid(3));
         assert_eq!(q, clair, "flag clear: no-op");
     }
 
@@ -7158,7 +7206,7 @@ mod tests {
         let mut p = deferred_player_with_draw(&[5, 3, 1, 4, 2]);
         let mut rng = crate::dotnet_rng::Rng::new(0x00C0_FFEE);
         let before = rng.counter();
-        shuffle(&mut p, &mut rng);
+        shuffle(&mut p, &[], &mut rng);
         assert_eq!(
             p.draw.as_slice(),
             &[uid(1), uid(2), uid(3), uid(4), uid(5)],
@@ -7177,7 +7225,7 @@ mod tests {
         pin_top(&mut p, uid(5));
         pin_bottom(&mut p, uid(2));
         let mut rng = crate::dotnet_rng::Rng::new(0xBEEF);
-        shuffle(&mut p, &mut rng);
+        shuffle(&mut p, &[], &mut rng);
         assert_eq!(p.pinned_top.as_slice(), &[uid(5)]);
         assert_eq!(p.pinned_bottom.as_slice(), &[uid(2)]);
         assert_eq!(p.draw.as_slice(), &[uid(5), uid(1), uid(3), uid(4), uid(2)]);
@@ -7211,7 +7259,7 @@ mod tests {
     #[test]
     fn insert_into_unknown_sorted_preserves_sortedness_no_rng() {
         let mut p = deferred_player_with_draw(&[1, 2, 4, 5]);
-        insert_into_unknown_sorted(&mut p, uid(3));
+        insert_into_unknown_sorted(&mut p, &[], uid(3));
         assert_eq!(
             p.draw.as_slice(),
             &[uid(1), uid(2), uid(3), uid(4), uid(5)],
@@ -7224,7 +7272,7 @@ mod tests {
         let mut p = deferred_player_with_draw(&[5, 2, 4, 1]);
         pin_top(&mut p, uid(5));
         pin_bottom(&mut p, uid(1));
-        insert_into_unknown_sorted(&mut p, uid(3));
+        insert_into_unknown_sorted(&mut p, &[], uid(3));
         assert_eq!(p.pinned_top.as_slice(), &[uid(5)]);
         assert_eq!(p.pinned_bottom.as_slice(), &[uid(1)]);
         assert_eq!(
@@ -7256,7 +7304,7 @@ mod tests {
             "precondition: the pin entry is stale (card gone from draw, pin not swept)"
         );
 
-        insert_into_unknown_sorted(&mut p, uid(3));
+        insert_into_unknown_sorted(&mut p, &[], uid(3));
 
         // No resurrection: uid(5) lives ONLY in play, not back in draw.
         assert!(

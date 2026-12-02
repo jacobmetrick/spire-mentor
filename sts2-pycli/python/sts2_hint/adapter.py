@@ -351,7 +351,33 @@ def _relic_id_from_wire(raw: dict[str, Any]) -> str | None:
     if not isinstance(raw_id, str) or not raw_id.strip():
         return None
     candidate = raw_id.strip().upper()
-    return candidate if candidate in _registry_names("relic") else None
+    return candidate if candidate in _registry_relic_kind_names() else None
+
+
+@functools.lru_cache(maxsize=1)
+def _registry_relic_kind_names() -> frozenset[str]:
+    """Every build's combat relic ids, for checking a carried ``id`` (GH #1522).
+
+    Not ``"relic"``: that is the combat-ctx embedding's universe, which leaves
+    out the v0.113.0-only relics, so a live board dropped its Wuppy (and the
+    counter that is the pet's ``CurrentHp``), Byrdine, Bath Robes, ...
+    ``"relic_kind_any"`` is what the wire parser takes. Not ``"relic_any"``
+    either: that holds run-only relics (Dowsing Rod) no fight can parse. An
+    engine older than the kind keeps ``"relic"``. The Rust twin is
+    ``sts2_workbench::combat_import::translate_relic``.
+    """
+    try:
+        import sts2_rs  # type: ignore[import-not-found]
+
+        list_names = getattr(sts2_rs, "list_registry_names", None)
+        if list_names is None:
+            return frozenset()
+        try:
+            return frozenset(list_names("relic_kind_any"))
+        except ValueError:
+            return _registry_names("relic")
+    except Exception:
+        return frozenset()
 
 
 #: ``_KNOWN_MONSTER_KINDS`` keyed by :func:`_id_key`: the monster table when
@@ -629,6 +655,13 @@ _POWER_VAR_TO_ENGINE_FIELD = {
 }
 
 
+#: C# power ids (minus ``_POWER``) the engine keeps under another name, as
+#: ``sts2_wire::state_dict::POWER_NAME_ALIASES``. v0.113.0 renamed
+#: ``AmbergrisPower`` to ``ExtraTurnPower`` (The Hanged Man, the Ambergris
+#: potion); the engine keeps ``AMBERGRIS`` for every build.
+POWER_ID_ALIASES: dict[str, str] = {"EXTRA_TURN": "AMBERGRIS"}
+
+
 def _translate_power(raw: dict[str, Any], path: str) -> dict[str, Any]:
     name = _require(raw, "name", path)
     # Prefer the engine power id when the source carries one that is a real
@@ -650,8 +683,11 @@ def _translate_power(raw: dict[str, Any], path: str) -> dict[str, Any]:
     # directly. When ``sts2_rs`` is unavailable the id is trusted as-is.
     raw_id = raw.get("id")
     registry = _registry_power_names()
-    if raw_id and (not registry or raw_id in registry):
-        pid: str | None = raw_id
+    alias = POWER_ID_ALIASES.get(raw_id.removesuffix("_POWER")) if raw_id else None
+    if alias:
+        pid: str | None = alias
+    elif raw_id and (not registry or raw_id in registry):
+        pid = raw_id
     elif raw_id and raw_id.removesuffix("_POWER") in registry:
         # C# canonical id with the ``_POWER`` suffix the Rust registry strips
         # (``BACK_ATTACK_RIGHT_POWER`` → ``BACK_ATTACK_RIGHT``). Must resolve
@@ -1837,6 +1873,7 @@ def _copy_seat_history(src: dict[str, Any], out: dict[str, Any]) -> None:
         "extra_turns_taken_this_combat",
         "cards_drawn_this_combat",
         "cards_generated_this_combat",
+        "card_plays_finished_this_combat",
         "discards_this_turn",
     ):
         n = src.get(key)

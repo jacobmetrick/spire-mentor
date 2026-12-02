@@ -8,6 +8,7 @@ small utilities for response post-processing. Used by ``tests/conftest.py``,
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -17,6 +18,8 @@ import sys
 import threading
 from collections.abc import Iterable
 from typing import Any
+
+import oracle_cache
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PROJECT = os.path.join(REPO_ROOT, "src", "Sts2Headless", "Sts2Headless.csproj")
@@ -566,13 +569,57 @@ ACTIONS: tuple[str, ...] = (
 # ──────────────────────────────────────────────────────────────────────────────
 
 
+class _LazyProc:
+    """``Game.proc`` while a cached session has not started its process (GH #1466).
+
+    Killing, waiting on or polling a process that never ran needs no process,
+    so those answer here: a sweep that kills its game in a ``finally`` does
+    not start C# just to stop it. Anything else (the pipes, the pid) starts
+    the real process, brings it to the session's state and hands it over.
+    """
+
+    def __init__(self, game: Game) -> None:
+        self._game = game
+
+    @property
+    def returncode(self) -> int | None:
+        return -9 if self._game._killed else None
+
+    def kill(self) -> None:
+        self._game._killed = True
+
+    terminate = kill
+
+    def wait(self, timeout: float | None = None) -> int:
+        return -9 if self._game._killed else 0
+
+    def poll(self) -> int | None:
+        return self.returncode
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._game._materialized(), name)
+
+
 class Game:
-    """Wraps the headless C# process. Thread-safe; one game per instance."""
+    """Wraps the headless C# process. Thread-safe; one game per instance.
+
+    With :mod:`oracle_cache` on (``STS2_ORACLE_CACHE=1``, which the pytest
+    suite sets), a command whose request prefix was recorded before is
+    answered from the cache and the process starts only at the first miss.
+    """
+
+    # Class-level defaults, so an instance built with ``object.__new__`` (a test
+    # wiring a stand-in process) is an uncached Game.
+    _proc: Any = None
+    _cache: oracle_cache.Session | None = None
+    _killed = False
+    _spawn_env: dict[str, str] | None = None
 
     def __init__(self, *, forward_stderr: bool = False, watch_stderr: str | None = None):
         """
         Args:
             forward_stderr: Echo each drained child stderr line to our own.
+                Such a session never uses the cache: it is there to be watched.
             watch_stderr: Regex; drained lines matching it are RETAINED and
                 readable via :meth:`stderr_watch`. ``_WORLD_ERROR_RE`` only
                 catches lines naming an exception TYPE, so a world failure that
@@ -581,7 +628,8 @@ class Game:
                 where the option task parked rather than faulted and the state
                 effect was silently dropped. The event/option coverage harness
                 (GH #313) must assert on those, so it needs a way to see any
-                marker, not just exceptions.
+                marker, not just exceptions. Such a session never uses the
+                cache either.
         """
         if not oracle_available():
             raise OracleUnavailable(
@@ -596,16 +644,8 @@ class Game:
         game_dir = _resolve_game_dir() if GAME_VERSION == LEGACY_GAME_VERSION else None
         if game_dir:
             env["STS2_GAME_DIR"] = game_dir
-        self.proc = subprocess.Popen(
-            _spawn_cmd(),
-            stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True,
-            bufsize=1,
-            env=env,
-            cwd=REPO_ROOT,
-        )
+        self._spawn_env = env
+        self._forward_stderr = forward_stderr
         self._lock = threading.Lock()
         self.step = 0
         self._reply_timeout = reply_timeout()
@@ -621,6 +661,44 @@ class Game:
         self._world_error_sample: list[str] = []
         self._watch_re = re.compile(watch_stderr) if watch_stderr else None
         self._watch_hits: list[str] = []
+        #: The game build the running oracle links against (checked on spawn).
+        self.game_version: str = GAME_VERSION
+
+        if not forward_stderr and watch_stderr is None:
+            self._cache = oracle_cache.open_session(
+                REPO_ROOT,
+                GAME_VERSION,
+                lib_dir(),
+                env,
+            )
+        if self._cache is None or not self._cache.replay:
+            self._spawn()
+
+    @property
+    def proc(self) -> Any:
+        """The C# process (a :class:`_LazyProc` until a cached session starts it)."""
+        if self._proc is None:
+            return _LazyProc(self)
+        return self._proc
+
+    @proc.setter
+    def proc(self, value: Any) -> None:
+        self._proc = value
+
+    def _spawn(self) -> None:
+        """Start the C# process and wait for its ``ready`` line."""
+        self._proc = subprocess.Popen(
+            _spawn_cmd(),
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            bufsize=1,
+            env=self._spawn_env,
+            cwd=REPO_ROOT,
+        )
+        proc = self._proc
+        forward_stderr = self._forward_stderr
 
         # ALWAYS drain the child's stderr on a daemon thread — never leave the
         # PIPE unread. The headless can emit unbounded error logs (e.g. a task
@@ -638,8 +716,8 @@ class Game:
         # deaths). Classify while draining so the count is always available,
         # whether or not anybody asked for the echo.
         def _drain() -> None:
-            assert self.proc.stderr is not None
-            for line in self.proc.stderr:
+            assert proc.stderr is not None
+            for line in proc.stderr:
                 text = line.rstrip()
                 if is_world_error_line(text):
                     with self._err_lock:
@@ -656,7 +734,12 @@ class Game:
         self._drain_thread = threading.Thread(target=_drain, daemon=True)
         self._drain_thread.start()
 
-        ready = self._read_deadline("startup")
+        try:
+            ready = self._read_deadline("startup")
+        except BaseException:
+            if self._cache is not None:
+                self._cache.poison()
+            raise
         if ready.get("type") != "ready":
             raise RuntimeError(f"Expected ready, got: {ready}")
         # Builds before GH #789 do not report a version; they are all v0.107.1.
@@ -667,8 +750,44 @@ class Game:
                 f"the headless oracle was built for {built_for} but {GAME_VERSION} was "
                 f"selected ({GAME_VERSION_ENV}); build it with `just build-cs {GAME_VERSION}`"
             )
-        #: The game build the running oracle links against.
-        self.game_version: str = built_for
+        self.game_version = built_for
+
+    def _materialize(self) -> None:
+        """Start the process of a session the cache answered so far, at its state.
+
+        Re-sends every command the cache answered and checks each reply against
+        the one served. A difference means the cache was stale or the oracle is
+        not deterministic there: the entries from that step on are dropped and
+        :class:`oracle_cache.OracleCacheStale` is raised, since the caller
+        already acted on the cached replies.
+        """
+        cache = self._cache
+        assert cache is not None
+        try:
+            self._spawn()
+            for i, (cmd, _key, served) in enumerate(cache.served):
+                reply = self._send_raw(cmd, f"replay {i + 1}/{len(cache.served)}")
+                if hashlib.sha256(oracle_cache.encode_reply(reply)).digest() != served:
+                    cache.drop_from(i)
+                    raise oracle_cache.OracleCacheStale(
+                        f"the oracle cache served a reply at step {i + 1} ({cmd.get('cmd')}) "
+                        f"that the process answers differently; dropped the entries from "
+                        f"there. Rerun, or set {oracle_cache.CACHE_ENV}=refresh (or =0) to "
+                        f"run the oracle for real"
+                    )
+        except BaseException:
+            cache.poison()
+            raise
+        cache.served.clear()
+
+    def _materialized(self) -> Any:
+        """The real process, started (and brought to the session's state) if need be."""
+        with self._lock:
+            if self._proc is None:
+                if self._killed:
+                    raise RuntimeError("EOF from game process")
+                self._materialize()
+            return self._proc
 
     # ── Observability ────────────────────────────────────────────────────────
 
@@ -706,7 +825,12 @@ class Game:
             ``{"count": int, "sample": [str, ...]}`` — an exact count and up to
             :data:`_WORLD_ERROR_SAMPLE_MAX` verbatim lines.
         """
-        if self.proc.poll() is not None:
+        if self._proc is None:
+            # A cached session whose process never started: every entry it was
+            # served comes from a session that ended with no world error
+            # (`close()` writes no other), and the count only grows.
+            return {"count": 0, "sample": []}
+        if self._proc.poll() is not None:
             self._drain_thread.join(timeout=drain_timeout)
         with self._err_lock:
             return {"count": self._world_error_count, "sample": list(self._world_error_sample)}
@@ -732,9 +856,9 @@ class Game:
     # ── Low-level I/O ────────────────────────────────────────────────────────
 
     def _read(self) -> dict[str, Any]:
-        assert self.proc.stdout is not None
+        assert self._proc.stdout is not None
         while True:
-            line = self.proc.stdout.readline().strip()
+            line = self._proc.stdout.readline().strip()
             if not line:
                 if self._hung is not None:
                     raise OracleHang(
@@ -759,7 +883,7 @@ class Game:
 
         def _fire() -> None:
             self._hung = pending
-            self.proc.kill()
+            self._proc.kill()
 
         timer = threading.Timer(self._reply_timeout, _fire)
         timer.daemon = True
@@ -776,14 +900,38 @@ class Game:
             OracleHang: the process gave no reply within :func:`reply_timeout`.
         """
         with self._lock:
-            assert self.proc.stdin is not None
             self.step += 1
-            self.proc.stdin.write(json.dumps(cmd) + "\n")
-            self.proc.stdin.flush()
             what = cmd.get("cmd", "?")
             if cmd.get("action") is not None:
                 what = f"{what} {cmd['action']}"
-            return self._read_deadline(f"step {self.step} ({what})")
+            cache = self._cache
+            if cache is None:
+                if self._proc is None:  # a cached session that was closed
+                    raise RuntimeError("EOF from game process")
+                return self._send_raw(cmd, f"step {self.step} ({what})")
+            key = cache.advance(cmd)
+            if self._proc is None:
+                if self._killed:
+                    raise RuntimeError("EOF from game process")
+                if key is not None:
+                    hit = cache.lookup(key, cmd)
+                    if hit is not None:
+                        return hit
+                self._materialize()
+            try:
+                reply = self._send_raw(cmd, f"step {self.step} ({what})")
+            except BaseException:
+                cache.poison()
+                raise
+            cache.record(key, reply)
+            return reply
+
+    def _send_raw(self, cmd: dict[str, Any], pending: str) -> dict[str, Any]:
+        """Write ``cmd`` to the running process and read its reply (lock held)."""
+        assert self._proc.stdin is not None
+        self._proc.stdin.write(json.dumps(cmd) + "\n")
+        self._proc.stdin.flush()
+        return self._read_deadline(pending)
 
     # ── High-level commands ──────────────────────────────────────────────────
 
@@ -1016,17 +1164,29 @@ class Game:
     # ── Lifecycle ────────────────────────────────────────────────────────────
 
     def close(self) -> None:
-        try:
-            if self.proc.stdin is not None and not self.proc.stdin.closed:
-                self.proc.stdin.write('{"cmd":"quit"}\n')
-                self.proc.stdin.flush()
-        except (BrokenPipeError, OSError):
-            pass
-        try:
-            self.proc.terminate()
-            self.proc.wait(timeout=5)
-        except Exception:
-            self.proc.kill()
+        proc = self._proc
+        cache, self._cache = self._cache, None
+        if proc is not None:
+            try:
+                if proc.stdin is not None and not proc.stdin.closed:
+                    proc.stdin.write('{"cmd":"quit"}\n')
+                    proc.stdin.flush()
+            except (BrokenPipeError, OSError):
+                pass
+            try:
+                proc.terminate()
+                proc.wait(timeout=5)
+            except Exception:
+                proc.kill()
+        if cache is not None:
+            if proc is not None:
+                # A session whose world threw is not written: what it printed may
+                # depend on timing, and `world_errors()` of a replay reports none.
+                self._drain_thread.join(timeout=2.0)
+                with self._err_lock:
+                    if self._world_error_count:
+                        cache.poison()
+            cache.commit()
 
     # ── Auto-play helpers ────────────────────────────────────────────────────
 

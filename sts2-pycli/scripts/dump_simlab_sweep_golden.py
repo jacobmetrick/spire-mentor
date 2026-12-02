@@ -156,7 +156,9 @@ def main() -> None:
         "sweeps": [_record(AXIS_SPEC, "random"), _record(_start_state_spec(), "random")],
     }
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(json.dumps(doc, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    args.out.write_text(
+        json.dumps(doc, indent=1, sort_keys=True) + "\n", encoding="utf-8", newline="\n"
+    )
     n = sum(len(s["rows"]) for s in doc["sweeps"])
     print(f"wrote {args.out} ({n} rows)")
 

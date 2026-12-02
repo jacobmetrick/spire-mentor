@@ -31,7 +31,9 @@ pub(crate) fn on_after_player_turn_start_pendulum(state: &mut CombatState) -> Ef
         return EffectResult::NotImplemented;
     };
     relic.counter = relic.counter.saturating_add(1) % PENDULUM_TURNS;
-    if relic.counter == 0 {
+    let fire = relic.counter == 0;
+    state.combat_log.pendulum_ticked_this_combat = true;
+    if fire {
         // C# `CardPileCmd.Draw(fromHandDraw = false)`: nothing once the combat
         // is ending, vetoed by NoDraw/Fiddle.
         let _ = state.draw_into_hand_card_effect(1);
@@ -82,6 +84,7 @@ pub(crate) fn on_before_hand_draw_pendulum(state: &mut CombatState) -> EffectRes
         return EffectResult::NotImplemented;
     };
     relic.counter = relic.counter.saturating_add(1) % PENDULUM_TURNS;
+    state.combat_log.pendulum_ticked_this_combat = true;
     EffectResult::Resolved
 }
 

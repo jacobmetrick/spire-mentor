@@ -1958,7 +1958,8 @@ mod tests {
         // heuristic has a row for `UsePotionOutOfCombat` / `DiscardPotion`.
         assert!(!rm.run_state.ooc_potion_actions, "potion popup flag");
         // GH #1619 / #1621: no run-PPO champion or heuristic has a row for
-        // the Smith / Cook cancel or sees a pick-N select's picks unapplied.
+        // the Smith / Cook cancel. (A pick-N transform holds its picks on
+        // every run; they read `transform_pick_deck_indices`.)
         assert!(
             !rm.run_state.deck_select_screens,
             "deck select screens flag"

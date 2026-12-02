@@ -428,6 +428,9 @@ function AppBody() {
   // phone folds the bar into TopBar's labelled "Menu" button instead.
   const barSheet = phoneLandscape && phone == null;
   const [chromeOpen, setChromeOpen] = useState(false);
+  // The tool dock's slot the Board portals its combat tool row into (see
+  // `toolDock` below and Board's `toolSlot`).
+  const [toolSlot, setToolSlot] = useState<HTMLDivElement | null>(null);
   const topbarHidden = barSheet && !chromeOpen;
   const [sideOpen, setSideOpen] = useState<boolean | null>(null);
   const sideVisible = sideOpen ?? !narrow;
@@ -2415,6 +2418,119 @@ function AppBody() {
   const reportId = new URLSearchParams(window.location.search).get("report");
   if (reportId) return <BugReportView id={reportId} />;
 
+  // ---- the workbench's tool rows (GH #1743) ----
+  // Two rows of workbench chrome frame the screen box during a live run: the
+  // run bar above the HUD band (analyze · the live combat budget · the build
+  // tag) and the tool dock under the screen (this screen's AI verbs: the
+  // Board's combat tool row, portalled in, or the off-combat best / play to
+  // end). Both are mounted for the WHOLE run and have a fixed height, whatever
+  // they hold, so the screen box — and with it a fight's stage, which the
+  // scene zooms to — is the same rect on every screen, from the first event to
+  // game over. It used to be anything but: the combat tool row (two lines,
+  // 110px on a desktop) lived inside the Board, so a fight's stage was 110px
+  // shorter than the reward before it and the map after it, and the budget
+  // bar mounted 0.7s into the run and unmounted at game over, sliding every
+  // screen 40px down and back. In "AI plays" those changes come several times
+  // a second.
+  //
+  // On a short viewport the run bar's items fold into the dock instead: one
+  // row there, not two (the board is starving for height; see
+  // responsive.css's compact chrome). A phone shows neither row (phone.css).
+  const liveRun = mode === "play" && live != null;
+  const hudDeck = combatState?.player?.deck ?? [];
+  const runbarInDock = liveRun && short;
+  // Off-combat autoplay: take the policy's best option here, or play the
+  // whole run out. Combat has its own controls (Board's tool row).
+  const showAuto = liveRun && runMode
+    && combatState?.decision !== "combat_play" && combatState?.decision !== "game_over";
+  // GH #801: a run on a non-default game build says so, quietly -- the same
+  // seed is a different run on the beta.
+  const versionTag = liveRun && liveGameVersion && liveGameVersion !== LEGACY_GAME_VERSION
+    ? liveGameVersion : null;
+  const runItems = (
+    <>
+      {hudDeck.length > 0 && !analyzeInTopbar && (
+        <button type="button" onClick={openAnalysis} title={t("grade this deck: damage / block / velocity")}
+          style={{ padding: "2px 8px", border: "1px solid var(--border)", borderRadius: 4,
+            background: "var(--bg)", cursor: "pointer", font: "inherit" }}>
+          {t("📊 analyze")}
+        </button>
+      )}
+      {/* Combat budget of a LIVE play-to-end run, editable in place.
+          `appliedBudget` is what marks the run as run-mode driven, so this
+          never appears over a hand-played run that has no combat agent to
+          retarget. It stays up in combat — combat is exactly where you
+          notice the run going badly and want to search harder. */}
+      {liveRun && live.decision !== "game_over" && appliedBudget && (
+        <span className="wb-runbar-group">
+          <CombatBudget
+            preset={combatPreset} monsterSims={monsterSims} bossSims={bossSims}
+            threads={faithfulThreads}
+            onPreset={setCombatPreset} onMonsterSims={setMonsterSims} onBossSims={setBossSims}
+            pending={
+              monsterSims !== appliedBudget.monster || bossSims !== appliedBudget.boss
+                ? { monster: monsterSims, boss: bossSims }
+                : null
+            }
+            onApply={applyBudget}
+          />
+          <span style={{ color: "var(--muted)", fontSize: 11 }}>
+            {t("searching at {monster}/{boss}", { monster: appliedBudget.monster, boss: appliedBudget.boss })}
+          </span>
+        </span>
+      )}
+      {versionTag && (
+        <span data-testid="run-game-version" title={t("this run plays a non-default game build")}
+          style={{ marginLeft: "auto", color: "var(--muted)" }}>
+          {gameVersionLabel(versionTag)}
+        </span>
+      )}
+    </>
+  );
+  // A live run keeps its run bar (unless it folded into the dock); replay
+  // shows one only for something to put in it.
+  const showRunbar = liveRun ? !runbarInDock : hudDeck.length > 0 && !analyzeInTopbar;
+  const toolDock = liveRun && phone == null && (
+    <div className="mono wb-tooldock" data-testid="tool-dock">
+      <div className="wb-tooldock-slot" ref={setToolSlot} />
+      {showAuto && (
+        // Reserve width for the widest control set (best · play-to-end ·
+        // stop) so what follows doesn't jump sideways when stop / resume swap.
+        <span className="wb-runbar-group" style={{ gap: 4, minWidth: 300 }}>
+          <button type="button" onClick={playBestChoice} disabled={autoRunning}
+            title={t("take the recommended best option for this screen (G / A)")}
+            style={{ padding: "2px 8px", border: "1px solid var(--border)", borderRadius: 4,
+              background: "var(--bg)", cursor: autoRunning ? "default" : "pointer", font: "inherit" }}>
+            {t("▶ best (G)")}
+          </button>
+          <button type="button" onClick={playToEnd} disabled={autoRunning}
+            title={t("play the whole run out — map, rewards, fights, bosses — until it ends or you press Esc (F)")}
+            style={{ padding: "2px 8px", border: "1px solid var(--border)", borderRadius: 4,
+              background: "var(--bg)", cursor: autoRunning ? "default" : "pointer", font: "inherit" }}>
+            {t("⏭ play to end (F)")}
+          </button>
+          {autoRunning && (
+            <button type="button" onClick={() => { stopAutoRef.current = true; }}
+              title={t("stop autoplay (Esc)")}
+              style={{ padding: "2px 8px", border: "1px solid var(--hp)", borderRadius: 4,
+                background: "var(--bg)", color: "var(--hp)", cursor: "pointer", font: "inherit" }}>
+              {t("⏹ stop (Esc)")}
+            </button>
+          )}
+          {autoPaused && !autoRunning && live.decision !== "game_over" && (
+            <button type="button" onClick={() => runAutoplay()}
+              title={t("resume playing this run to the end")}
+              style={{ padding: "2px 8px", border: "1px solid var(--border)", borderRadius: 4,
+                background: "var(--bg)", cursor: "pointer", font: "inherit" }}>
+              {t("⏵ resume")}
+            </button>
+          )}
+        </span>
+      )}
+      {runbarInDock && runItems}
+    </div>
+  );
+
   return (
     <HintsQuiet quiet={ai.quiet}>
     <EffectsProvider autoplaying={autoRunning}>
@@ -2606,111 +2722,24 @@ function AppBody() {
               </div>
             );
           })()}
-          {/* Combat budget of a LIVE play-to-end run, editable in place.
-              `appliedBudget` is what marks the run as run-mode driven, so this
-              never appears over a hand-played run that has no combat agent to
-              retarget. Deliberately outside the tool band below, which hides
-              itself in combat — combat is exactly where you notice the run
-              going badly and want to search harder. */}
-          {mode === "play" && live && live.decision !== "game_over" && appliedBudget && (
-            <div className="mono" style={{ display: "flex", gap: 8, alignItems: "center",
-              padding: "4px 16px", borderBottom: "1px solid var(--border)", flexWrap: "wrap", fontSize: 12 }}>
-              <CombatBudget
-                preset={combatPreset} monsterSims={monsterSims} bossSims={bossSims}
-                threads={faithfulThreads}
-                onPreset={setCombatPreset} onMonsterSims={setMonsterSims} onBossSims={setBossSims}
-                pending={
-                  monsterSims !== appliedBudget.monster || bossSims !== appliedBudget.boss
-                    ? { monster: monsterSims, boss: bossSims }
-                    : null
-                }
-                onApply={applyBudget}
-              />
-              <span style={{ color: "var(--muted)", fontSize: 11 }}>
-                {t("searching at {monster}/{boss}", { monster: appliedBudget.monster, boss: appliedBudget.boss })}
-              </span>
-            </div>
-          )}
           {(() => {
             // Persistent game HUD band above every screen (HP / gold / relics
             // persist across the run) — the drawn in-viewport bar (GameHud),
-            // preceded by a slim WORKBENCH tool row for the controls that do
-            // not exist in the real game's band (autoplay, analyze). Map and
+            // preceded by the slim WORKBENCH run bar for the controls that do
+            // not exist in the real game's band (`runItems` above). Map and
             // deck stay in the band: the game's bar has both.
-            const cur = (mode === "play" ? live : step)?.state;
+            const cur = combatState;
             // The belt's Use / Discard: a live fight the player is driving.
             const livePotions = mode === "play" && live?.decision === "combat_play" && !autoRunning;
             const p = cur?.player;
             if (!p || p.hp == null) return null;
-            const deck = p.deck ?? [];
-            // Off-combat autoplay: take the policy's best option here, or play
-            // the whole run out. Combat has its own controls (Board); these
-            // only show on non-combat play screens.
-            const showAuto = mode === "play" && live && runMode
-              && cur.decision !== "combat_play" && cur.decision !== "game_over";
-            // GH #801: a run on a non-default game build says so, quietly --
-            // the same seed is a different run on the beta.
-            const versionTag = mode === "play" && live && liveGameVersion
-              && liveGameVersion !== LEGACY_GAME_VERSION ? liveGameVersion : null;
             return (
               <>
-                {(showAuto || versionTag || (deck.length > 0 && !analyzeInTopbar)) && (
-                  <div className="mono wb-runbar" style={{ display: "flex", gap: 8, alignItems: "center",
-                    padding: "4px 16px", borderBottom: "1px solid var(--border)", flexWrap: "wrap", fontSize: 12 }}>
-                    {showAuto && (
-                      // Reserve width for the widest control set (best ·
-                      // play-to-end · stop) so the analyze control after this
-                      // group doesn't jump sideways when stop / resume swap.
-                      <span style={{ display: "inline-flex", gap: 4, minWidth: 300 }}>
-                        <button type="button" onClick={playBestChoice} disabled={autoRunning}
-                          title={t("take the recommended best option for this screen (G / A)")}
-                          style={{ padding: "2px 8px", border: "1px solid var(--border)", borderRadius: 4,
-                            background: "var(--bg)", cursor: autoRunning ? "default" : "pointer", font: "inherit" }}>
-                          {t("▶ best (G)")}
-                        </button>
-                        <button type="button" onClick={playToEnd} disabled={autoRunning}
-                          title={t("play the whole run out — map, rewards, fights, bosses — until it ends or you press Esc (F)")}
-                          style={{ padding: "2px 8px", border: "1px solid var(--border)", borderRadius: 4,
-                            background: "var(--bg)", cursor: autoRunning ? "default" : "pointer", font: "inherit" }}>
-                          {t("⏭ play to end (F)")}
-                        </button>
-                        {autoRunning && (
-                          <button type="button" onClick={() => { stopAutoRef.current = true; }}
-                            title={t("stop autoplay (Esc)")}
-                            style={{ padding: "2px 8px", border: "1px solid var(--hp)", borderRadius: 4,
-                              background: "var(--bg)", color: "var(--hp)", cursor: "pointer", font: "inherit" }}>
-                            {t("⏹ stop (Esc)")}
-                          </button>
-                        )}
-                        {autoPaused && !autoRunning && live && live.decision !== "game_over" && (
-                          <button type="button" onClick={() => runAutoplay()}
-                            title={t("resume playing this run to the end")}
-                            style={{ padding: "2px 8px", border: "1px solid var(--border)", borderRadius: 4,
-                              background: "var(--bg)", cursor: "pointer", font: "inherit" }}>
-                            {t("⏵ resume")}
-                          </button>
-                        )}
-                      </span>
-                    )}
-                    {deck.length > 0 && (
-                      <button type="button" onClick={openAnalysis} title={t("grade this deck: damage / block / velocity")}
-                        style={{ padding: "2px 8px", border: "1px solid var(--border)", borderRadius: 4,
-                          background: "var(--bg)", cursor: "pointer", font: "inherit" }}>
-                        {t("📊 analyze")}
-                      </button>
-                    )}
-                    {versionTag && (
-                      <span data-testid="run-game-version" title={t("this run plays a non-default game build")}
-                        style={{ marginLeft: "auto", color: "var(--muted)" }}>
-                        {gameVersionLabel(versionTag)}
-                      </span>
-                    )}
-                  </div>
-                )}
+                {showRunbar && <div className="mono wb-runbar">{runItems}</div>}
                 {/* Map is always available from the band — the act map can be
                     inspected from any screen (combat, card reward, shop, …). */}
                 <GameHud state={cur} onOpenMap={openMap}
-                  onOpenDeck={deck.length > 0 ? () => { emitUi("screenOpen"); setDeckOpen(true); } : undefined}
+                  onOpenDeck={hudDeck.length > 0 ? () => { emitUi("screenOpen"); setDeckOpen(true); } : undefined}
                   {...(livePotions ? {
                     scores: live?.scores,
                     onUsePotion: (slot: number) => liveAction("use_potion", { potion_index: slot }),
@@ -2724,7 +2753,7 @@ function AppBody() {
               (height:100%) so its End Turn action bar pins to the bottom. */}
           {/* `position: relative` anchors the room-reveal overlay below to this
               box, so a chest covers the screen you landed on and nothing else. */}
-          <div style={{ position: "relative", flex: 1, minHeight: 0, overflow: "auto" }}>
+          <div data-testid="screen-box" style={{ position: "relative", flex: 1, minHeight: 0, overflow: "auto" }}>
           {/* Phone: the inspect sheet for a screen with no board (the map,
               shop, rewards, events), so a relic tap explains the relic
               everywhere. In combat the Board hosts it on its stage. */}
@@ -2802,7 +2831,8 @@ function AppBody() {
                   showScores={showScores}
                   moveGrade={moveGrade}
                   hintConfig={advisors ? hintConfig : undefined}
-                  onHintConfig={setHintConfig} />
+                  onHintConfig={setHintConfig}
+                  toolSlot={toolSlot} />
               )}
               {live && live.decision === "map_select" && (() => {
                 const ms = live.state as unknown as {
@@ -2863,6 +2893,7 @@ function AppBody() {
             </>
           )}
           </div>
+          {toolDock}
         </div>
         {count > 0 && <Timeline idx={idx} count={count} entries={entries} marks={coachMarks} onSeek={(i) => setIdx(Math.max(0, Math.min(count - 1, i)))} />}
         {/* Debug drawer, docked at the bottom of the left column. A fixed-height

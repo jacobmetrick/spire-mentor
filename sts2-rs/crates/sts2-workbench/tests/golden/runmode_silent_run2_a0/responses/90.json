@@ -1,3 +1,47 @@
 {
- "detail": "choice ranker only available at an in-combat card-select"
+ "act": 1,
+ "candidates": [
+  {
+   "is_best": true,
+   "key": "choice:0",
+   "label": "DEFEND_SILENT",
+   "q": 1.1463,
+   "visits": 12,
+   "win_prob": 1.0
+  },
+  {
+   "is_best": false,
+   "key": "choice:1",
+   "label": "STRIKE_SILENT",
+   "q": 1.1475,
+   "visits": 12,
+   "win_prob": 1.0
+  },
+  {
+   "is_best": false,
+   "key": "choice:2",
+   "label": "STRIKE_SILENT",
+   "q": 1.1489,
+   "visits": 12,
+   "win_prob": 1.0
+  },
+  {
+   "is_best": false,
+   "key": "choice:3",
+   "label": "FINISHER",
+   "q": 1.1472,
+   "visits": 12,
+   "win_prob": 1.0
+  }
+ ],
+ "config": {
+  "c_puct": 2.5,
+  "depth": 200,
+  "draw_widening_c": 2.0,
+  "hidden_info": "beliefdraw",
+  "seed": 1,
+  "sims": 48,
+  "threads": 1
+ },
+ "decision": "card_select"
 }

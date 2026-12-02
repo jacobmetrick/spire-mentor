@@ -17,10 +17,6 @@ export interface Ui {
   autoplay_armed: boolean;
   autobattle_on: boolean;
   speed: string;
-  /** The advisor brain switch (mod protocol v5.2): shown where the advisor's
-   *  Instinct can play this run, or while Instinct is still chosen. Optional:
-   *  an older mod's `ui` has none. */
-  brain?: { show: boolean; value: string; label: string };
   partner_go: { show: boolean; waiting: boolean; seconds: number };
   advisor_status: string;
   build_elapsed: string | null;

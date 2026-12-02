@@ -94,6 +94,13 @@ from full_state_diff import (
 from parity_audit import assert_wheel_fresh, cs_version_namespace
 from parity_fuzz import _csharp_card_id
 from parity_fuzz_scenario import Loadout, generate_loadout
+from relic_status_parity import (
+    DEFERRED_RELICS,
+    csharp_relic_statuses,
+    diff_relic_status,
+    non_normal,
+    rust_relic_statuses,
+)
 from run_parity import (
     Divergence,
     RunResult,
@@ -484,6 +491,42 @@ def _graft_loadout(g: Any, r: Any, lo: Loadout, rs_view: dict[str, Any]) -> list
     return problems
 
 
+def parse_force_event(spec: str) -> tuple[str, tuple[int, ...]]:
+    """``--force-event`` ``ENTRY[:I[,J...]]``: the C# event entry and the
+    option path to click (default: none, the policy picks)."""
+    entry, _, path = spec.partition(":")
+    return entry.strip().upper(), tuple(int(i) for i in path.split(",") if i.strip())
+
+
+def _force_event(
+    g: Any, r: Any, entry: str, path: tuple[int, ...]
+) -> tuple[dict[str, Any], dict[str, Any]] | str:
+    """Enter event ``entry`` on both engines and click ``path``.
+
+    Returns the two views after the last click, or what went wrong. Both
+    engines enter it as a room from the map: C# ``enter_room``, Rust
+    ``RustGame.enter_event`` (``RunManager.debug_enter_event``). Neither
+    draws RNG, and both advance the act's event cursor by one, as C#'s
+    ``RunManager.EnterRoom`` does for any event room (``MarkRoomVisited``,
+    ``RunManager.cs:1340``), so the walk's later event rolls stay in lockstep.
+    Without that step on the Rust side the next event differed (seed 1
+    Ironclad, v0.113.0: C# Wellspring, Rust Room Full of Cheese, with or
+    without a Wuppy).
+    """
+    cs_view = g.enter_room("event", event=entry)
+    if _is_err(cs_view):
+        return f"C# enter_room {entry!r}: {cs_view.get('message')!r}"
+    rs_view = r.enter_event(entry)
+    if _is_err(rs_view):
+        return f"Rust enter_event {entry!r}: {rs_view.get('error') or rs_view.get('message')!r}"
+    for i in path:
+        cs_view = g.act("choose_option", option_index=i)
+        rs_view = r.act("choose_option", option_index=i)
+        if _is_err(cs_view) or _is_err(rs_view):
+            return f"choose_option {i}: cs={cs_view.get('message')!r} rs={rs_view.get('error')!r}"
+    return cs_view, rs_view
+
+
 @dataclass
 class InvRun:
     """One invincible-lockstep run: a ``run_parity.RunResult`` plus the extra
@@ -511,6 +554,14 @@ class InvRun:
     checkpoints: list[int] = field(default_factory=list)
     # ``random_loadout``: what the run was grafted with.
     loadout: Loadout | None = None
+    # ``force_event``: the step the event was forced at, once it was.
+    forced_event_step: int | None = None
+    # ``--relic-status`` (GH #1922): the first step where a relic's icon status
+    # differs (``relic_status_parity``), the steps compared, and how many
+    # non-``normal`` C# statuses those steps held (the axis's coverage).
+    relic_status_split: RelicStatusSplit | None = None
+    relic_status_steps: int = 0
+    relic_status_lit: int = 0
     # A one-sided C# reject's ``stack_trace`` (GH #1147): printed by the sweep
     # too, so a sweep-only harness exception names its throwing frame.
     cs_stack: str | None = None
@@ -519,6 +570,47 @@ class InvRun:
     # ``stale_cs_select``, ``architect_victory``, ``hp_peel``), so a sweep shows
     # which skips still fire and why.
     skips: Counter = field(default_factory=Counter)
+
+
+@dataclass
+class RelicStatusSplit:
+    """The earliest relic icon status mismatch of a run (``--relic-status``)."""
+
+    step: int
+    act: int
+    phase: str
+    lines: list[str]  # ``relic_status[ID]: cs=.. rs=..``
+
+    @property
+    def classes(self) -> str:
+        """The mismatching relics with their statuses, for bucketing."""
+        return ",".join(line.removeprefix("relic_status") for line in self.lines[:3])
+
+    def __str__(self) -> str:
+        return f"act{self.act} {self.phase}@{self.step}: {self.lines[:3]}"
+
+
+def relic_status_step(
+    out: InvRun,
+    step: int,
+    phase: str,
+    cs_view: dict[str, Any],
+    r: Any,
+    skip: frozenset[str] = frozenset(),
+) -> None:
+    """Compare the relic icon statuses at one step where both engines show the
+    same phase and relics; record the run's first mismatch on ``out``. Relics
+    in ``skip`` (canon ids) are not compared."""
+    cs = csharp_relic_statuses(cs_view)
+    if cs is None:
+        return
+    out.relic_status_steps += 1
+    out.relic_status_lit += non_normal(cs)
+    if out.relic_status_split is not None:
+        return
+    lines = diff_relic_status(cs, rust_relic_statuses(r.rm.relic_states()), skip=skip)
+    if lines:
+        out.relic_status_split = RelicStatusSplit(step, out.max_act, phase, lines)
 
 
 @dataclass
@@ -612,12 +704,13 @@ class CheckpointStale(RuntimeError):
 class _RustRecorder:
     """Pass-through over the Rust backend that logs every state-changing call.
 
-    ``start``, ``act`` and ``set_player`` are the only calls the lockstep makes
-    that move the Rust run (every pick goes through ``act``); everything else it reads is a query. Replaying the log on a fresh
+    ``start``, ``act``, ``set_player`` and ``enter_event`` are the only calls
+    the lockstep makes that move the Rust run (every pick goes through
+    ``act``); everything else it reads is a query. Replaying the log on a fresh
     backend rebuilds the same run, because the engine is deterministic.
     """
 
-    _MUTATORS = frozenset({"start", "act", "set_player"})
+    _MUTATORS = frozenset({"start", "act", "set_player", "enter_event"})
 
     def __init__(self, inner: Any) -> None:
         self._inner = inner
@@ -746,6 +839,9 @@ def run_one_invincible(
     branch: int = 0,
     survival_policy: bool = True,
     random_loadout: bool = False,
+    relic_status: bool = False,
+    relic_status_skip: frozenset[str] = frozenset(),
+    force_event: tuple[str, tuple[int, ...]] | None = None,
 ) -> InvRun:
     """Drive a single invincible lockstep run; return an :class:`InvRun`.
 
@@ -772,6 +868,17 @@ def run_one_invincible(
     ``random_loadout`` replaces the deck, potions and gold, and adds relics, at
     the run's first map (see ``_graft_loadout``). The loadout is a pure
     function of ``(seed, character)``, so rerunning the seed reproduces it.
+
+    ``relic_status`` (GH #1922) compares every relic's icon status (C#
+    ``player.relics[].status`` vs Rust ``RunManager.relic_states()``) at each
+    step where both engines show the same phase and relics, and records the
+    first mismatch on ``InvRun.relic_status_split``; the run carries on.
+    ``relic_status_skip`` names relics (canon ids) left out of that comparison.
+
+    ``force_event`` (``(entry, option path)``, GH #1522) enters that event on
+    both engines at the run's first map and clicks the path, so a run can be
+    made to own what only an event gives (WuppyInTrouble's Wuppy). The walk
+    then goes on from the event's result.
     """
     full_state = full_state or trace_split
     meta: dict[str, Any] | None = None
@@ -991,6 +1098,9 @@ def run_one_invincible(
                     )
                 fields = []
 
+            if relic_status and cs_snap.phase == rs_snap.phase and cs_snap.relics == rs_snap.relics:
+                relic_status_step(out, step, cs_snap.phase, cs_view, r, relic_status_skip)
+
             if (
                 (full_state or full_state_blocking)
                 and out.full_split is None
@@ -1080,6 +1190,18 @@ def run_one_invincible(
                     res.terminal = "error"
                     return out
 
+            if force_event is not None and out.forced_event_step is None and cs_dec == "map_select":
+                out.forced_event_step = step
+                forced = _force_event(g, r, *force_event)
+                if isinstance(forced, str):
+                    res.divergence = Divergence(step, cs_snap.phase, [forced], "harness")
+                    res.terminal = "error"
+                    return out
+                cs_view, rs_view = forced
+                if verbose:
+                    res.trace.append(f"[{step:04d}] forced event {force_event}")
+                continue
+
             # Checkpoint here: the diff above just passed, and HP isn't pinned
             # for this step yet, so a resume replays the pin exactly as now.
             ck_act = _act_of(cs_view) or 0
@@ -1112,12 +1234,8 @@ def run_one_invincible(
                 and cs_dec == "combat_play"
                 and int(cs_view.get("round") or 0) > COMBAT_ROUND_CAP
             ):
-                res.divergence = Divergence(
-                    step,
-                    cs_snap.phase,
-                    [f"combat passed round {COMBAT_ROUND_CAP} under INVINCIBLE_HP"],
-                    "harness",
-                )
+                # A harness limit, not a divergence: no ``res.divergence``, so
+                # neither the sweep nor a single-seed replay reports it.
                 res.terminal = "combat_round_cap"
                 return out
             choices = enumerate_choices(g, cs_view) + claws_multi_choices(cs_view)
@@ -1261,6 +1379,11 @@ class SweepReport:
     # GH #1610: reconciliation skips across the sweep, by trigger (InvRun.skips).
     skips: Counter = field(default_factory=Counter)
     skip_runs: Counter = field(default_factory=Counter)
+    # ``--relic-status`` (GH #1922): first mismatch per run, bucketed by relic.
+    relic_status_buckets: dict[str, list[str]] = field(default_factory=dict)
+    relic_status_clean: int = 0
+    relic_status_steps: int = 0
+    relic_status_lit: int = 0
 
 
 # Frames of a one-sided C# reject's stack trace a sweep prints per run.
@@ -1278,7 +1401,19 @@ def _stack_head(stack: str | None) -> list[str]:
 def _worker(
     job: dict[str, Any],
 ) -> tuple[
-    str, str, int, str, str | None, int, int, FullSplit | None, list[str], int, int, Counter
+    str,
+    str,
+    int,
+    str,
+    str | None,
+    int,
+    int,
+    FullSplit | None,
+    list[str],
+    int,
+    int,
+    Counter,
+    tuple[RelicStatusSplit | None, int, int],
 ]:
     """Run one sweep job: ``label`` plus ``run_one_invincible`` keyword args."""
     kwargs = dict(job)
@@ -1304,6 +1439,7 @@ def _worker(
         out.fake_merchant_steps,
         out.fake_merchant_buys,
         out.skips,
+        (out.relic_status_split, out.relic_status_steps, out.relic_status_lit),
     )
 
 
@@ -1326,6 +1462,9 @@ def sweep(
     branches: int = 1,
     survival_policy: bool = True,
     random_loadout: bool = False,
+    relic_status: bool = False,
+    relic_status_skip: frozenset[str] = frozenset(),
+    force_event: tuple[str, tuple[int, ...]] | None = None,
 ) -> SweepReport:
     rep = SweepReport()
     common: dict[str, Any] = {
@@ -1340,6 +1479,9 @@ def sweep(
         "stop_at_checkpoint": stop_at_checkpoint,
         "survival_policy": survival_policy,
         "random_loadout": random_loadout,
+        "relic_status": relic_status,
+        "relic_status_skip": relic_status_skip,
+        "force_event": force_event,
     }
     if from_checkpoints is not None:
         # Every branch of every checkpoint is its own trial.
@@ -1382,6 +1524,7 @@ def sweep(
                 fm_steps,
                 fm_buys,
                 skips,
+                (rs_split, rs_steps, rs_lit),
             ) = fut.result()
             rep.runs += 1
             rep.skips.update(skips)
@@ -1418,6 +1561,16 @@ def sweep(
                     full = f"  full@{split.step}={split.classes}"
                     if split.suspects:
                         full += f" src={','.join(split.suspects)}"
+            if relic_status:
+                rep.relic_status_steps += rs_steps
+                rep.relic_status_lit += rs_lit
+                if rs_split is None:
+                    rep.relic_status_clean += 1
+                else:
+                    rep.relic_status_buckets.setdefault(rs_split.classes, []).append(
+                        f"{label} {rs_split}"
+                    )
+                    full += f"  relic_status@{rs_split.step}={rs_split.classes}"
             print(f"  {label:24s} act{max_act} {term:16s} {sig}{art}{full}", flush=True)
             if div and stack:
                 # One-sided C# reject: name the throwing frame (GH #1147).
@@ -1462,6 +1615,19 @@ def print_report(rep: SweepReport) -> None:
         print("\n=== FULL-STATE FIRST SPLITS (by diverging fields) ===")
         print(f"full-state clean: {rep.full_clean}/{rep.runs}")
         for cls, examples in sorted(rep.full_buckets.items(), key=lambda kv: (-len(kv[1]), kv[0])):
+            print(f"[{len(examples):3d}] {cls}")
+            for ex in examples[:4]:
+                print(f"        e.g. {ex}")
+    if rep.relic_status_buckets or rep.relic_status_clean:
+        print("\n=== RELIC STATUS FIRST MISMATCHES (by relic) ===")
+        print(
+            f"relic-status clean: {rep.relic_status_clean}/{rep.runs} "
+            f"({rep.relic_status_steps} steps compared, {rep.relic_status_lit} "
+            "non-normal C# statuses among them)"
+        )
+        for cls, examples in sorted(
+            rep.relic_status_buckets.items(), key=lambda kv: (-len(kv[1]), kv[0])
+        ):
             print(f"[{len(examples):3d}] {cls}")
             for ex in examples[:4]:
                 print(f"        e.g. {ex}")
@@ -1579,6 +1745,24 @@ def main() -> int:
         "from the full pools, on both engines, without on-obtain hooks; the "
         "seed reproduces the loadout. Not with --from-checkpoints",
     )
+    ap.add_argument(
+        "--force-event",
+        metavar="ENTRY[:I[,J...]]",
+        default=None,
+        help="GH #1522: at the first map, enter event ENTRY (C# id, e.g. "
+        "WUPPY_IN_TROUBLE) on both engines and click option path I,J,...; "
+        "WUPPY_IN_TROUBLE:0 makes a 60-HP Wuppy run, :1 a 30-HP one. "
+        "Not with --from-checkpoints",
+    )
+    ap.add_argument(
+        "--relic-status",
+        action="store_true",
+        help="GH #1922: also compare every relic's icon status (C# "
+        "player.relics[].status vs Rust RunManager.relic_states()) at each step "
+        "both engines show the same phase, and report each run's first mismatch "
+        "(any relic in relic_status_parity.DEFERRED_RELICS is left out; none is "
+        "since GH #1991)",
+    )
     ap.add_argument("--seed", help="single verbose run for this seed (overrides sweep)")
     ap.add_argument("--verbose", action="store_true", help="dump per-step trace (single run)")
     add_game_version_arg(ap)
@@ -1600,6 +1784,9 @@ def main() -> int:
     if args.random_loadout and args.from_checkpoints:
         # A checkpoint already carries whatever its run was grafted with.
         ap.error("--random-loadout starts at Neow, so it can't take --from-checkpoints")
+    if args.force_event and args.from_checkpoints:
+        ap.error("--force-event starts at Neow, so it can't take --from-checkpoints")
+    force_event = parse_force_event(args.force_event) if args.force_event else None
     ckpt_acts = frozenset(int(a) for a in args.checkpoint_acts.split(",") if a.strip())
     from_ckpts: list[Path] | None = None
     if args.from_checkpoints is not None:
@@ -1634,6 +1821,9 @@ def main() -> int:
             stop_at_checkpoint=args.stop_at_checkpoint,
             survival_policy=not args.uniform_policy,
             random_loadout=args.random_loadout,
+            relic_status=args.relic_status,
+            relic_status_skip=DEFERRED_RELICS,
+            force_event=force_event,
         )
         res = out.result
         if args.verbose:
@@ -1650,6 +1840,13 @@ def main() -> int:
             f"fake_merchant_buys={out.fake_merchant_buys} "
             f"hp_artifacts={out.hp_artifacts} (max |Δhp|={out.max_hp_artifact})"
         )
+        if args.relic_status:
+            rsp = out.relic_status_split
+            print(
+                f"relic-status: {out.relic_status_steps} steps compared, "
+                f"{out.relic_status_lit} non-normal C# statuses, "
+                + ("clean" if rsp is None else f"FIRST MISMATCH {rsp}")
+            )
         if out.full_split is not None:
             fs = out.full_split
             print(f"FULL-STATE SPLIT @step {fs.step} act{fs.act}")
@@ -1693,6 +1890,9 @@ def main() -> int:
         branches=args.branches,
         survival_policy=not args.uniform_policy,
         random_loadout=args.random_loadout,
+        relic_status=args.relic_status,
+        relic_status_skip=DEFERRED_RELICS,
+        force_event=force_event,
     )
     print_report(rep)
     n_div = sum(len(v) for k, v in rep.buckets.items() if not k.startswith("clean:"))

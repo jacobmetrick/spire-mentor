@@ -299,24 +299,23 @@ class TestRecognizeCardSelect:
         assert kind == "card_select"
         assert blocked_on is None
 
-    def test_entropy_is_deliberately_not_recognized(self) -> None:
-        # EntropyPower is the third turn-start-select power, but the engine
-        # has no in-hand transform ChoiceKind (its cluster arm transforms
-        # `hand.take(amount)` outright with no screen), so there is nothing
-        # correct to map the injection to. Pinned so the omission reads as a
-        # decision rather than an oversight -- flip this test when the engine
-        # grows the kind.
+    def test_entropy_is_recognized_by_its_entry_name(self) -> None:
+        # GH #1998: EntropyPower's turn-start pick (the engine's in-hand
+        # transform screen) arrives named by its Id.Entry, ENTROPY_POWER, on
+        # the headless host; it maps like Tyranny and arms the power resume.
         hand = [{"id": "STRIKE_IRONCLAD", "upgraded": False}]
+        options = [{"id": "STRIKE_IRONCLAD", "upgraded": False}]
         kind, blocked_on = recognize_card_select(
             parked=None,
-            options=[{"id": "STRIKE_IRONCLAD", "upgraded": False}],
+            options=options,
             board=_board(hand=hand, relics=[], round_=4),
             wire=_wire(hand=hand),
             min_select=1,
-            source_model="EntropyPower",
+            source_model="ENTROPY_POWER",
         )
-        assert kind == "card_select"
-        assert blocked_on is None
+        assert kind == "transform_in_hand_to_minion_sacrifice"
+        assert blocked_on == TurnStartBlock("power", "ENTROPY")
+        assert [(o["pile"], o["index"]) for o in options] == [("hand", 0)]
 
     def test_gamblers_brew_prompt_key_recognizes_but_does_not_arm(self) -> None:
         # GamblersBrew's potion screen has the identical shape; when the

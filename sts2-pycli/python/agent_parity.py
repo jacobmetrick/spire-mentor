@@ -15,9 +15,10 @@ This lane runs:
   ``STS2_CRYSTAL_SPHERE_INTERACTIVE``) and ``interactive_potion_swap``;
 * Rust in full agent mode (``RunManager(mode="agent")`` +
   ``interactive_potion_swap`` + ``ooc_potion_actions`` +
-  ``deck_select_screens`` + ``reward_screen``), the engine the e2e net trains
-  on plus the game's cancelable and pick-N deck selects (GH #1619, #1621) and
-  its reward screen (GH #1620).
+  ``deck_select_screens`` + ``reward_screen`` + ``card_reward_reroll``), the
+  engine the e2e net trains on plus the game's cancelable and pick-N deck
+  selects (GH #1619, #1621), its reward screen (GH #1620) and Driftwood's
+  card-reward Reroll (GH #1608).
 
 At every decision both sides' offers are normalised to keys that carry the
 kind plus the identities a player sees (card / relic / potion ids, upgrade
@@ -31,14 +32,13 @@ citing its issue). A seeded random walk picks from the INTERSECTION, so a
 move only one side allows is reported but never played.
 
 Where one side resolves on its own what the other asks about (an event's own
-reward screen Rust collects itself, an Entropy pick Rust makes itself), the lane
-advances the asking side alone, as the parity drivers do, and counts it under
-the gap's name.
+reward screen Rust collects itself), the lane advances the asking side alone,
+as the parity drivers do, and counts it under the gap's name.
 
 A Rust-only select (the game resolved it itself) and a game-only select
-(Rust picked itself) are driven on the asking side alone. A game-only one is
-named by :func:`classify_cs_alone_select`; a Rust-only one has no known gap
-left since #1623 / #1624 closed, so it is always NEW.
+(Rust picked itself) are driven on the asking side alone. Neither has a known
+gap left: a Rust-only one since #1623 / #1624 closed, a game-only one since
+Rust asks Entropy's and Dual Wield's picks too (#1609). Both are always NEW.
 
 Run ``just parity-agent [n] [character|all] [build]`` (``--strict``: exit 1 on
 a NEW difference or a broken lockstep). Results of the first sample are in
@@ -62,14 +62,6 @@ from typing import Any
 
 sys.path.insert(0, "python")
 
-# The C# host reads these once, when the process starts; set them before any
-# ``Game`` is spawned (pool workers inherit them).
-HOST_ENV = {
-    "STS2_INTERACTIVE_REWARDS": "1",
-    "STS2_INTERACTIVE_TURN_START_PICKS": "1",
-    "STS2_TRIAL_DOUBLE_DOWN_ABANDONS": "1",
-    "STS2_CRYSTAL_SPHERE_INTERACTIVE": "1",
-}
 
 Key = tuple[Any, ...]
 
@@ -358,12 +350,15 @@ class KnownGap:
 
 KNOWN_GAPS: dict[str, KnownGap] = {
     "driftwood_reroll": KnownGap(
-        "driftwood_reroll", "#1608", "card-reward reroll (Driftwood) never offered by Rust"
+        "driftwood_reroll",
+        "#1994",
+        "Driftwood's Reroll on a card reward an event or relic rolled itself (Rust rerolls "
+        "only the run loop's own: the room's, Prayer Wheel's, Lost Coffer's, ...; #1608)",
     ),
-    "turn_start_pick": KnownGap(
-        "turn_start_pick",
-        "#1609",
-        "Entropy / Dual Wield: the game asks which cards, Rust takes the first ones",
+    "paels_wing_view": KnownGap(
+        "paels_wing_view",
+        "view",
+        "the Rust backend's card_reward view does not list Pael's Wing's Sacrifice button",
     ),
     "crystal_sphere": KnownGap(
         "crystal_sphere",
@@ -417,7 +412,9 @@ def classify(
     kind = key[0] if key else ""
     if decision == "card_select" and side == "cs" and kind == "select_card" and "option_cap" in ctx:
         return "select_option_cap"
-    if kind == "card_reward_alternative" and side == "cs":
+    if key == ("card_reward_alternative", "SACRIFICE") and side == "cs":
+        return "paels_wing_view"
+    if key == ("card_reward_alternative", "REROLL") and side == "cs":
         return "driftwood_reroll"
     if kind == "crystal_sphere_click":
         return "crystal_sphere"
@@ -631,17 +628,24 @@ def run_lane(
     keep_rows: int = 400,
     trace: bool = False,
     dump_steps: frozenset[int] = frozenset(),
+    extra_relics: tuple[str, ...] = (),
 ) -> LaneRun:
     """One agent-mode lockstep walk; see the module docstring. ``dump_steps``
-    keeps both sides' views at those steps (a ``views`` row), for debugging."""
-    for k, v in HOST_ENV.items():
-        os.environ[k] = v
+    keeps both sides' views at those steps (a ``views`` row), for debugging.
+    ``extra_relics`` (C# ids, e.g. ``DRIFTWOOD``) are added to both sides at
+    the first map with ``set_player``, which fires no on-obtain hook on either."""
+    # Forced, not defaulted: the lane exists to exercise the game modes. The
+    # host reads them once, at start; pool workers inherit them.
+    from game_modes import GAME_MODES
+
+    os.environ.update(GAME_MODES)
     from act23_state_parity import (
         COMBAT_ROUND_CAP,
         INVINCIBLE_HP,
         _cs_select_still_pending,
         _is_architect_event,
         _pin,
+        _relic_ids,
         _stale_cs_select_pick,
     )
     from run_parity import (
@@ -678,7 +682,18 @@ def run_lane(
         rs_view = r.start(
             character=character, seed=seed, ascension=ascension, interactive_potion_swap=True
         )
+        grafted = not extra_relics
         for step in range(max_steps):
+            if not grafted and (cs_view.get("decision") or cs_view.get("type")) == "map_select":
+                # After Neow, as act23's random-loadout graft. The host answers
+                # set_player with a status, not the view; the next views carry
+                # the relics.
+                grafted = True
+                owned = _relic_ids(rs_view)
+                relics = owned + [x for x in extra_relics if x not in owned]
+                for side in (g, r):
+                    if _is_err(side.set_player(relics=relics)):
+                        raise RuntimeError(f"set_player(relics={relics}) failed")
             out.steps = step
             act = _int((cs_view.get("context") or {}).get("act"), 0)
             out.max_act = max(out.max_act, act)
@@ -698,11 +713,9 @@ def run_lane(
                 prompt = str(cs_view.get("prompt_key") or cs_view.get("context_kind") or "")
                 source = str(cs_view.get("source_model") or cs_view.get("source") or "")
                 out.reconciliations[f"cs_alone_select:{rs_snap.phase}:{prompt}:{source}"] += 1
-                gap = classify_cs_alone_select(source)
-                if gap:
-                    out.gap_counts[gap] += 1
-                else:
-                    out.new_counts[f"card_select:cs_alone:{prompt}:{source}"] += 1
+                # No known gap left: Rust asks Entropy's and Dual Wield's picks
+                # too since #1609.
+                out.new_counts[f"card_select:cs_alone:{prompt}:{source}"] += 1
                 row(
                     "cs_alone_select",
                     rs_phase=rs_snap.phase,
@@ -954,30 +967,19 @@ def _record_offer_diff(
 # --------------------------------------------------------------------------- #
 # Sweep + report
 # --------------------------------------------------------------------------- #
-def _worker(args: tuple[str, str, int, int, str]) -> dict[str, Any]:
-    seed, character, ascension, max_steps, version = args
+def _worker(args: tuple[str, str, int, int, str, tuple[str, ...]]) -> dict[str, Any]:
+    seed, character, ascension, max_steps, version, extra_relics = args
     os.environ["STS2_GAME_VERSION"] = version
     import sts2_client
 
     sts2_client.GAME_VERSION = version
-    res = run_lane(seed, character, ascension, max_steps)
+    res = run_lane(seed, character, ascension, max_steps, extra_relics=extra_relics)
     counters = ("decisions", "divergent_decisions", "gap_counts", "new_counts", "reconciliations")
     # Not ``asdict``: it rebuilds a Counter from its items, as (key, n) keys.
     d = {k: v for k, v in vars(res).items() if k not in counters}
     for k in counters:
         d[k] = dict(getattr(res, k))
     return d
-
-
-# Card selects the game asks and Rust resolves itself (#1609), by the C#
-# view's ``source_model``, canonicalised.
-TURN_START_PICK_SOURCES = ("ENTROPY", "DUALWIELD")
-
-
-def classify_cs_alone_select(source: str) -> str | None:
-    """The known gap behind a select only the game asks (Rust picked by
-    itself): Entropy and Dual Wield (#1609). ``None`` is a NEW missing choice."""
-    return "turn_start_pick" if any(t in canon(source) for t in TURN_START_PICK_SOURCES) else None
 
 
 # Terminals where the lockstep itself broke (versus a run that ended: game
@@ -1028,6 +1030,12 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="exit 1 on any NEW (unallowlisted) offer difference or a broken lockstep",
     )
+    ap.add_argument(
+        "--relic",
+        action="append",
+        default=[],
+        help="a relic (C# id, e.g. DRIFTWOOD) both sides start with; repeatable",
+    )
     add_game_version_arg(ap)
     args = ap.parse_args(argv)
     apply_game_version_arg(args)
@@ -1039,7 +1047,14 @@ def main(argv: list[str] | None = None) -> int:
         else [c.strip() for c in args.character.split(",") if c.strip()]
     )
     jobs = [
-        (f"{args.seed}{args.start + i}", ch, args.ascension, args.max_steps, GAME_VERSION)
+        (
+            f"{args.seed}{args.start + i}",
+            ch,
+            args.ascension,
+            args.max_steps,
+            GAME_VERSION,
+            tuple(args.relic),
+        )
         for ch in chars
         for i in range(args.n)
     ]

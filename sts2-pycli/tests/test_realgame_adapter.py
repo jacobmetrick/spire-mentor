@@ -239,6 +239,42 @@ class TestToHeadlessCombatPlayShape:
         wire = translate(to_headless_combat_play(bridge_state))
         assert "act_index" not in wire and "is_boss" not in wire
 
+    def test_an_attacks_base_damage_reaches_the_wire_as_base_amount(self) -> None:
+        """GH #1709: the mod sends an attack's base damage (C#
+        ``AttackIntent.DamageCalc()``) as the headless host does (#1708). Both
+        translations carry it to the wire as the intent's ``base_amount``,
+        which the rebuild takes over the shown number: here 0, floored under
+        -20 Strength, so inverting it could not recover Stomp's 13."""
+        from realgame_adapter import combat_wire
+        from sts2_hint.adapter import translate
+
+        bridge_state = _load_fixture("single_enemy_ironclad.json")["state"]
+        beetle = bridge_state["enemies"][0]
+        beetle["next_move_id"] = "STOMP_MOVE"
+        beetle["powers"] = [{"id": "STRENGTH_POWER", "name": "Strength", "amount": -20}]
+        beetle["intents"] = [
+            {
+                "kind": "SingleAttackIntent",
+                "intent_type": "Attack",
+                "damage": 0,
+                "hits": 1,
+                "total_damage": 0,
+                "base_damage": 13,
+            }
+        ]
+        want = {"kind": "Attack", "amount": 0, "times": 1, "base_amount": 13}
+        two_stage = translate(to_headless_combat_play(bridge_state), character="Ironclad")
+        assert two_stage["encounter"][0]["intents"][0] == want
+        one_pass = combat_wire(bridge_state, character="Ironclad", ascension=0)
+        assert one_pass["encounter"][0]["intents"][0] == want
+
+        # A board from a mod that predates the field translates as before.
+        del beetle["intents"][0]["base_damage"]
+        old = translate(to_headless_combat_play(bridge_state), character="Ironclad")
+        assert "base_amount" not in old["encounter"][0]["intents"][0]
+        old = combat_wire(bridge_state, character="Ironclad", ascension=0)
+        assert "base_amount" not in old["encounter"][0]["intents"][0]
+
     def test_the_run_floor_reaches_the_wire(self) -> None:
         """GH #1337: the mod's top-level ``floor`` is C# ``RunState.TotalFloor``,
         which v0.113.0's TheTower multiplies its damage by. It rides to the
@@ -1369,6 +1405,29 @@ class TestPetDialect:
         dead = adapter.translate(to_headless_combat_play(bridge_state))
         assert dead["player"]["wuppy"] == {"alive": False, "hp": 0, "max_hp": 30, "block": 2}
 
+    def test_a_later_builds_relic_survives_the_board(self) -> None:
+        """GH #1522: a v0.113.0-only relic (Wuppy, Bath Robes) is kept, with
+        its counter, as every build's combat relics are. The id used to be
+        checked against ``relic``, the embedding's v0.111.0 universe, which
+        dropped them. A run-only relic (Dowsing Rod) no fight holds is still
+        dropped. The Rust twin is ``combat_import``'s
+        ``a_later_builds_relic_survives_the_board_import``."""
+        pytest.importorskip("sts2_rs")
+        from sts2_hint import adapter
+
+        fixture = _load_fixture("orbs_empty_defect.json")
+        bridge_state = json.loads(json.dumps(fixture["state"]))
+        bridge_state["run_state"]["relics"] = [
+            {"id": "WUPPY", "name": "Wuppy", "counter": 17},
+            {"id": "BATH_ROBES", "name": "Bath Robes", "counter": None},
+            {"id": "DOWSING_ROD", "name": "Dowsing Rod", "counter": None},
+        ]
+
+        relics = adapter.translate(to_headless_combat_play(bridge_state))["player"]["relics"]
+
+        assert [r["id"] for r in relics] == ["WUPPY", "BATH_ROBES"]
+        assert relics[0]["counter"] == 17
+
     def test_an_osty_less_necrobinder_gets_the_headless_sentinel(self) -> None:
         """The headless twin emits an explicit "no Osty" block for a Necrobinder
         rather than omitting the key (``RunSimulator.cs``:3988-3990); the bridge
@@ -1574,14 +1633,14 @@ class TestWireCarriedUnlockState:
         """C# knows epochs the engine does not; those must not become locks.
 
         ``UnlockedEpochs`` is the raw C# list and includes ids with no engine
-        counterpart (``RELIC3_EPOCH``, ``UNDERDOCKS_EPOCH``, ...). Inverting
+        counterpart (``SILENT1_EPOCH``, ``UNDERDOCKS_EPOCH``, ...). Inverting
         against the engine's own coverage — not against the wire's contents —
         is what keeps an unmodelled id from silently becoming a lock.
         """
         from realgame_adapter import locked_epochs_from_wire
 
         known = list(sts2_rs.known_epochs())
-        revealed = [*known[:-1], "RELIC3_EPOCH", "UNDERDOCKS_EPOCH", "DARV_EPOCH"]
+        revealed = [*known[:-1], "SILENT1_EPOCH", "UNDERDOCKS_EPOCH", "DARV_EPOCH"]
         locked = locked_epochs_from_wire({"unlocked_epochs": revealed})
         assert locked == [known[-1]], "only the one genuinely-unrevealed epoch locks"
 
@@ -1620,6 +1679,47 @@ class TestWireCarriedUnlockState:
         assert again == [target]
 
         sts2_rs.set_locked_epochs([])
+
+    @pytest.mark.skipif(_SKIP_ENGINE_REASON is not None, reason=_SKIP_ENGINE_REASON or "")
+    def test_the_install_locks_the_boards_builds_cards(self, monkeypatch):
+        """An epoch's cards follow the build: v0.114.0's Fool 2 gates Honing,
+        v0.113's Quiver, and both stay in both builds' Fool pools."""
+        from realgame_adapter import install_unlock_state_from_wire
+
+        monkeypatch.delenv("STS2_LIVE_LOCKED_EPOCHS", raising=False)
+        revealed = [e for e in sts2_rs.known_epochs() if e != "FOOL2_EPOCH"]
+        assert install_unlock_state_from_wire(
+            {"unlocked_epochs": revealed}, game_version="v0.114.0"
+        ) == ["FOOL2_EPOCH"]
+        locked = set(sts2_rs.locked_cards())
+        assert "HONING_CARD" in locked or "HONING" in locked, locked
+        assert not {"QUIVER", "QUIVER_CARD"} & locked, locked
+
+    @pytest.mark.skipif(_SKIP_ENGINE_REASON is not None, reason=_SKIP_ENGINE_REASON or "")
+    def test_the_install_locks_relics_and_potions_too(self, monkeypatch, caplog):
+        """GH #2093: an unrevealed relic or potion epoch leaves the grab bag
+        and the potion rolls, and the card-only census does not call it a
+        disagreement."""
+        import logging
+
+        from realgame_adapter import LIVE_LOCKED_EPOCHS, install_unlock_state_from_wire
+
+        monkeypatch.delenv("STS2_LIVE_LOCKED_EPOCHS", raising=False)
+        assert set(sts2_rs.known_epochs("cards")) | set(sts2_rs.known_epochs("relics")) | set(
+            sts2_rs.known_epochs("potions")
+        ) == set(sts2_rs.known_epochs())
+        unrevealed = {"IRONCLAD3_EPOCH", "POTION1_EPOCH", *LIVE_LOCKED_EPOCHS}
+        revealed = [e for e in sts2_rs.known_epochs() if e not in unrevealed]
+        with caplog.at_level(logging.WARNING):
+            installed = install_unlock_state_from_wire({"unlocked_epochs": revealed})
+        assert set(installed) == unrevealed
+        assert set(sts2_rs.locked_relics()) == {"RED_SKULL", "PAPER_PHROG", "RUINED_HELMET"}
+        assert set(sts2_rs.locked_potions()) == {
+            "BEETLE_JUICE",
+            "MAZALETHS_GIFT",
+            "DROPLET_OF_PRECOGNITION",
+        }
+        assert not any("DISAGREES" in r.message for r in caplog.records)
 
     @pytest.mark.skipif(_SKIP_ENGINE_REASON is not None, reason=_SKIP_ENGINE_REASON or "")
     def test_an_explicit_env_pin_is_not_overwritten(self, monkeypatch):

@@ -29,7 +29,7 @@ itself (or shows a QR code with --steam-qr); this script never sees them.
 
 Tiers (each includes the ones before it):
     engine     nothing to import — the Rust workspace builds and tests as-is
-    oracle     sts2-pycli/lib/<ver>/ (IL-patched game DLLs) + localization_eng/
+    oracle     sts2-pycli/lib/<ver>/ (game DLLs) + localization_eng/
                -> the C# oracle, the parity harness, the full pytest suite
     workbench  + decompiled source, wiki data JSON, art (atlases, VFX, rooms
                and scenes, card frames, creature rigs), the sfx map, card
@@ -665,14 +665,12 @@ def build_steps(build: Path, version: str) -> list[Step]:
             return not fh.read(24).startswith(b"version https://git-lfs")
 
     def has_lib() -> bool:
-        # The DLLs alone are not the output: setup_oracle.py also IL-patches
-        # sts2.dll (leaving sts2.dll.original behind) and builds the harness. A
-        # run that was interrupted after the copy must not count as done.
+        # The DLLs alone are not the output: setup_oracle.py also builds the
+        # harness. A run that was interrupted after the copy must not count as done.
         lib = PYCLI / "lib" / version
         harness = PYCLI / "src/Sts2Headless/bin" / version / "Debug/net9.0"
         return (
             all(real_file(lib / d) for d in GAME_DLLS)
-            and (lib / "sts2.dll.original").is_file()
             and (harness / "Sts2Headless.dll").is_file()
         )
 
@@ -891,7 +889,7 @@ def build_steps(build: Path, version: str) -> list[Step]:
                           WIKI, wiki_env)
 
     return [
-        Step(f"game DLLs -> sts2-pycli/lib/{version}/ (IL-patched) + C# oracle build", "oracle", has_lib, oracle_lib,
+        Step(f"game DLLs -> sts2-pycli/lib/{version}/ + C# oracle build", "oracle", has_lib, oracle_lib,
              ("dotnet",), versioned=True),
         Step("pck localization + atlases -> sts2-wiki/extracted/", "oracle",
              lambda: (extracted / "localization").is_dir(), extract_pck, ("uv",), versioned=True),

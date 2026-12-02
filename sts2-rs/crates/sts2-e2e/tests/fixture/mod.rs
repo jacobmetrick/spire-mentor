@@ -37,12 +37,15 @@ pub fn weights_path() -> PathBuf {
     )
 }
 
-/// `E2E_FIXTURES`, default `~/runs/e2e-wb/fixtures-allchar-d4500-r6`.
+/// The fixture dir under `$HOME` (`default_dir.txt`, next to this file). The
+/// other parity tests and `scripts/e2e-fixtures.sh` read the same file, so a
+/// re-record bumps one line.
+pub const DEFAULT_FIXTURES: &str = include_str!("default_dir.txt");
+
+/// `E2E_FIXTURES`, default `~/` + [`DEFAULT_FIXTURES`].
 pub fn fixtures_dir() -> PathBuf {
-    std::env::var_os("E2E_FIXTURES").map_or_else(
-        || home().join("runs/e2e-wb/fixtures-allchar-d4500-r6"),
-        PathBuf::from,
-    )
+    std::env::var_os("E2E_FIXTURES")
+        .map_or_else(|| home().join(DEFAULT_FIXTURES.trim()), PathBuf::from)
 }
 
 /// Every `*.jsonl.gz` under `dir`, sorted.

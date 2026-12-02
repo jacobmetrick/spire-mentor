@@ -20,6 +20,7 @@ the next telegraph usually tells them apart.
 from __future__ import annotations
 
 import copy
+from collections import Counter
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -86,6 +87,7 @@ class MoveTracker:
     calls: int = 0
     ambiguous: int = 0
     unmatched: int = 0
+    _catalog: dict[str, list[dict[str, Any]]] = field(default_factory=dict, repr=False)
 
     def _wire(self, obs: dict[str, Any]) -> dict[str, Any]:
         obs = {**obs, "game_version": self.game_version}
@@ -104,37 +106,74 @@ class MoveTracker:
         step1.sort(key=lambda p: -float(p.get("certainty", 0)))
         return [(p["move_id"], _rendered(p.get("intents"))) for p in step1]
 
-    def _catalog_fit(self, kind: str, move: str, shown: list) -> tuple[int, int]:
-        """``_distance`` of a catalog move's base intent to the shown ones."""
-        for mv in sts2_rs.monster_moves(kind, self.ascension, self.game_version):
-            if mv["id"] == move and mv.get("intent"):
-                return _distance(_rendered([mv["intent"]]), shown)
+    def _moves(self, kind: str) -> list[dict[str, Any]]:
+        if kind not in self._catalog:
+            self._catalog[kind] = list(
+                sts2_rs.monster_moves(kind, self.ascension, self.game_version)
+            )
+        return self._catalog[kind]
+
+    @staticmethod
+    def _expected(mv: dict[str, Any], enc: dict[str, Any]) -> list[tuple[str, int | None, int]]:
+        """A catalog move's intents as the view would show them on ``enc``.
+
+        The catalog's damage is the ascension-scaled base; the view's
+        carries the enemy's Strength and Weak, both visible in its powers.
+        Modifiers on the player's side (Vulnerable) are left out: they
+        shift every candidate alike.
+        """
+        powers = {str(p.get("name")): int(p.get("amount") or 0) for p in enc.get("powers") or []}
+        strength, weak = powers.get("STRENGTH", 0), powers.get("WEAK", 0) > 0
+        out = []
+        for k, d, h in _rendered(mv.get("intents") or []):
+            if k == "Attack" and d is not None:
+                d = max(0, d + strength)
+                d = int(d * 0.75) if weak else d
+            out.append((k, d, h))
+        return sorted(out, key=repr)
+
+    def _catalog_fit(
+        self, kind: str, move: str, shown: list, enc: dict[str, Any]
+    ) -> tuple[int, int]:
+        """``_distance`` of a catalog move's expected intents to the shown ones."""
+        for mv in self._moves(kind):
+            if mv["id"] == move and mv.get("intents"):
+                return _distance(self._expected(mv, enc), shown)
         return (99, 999)
 
-    def _catalog_match(self, kind: str, shown: list, *, opening: bool) -> str | None:
+    def _catalog_match(
+        self, kind: str, shown: list, enc: dict[str, Any], *, prev: str | None
+    ) -> str | None:
         """The catalog move closest to the shown intents.
 
-        The catalog lists a move's primary intent with its ascension-scaled
-        base amount; the shown damage carries modifiers (Strength, Weak), so
-        the closest amount wins rather than an equal one.
+        Ranked by, in order: how many intent kinds differ (the catalog lists
+        every intent of a move, so HARDENING_STRIKE's Attack + Defend is told
+        from PIERCING_GAZE's lone Attack); whether the move can follow
+        ``prev`` (Fogmog's SWIPE_RANDOM follows SWIPE, SWIPE does not);
+        hit counts and the damage gap after the enemy's Strength and Weak;
+        then, for an opening move, the catalog's ``initial`` mark.
         """
-        kinds = {k for k, _, _ in shown}
+        moves = self._moves(kind)
+        if not shown:
+            # A move with no intent shows nothing: the Battleworn Dummy's
+            # only move, NOTHING_MOVE (GH #1933). Without it the dummy is
+            # rebuilt AI-less, rolling the stand-in Attack 5.
+            quiet = [mv["id"] for mv in moves if not mv.get("intents")]
+            return quiet[0] if len(quiet) == 1 else None
+        after = next((mv.get("next") for mv in moves if mv["id"] == prev), None)
+        want = Counter(_kinds(shown))
         best: tuple | None = None
         pick = None
-        for order, mv in enumerate(sts2_rs.monster_moves(kind, self.ascension, self.game_version)):
-            it = mv.get("intent") or {}
-            if it.get("kind") not in kinds:
+        for order, mv in enumerate(moves):
+            exp = self._expected(mv, enc)
+            have = Counter(_kinds(exp))
+            if not have & want:
                 continue
-            same = [x for x in shown if x[0] == it.get("kind")]
-            times = int(it.get("times") or 1)
-            amount = it.get("amount")
-            if it.get("kind") == "Attack":
-                gap = min(
-                    abs((d or 0) - (amount or 0)) + (0 if h == times else 100) for _, d, h in same
-                )
-            else:
-                gap = 0
-            score = (gap, 0 if (mv.get("initial") or not opening) else 1, len(kinds) - 1, order)
+            kinds_off = sum(((have - want) + (want - have)).values())
+            unreachable = bool(after) and mv["id"] not in after
+            hits, dmg = _distance(exp, shown)
+            not_opening = prev is None and not mv.get("initial")
+            score = (kinds_off, unreachable, hits, dmg, not_opening, order)
             if best is None or score < best:
                 best, pick = score, mv["id"]
         return pick
@@ -200,16 +239,19 @@ class MoveTracker:
                     ):
                         self.ambiguous += 1
                     move = scored[0][2] if scored else None
-                    # The engine samples one branch of a random move choice;
-                    # when that branch fits worse than the catalog's closest
-                    # move, the catalog's wins.
-                    alt = self._catalog_match(kind, shown, opening=False)
+                    # The engine's forecast walks only the likeliest branch of
+                    # a random move choice (The Obscura's PIERCING_GAZE, never
+                    # its equally likely HARDENING_STRIKE); when that branch
+                    # fits worse than the catalog's closest move, the
+                    # catalog's wins.
+                    enc = wire["encounter"][i]
+                    alt = self._catalog_match(kind, shown, enc, prev=st.log[-1])
                     if alt is not None and (
-                        move is None or self._catalog_fit(kind, alt, shown) < scored[0][0]
+                        move is None or self._catalog_fit(kind, alt, shown, enc) < scored[0][0]
                     ):
                         move = alt
                 if move is None:
-                    move = self._catalog_match(kind, shown, opening=not st.log)
+                    move = self._catalog_match(kind, shown, wire["encounter"][i], prev=None)
                 if move is None:
                     self.unmatched += 1
                 else:

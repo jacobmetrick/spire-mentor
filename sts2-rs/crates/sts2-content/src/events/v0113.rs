@@ -400,7 +400,8 @@ fn waterfall_beat_up(state: &mut RunState) -> EventOutcome {
 
 /// `Negotiate`: lose 70 gold, then `CardFactory.CreateForReward(owner, 1,
 /// Uniform odds, Rarity == Rare, NoUpgradeRoll)` over the character pool —
-/// one `PlayerRng.Rewards` read — straight into the deck.
+/// one `PlayerRng.Rewards` read — then `TryModifyCardRewardOptions` and
+/// into the deck.
 fn waterfall_negotiate(state: &mut RunState) -> EventOutcome {
     if state.gold < WATERFALL_NEGOTIATE_COST {
         return EventOutcome::finished("Could not afford to negotiate.");
@@ -413,8 +414,10 @@ fn waterfall_negotiate(state: &mut RunState) -> EventOutcome {
         crate::cards::CardRarity::Rare,
         1,
     );
+    // `CreateForReward` sets no `NoModifyHooks` (WaterfallOfObviousSecrets.cs:75-77),
+    // so WingCharm / Glitter see the card before `CardPileCmd.Add` (GH #2072).
     if let Some(card) = cards.into_iter().next() {
-        state.add_card_to_deck_with_hooks(card, sts2_core::relic_effects::AddSource::EventGain);
+        super::shared::add_created_for_reward_card(state, card);
     }
     EventOutcome::finished("Negotiated for a rare card.")
 }
@@ -612,6 +615,40 @@ mod tests {
         assert!(!opts[2].enabled);
         rs.gold = WATERFALL_NEGOTIATE_COST;
         assert!(waterfall_options(&rs, &WATERFALL_OF_OBVIOUS_SECRETS)[2].enabled);
+    }
+
+    /// GH #2072: Negotiate's card comes from `CardFactory.CreateForReward`
+    /// without `NoModifyHooks` (WaterfallOfObviousSecrets.cs:75-77), so
+    /// `TryModifyCardRewardOptions` runs: an owned WingCharm draws one
+    /// `PlayerRng.Rewards` `NextItem` and Swifts the card (v0.113.1
+    /// WingCharm.cs:24-43).
+    #[test]
+    fn waterfall_negotiate_runs_the_card_reward_hooks() {
+        use sts2_core::cards::EnchantmentId;
+        crate::relics::dispatch::ensure_installed();
+        let mut swifted = 0;
+        for burn in 0..8 {
+            let mut plain = state_v0113();
+            for _ in 0..burn {
+                let _ = plain.rng.rewards.next_int_exclusive(0, 100);
+            }
+            plain.gold = WATERFALL_NEGOTIATE_COST;
+            let mut charmed = plain.clone();
+            charmed.relics.push(RelicId::WingCharm);
+            let _ = waterfall_negotiate(&mut plain);
+            let _ = waterfall_negotiate(&mut charmed);
+            let p = plain.master_deck.last().copied().unwrap();
+            let c = charmed.master_deck.last().copied().unwrap();
+            assert_eq!(p.card_id, c.card_id, "burn {burn}");
+            let swift = c.enchantment(EnchantmentId::Swift);
+            assert_eq!(
+                charmed.rng.rewards.counter(),
+                plain.rng.rewards.counter() + u32::from(swift > 0),
+                "burn {burn}: WingCharm's Rewards draw"
+            );
+            swifted += usize::from(swift > 0);
+        }
+        assert!(swifted > 0, "WingCharm enchanted no Negotiate card");
     }
 
     #[test]

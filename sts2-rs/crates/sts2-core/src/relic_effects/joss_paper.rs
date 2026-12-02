@@ -50,12 +50,17 @@ pub(crate) fn on_after_turn_end_joss_paper(state: &mut CombatState, side: Side) 
     EffectResult::Resolved
 }
 
-/// C# `DrawIfThresholdMet` (`JossPaper.cs:126-133`, both builds): draw
-/// `counter / 5` cards once the counter reaches the threshold, then
-/// `counter %= 5`. The batched ethereal fold can jump the counter past one
-/// threshold at once.
+/// C# `DrawIfThresholdMet` (`JossPaper.cs:126-134`): draw `counter / 5`
+/// cards once the counter reaches the threshold, and take `counter %= 5`.
+/// The batched ethereal fold can jump the counter past one threshold at once.
 ///
-/// The modulo follows the AWAITED draw, and reads the counter as it is then:
+/// From v0.113.0 the modulo comes FIRST: C# snapshots the counter, reduces
+/// it, then awaits `Draw(snapshot / 5)` (v0.113.1 / v0.114.0
+/// `JossPaper.cs:130-133`), so an exhaust during the draw counts on top of
+/// the reduced counter and a suspended draw shows it reduced (GH #2053).
+///
+/// v0.111.0 and older: the modulo follows the AWAITED draw, and reads the
+/// counter as it is then:
 /// an exhaust during the draw (a drawn Minion Strike that Hellraiser
 /// auto-plays) counts on top of the unreduced counter and so meets the
 /// threshold again. A draw that suspended on a reshuffle select (Stratagem)
@@ -67,6 +72,13 @@ fn joss_paper_draw_if_threshold_met(state: &mut CombatState) {
         return;
     }
     let draws = (count / JOSS_PAPER_EXHAUST_THRESHOLD) * JOSS_PAPER_CARDS;
+    if state.game_version >= crate::GameVersion::V0_113_0 {
+        if let Some(r) = joss_paper_relic_mut(state) {
+            r.counter %= JOSS_PAPER_EXHAUST_THRESHOLD;
+        }
+        let _ = crate::cards::draw_via_state(state, draws);
+        return;
+    }
     let draw_was_suspended = state.pending_draw_resume.is_some();
     let _ = crate::cards::draw_via_state(state, draws);
     let suspended = !draw_was_suspended
@@ -82,6 +94,11 @@ fn joss_paper_draw_if_threshold_met(state: &mut CombatState) {
 /// threshold then belongs to a Joss Paper draw that suspended, and C# reduces
 /// it as soon as that draw returns.
 pub(crate) fn joss_paper_settle_after_draw(state: &mut CombatState) {
+    // v0.113.0+ reduces before the draw, and a nested exhaust that meets
+    // the threshold again draws and reduces on its own.
+    if state.game_version >= crate::GameVersion::V0_113_0 {
+        return;
+    }
     if let Some(r) = joss_paper_relic_mut(state) {
         if r.counter >= JOSS_PAPER_EXHAUST_THRESHOLD {
             r.counter %= JOSS_PAPER_EXHAUST_THRESHOLD;

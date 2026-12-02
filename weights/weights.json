@@ -1,0 +1,121 @@
+{
+  "repo": "tfriedel/spire-mentor",
+  "license": "MIT",
+  "nets": [
+    {
+      "id": "allchar",
+      "title": "Instinct, five characters (Ironclad, Silent, Defect, Regent, Necrobinder), 11.0B decisions",
+      "game_version": "v0.111.0",
+      "files": [
+        {
+          "name": "allchar_e2e_d11000_ema0999.e2ew",
+          "role": "run",
+          "dest": "sts2-pycli/data/e2e",
+          "sha256": "7a120410a90221e0889a787ece486af4aff3b87907b2fb5b7eade9ad14779a29",
+          "bytes": 21205041,
+          "tag": "weights-2026-12-02"
+        },
+        {
+          "name": "allchar_e2e_d11000_ema0999.pt",
+          "role": "train",
+          "dest": "weights",
+          "sha256": "4ebc9b55bd95fe1e17c1ce801b5224cda7c8587dc850cd4f1bdeab5bbb3167e6",
+          "bytes": 27657397,
+          "tag": "weights-2026-12-02"
+        }
+      ]
+    },
+    {
+      "id": "fool-v0114",
+      "title": "Instinct, The Fool on v0.114.0 (the rework), 1.65B decisions",
+      "game_version": "v0.114.0",
+      "files": [
+        {
+          "name": "fool_e2e_v0114_d1650_ema0996.e2ew",
+          "role": "run",
+          "dest": "sts2-pycli/data/e2e",
+          "sha256": "c8f3f816a0c31ad4536675a9621f5d8de79b28f1858f030865dabee58e70c0ec",
+          "bytes": 21205048,
+          "tag": "weights-2026-12-02"
+        },
+        {
+          "name": "fool_e2e_v0114_d1650_ema0996.pt",
+          "role": "train",
+          "dest": "weights",
+          "sha256": "9fcc1472ea14a5cc11c3d461ef318be3b5f806fc61872d1e4151da2423fe3361",
+          "bytes": 24441973,
+          "tag": "weights-2026-12-02"
+        }
+      ]
+    },
+    {
+      "id": "fool",
+      "title": "Instinct, The Fool on v0.113.0, 850M decisions",
+      "game_version": "v0.113.0",
+      "files": [
+        {
+          "name": "fool_e2e_d850_ema0996.e2ew",
+          "role": "run",
+          "dest": "sts2-pycli/data/e2e",
+          "sha256": "912ed0e24981ebdd1ca8ff1cc8da24b67a753404fce79d8ba8a2e510417e4a14",
+          "bytes": 21205019,
+          "tag": "weights-2026-11-23"
+        },
+        {
+          "name": "fool_e2e_d850_ema0996.pt",
+          "role": "train",
+          "dest": "weights",
+          "sha256": "b5830faa32ed52835e3e26cf783ad46c2387986241b7e549a71072a86d2f9b3f",
+          "bytes": 24442967,
+          "tag": "weights-2026-11-23"
+        }
+      ]
+    },
+    {
+      "id": "allchar-d4500",
+      "title": "Instinct, five characters, the previous release (4.5B decisions): the sts2-e2e parity tests' net",
+      "game_version": "v0.111.0",
+      "files": [
+        {
+          "name": "allchar_e2e_d4500_ema0999.e2ew",
+          "role": "run",
+          "dest": "sts2-pycli/data/e2e",
+          "sha256": "4e440d0a719524e281463ffbaec4a3e4786791805539a5b4f1a322cefe088d94",
+          "bytes": 21205011,
+          "tag": "weights-2026-11-23"
+        },
+        {
+          "name": "allchar_e2e_d4500_ema0999.pt",
+          "role": "train",
+          "dest": "weights",
+          "sha256": "56410645251fceddb92f3534ac41f0b9b4e3bceacc46577950fa75f2c9874c4d",
+          "bytes": 24441909,
+          "tag": "weights-2026-11-23"
+        }
+      ]
+    },
+    {
+      "id": "ironclad",
+      "title": "Instinct, Ironclad only, final net of the first campaign, 9.0B decisions",
+      "game_version": "v0.111.0",
+      "files": [
+        {
+          "name": "ironclad_e2e_d9000_ema0999.e2ew",
+          "role": "run",
+          "dest": "sts2-pycli/data/e2e",
+          "sha256": "e28871c01e5dcb85f4f141c81a66d0f9f223fd6815e451c8f5d477481440aa61",
+          "bytes": 21205003,
+          "tag": "weights-2026-11-23"
+        },
+        {
+          "name": "ironclad_e2e_d9000_ema0999.pt",
+          "role": "train",
+          "dest": "weights",
+          "sha256": "b991cb9ad6b380f7894dd6b86b2f375be0fe305948bda7f2f3c0ab4e21e25220",
+          "bytes": 24442165,
+          "tag": "weights-2026-11-23"
+        }
+      ]
+    }
+  ]
+}

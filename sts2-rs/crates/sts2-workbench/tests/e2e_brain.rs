@@ -75,7 +75,7 @@ fn without_weights_the_brain_answers_424_and_capabilities_say_e2e() {
         .expect_err("still no net");
     assert!(err.detail.contains("fetch failed"), "{}", err.detail);
 
-    // The Fool plays on its own net and build (GH #1535): a v0.113.0 run,
+    // The Fool plays on its own net and build (GH #1535): a v0.114.0 run,
     // and its 424 names the Fool's file, so the worker fetches that one.
     let s = call(
         &mut wb,
@@ -83,7 +83,7 @@ fn without_weights_the_brain_answers_424_and_capabilities_say_e2e() {
         "/api/live/start-faithful",
         json!({"e2e": true, "character": "Fool", "seed": "run_3"}),
     );
-    assert_eq!(s["state"]["game_version"], json!("v0.113.0"));
+    assert_eq!(s["state"]["game_version"], json!("v0.114.0"));
     let err = wb
         .call("POST", "/api/live/run-mode-step", &json!({}))
         .expect_err("no Fool net yet");

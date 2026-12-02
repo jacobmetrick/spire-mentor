@@ -529,6 +529,37 @@ below A10 that the net trained at A10. Design:
   interval of the Python `ppo.e2e.solve` d1250 rate (15/200). That reference
   predates the d2500 avg5 (2026-11-08) and d5250 (2026-11-13) nets and needs re-measuring.
 
+## Pathing trainer (`/pathing.html`)
+
+Drills for the act-1 map: the whole act is shown at its start (after Neow)
+with the run's HP, gold, relics, potions and deck, and you either pick the
+best of three plans or draw your own up to the boss. Linked from the top bar
+(🗺️ Pathing trainer). Three self-chosen levels: Pro (Instinct as is),
+Intermediate and Beginner (Instinct with 7% / 10% random combat moves). The
+page shows each level's measured full-run win rate. Design:
+`docs/superpowers/specs/2026-11-09-workbench-pathing-trainer-design.md`.
+
+- **No engine in the page.** Everything comes from a static drill bank,
+  `web/public/pathing/bank-v1.json`, built offline by
+  `python/pathing_bank.py` (maps → stage A: every path, 8 CRN rollouts per
+  level → shortlist → stage B: 12 fresh re-deals → `build`). A rollout plays
+  act 1 only; it scores 0 for an act-1 death, else the level's calibrated
+  win chance of the net's value at the first act-2 decision.
+- **Re-planning is part of the plan.** Every rollout follows the drawn path
+  but bails toward the nearest rest site when HP is under half and the next
+  elite comes before the next rest; the feedback reports how often a plan had
+  to bail.
+- **Correct = within noise.** A drawn plan within 2 paired SE of the best
+  counts as right; pick-3 triples need a 2 SE gap between the best and the
+  near miss. Wrong answers get rule tags (elites, rest before the first
+  elite, late hallway fights, rests, shops, ? rooms, exits) taken from the
+  feature differences that explain the gap, weighted by fitted room values.
+- **Sessions** are 10 spots; history lives in `localStorage`
+  (`sts2.pathing.v1`) and missed maps and tags come back more often.
+- `MapView`'s `fitAll` prop draws the whole act on the sheet (denser
+  lattice, fitted to width and height, no Proceed banner); `routes` overlays
+  the colored plans.
+
 ## Persistence
 
 IndexedDB `sts2-workbench`:

@@ -5,7 +5,7 @@
 //! The net for a character is the ONNX champion `champions.toml` declares
 //! (`sts2_runai::ppo::net::champion_onnx_filename`, generated from it) under
 //! `<data root>/data/ppo/`, at the encoder schema the manifest records for
-//! it (`features_for`). Only the Rust backend: the torch and onnxruntime dev
+//! it (`champion_features`). Only the Rust backend: the torch and onnxruntime dev
 //! backends stay in the Python advisor.
 
 use std::collections::BTreeMap;
@@ -126,7 +126,11 @@ impl PolicyCache {
         })?;
         Ok(PolicyNet {
             net: Arc::new(net),
-            features: sts2_runai::ppo::net::features_for(id),
+            // The file above is the committed champion, never the
+            // `STS2_RUNAI_PPO` override, so its schema is the manifest's
+            // too: `features_for` would follow that env var to another
+            // net's schema (GH #1949).
+            features: sts2_runai::ppo::net::champion_features(id),
         })
     }
 

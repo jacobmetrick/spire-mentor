@@ -125,6 +125,17 @@ impl PyCombatMirror {
     }
 
     #[getter]
+    const fn interactive_turn_start_picks(&self) -> bool {
+        self.core.interactive_turn_start_picks
+    }
+
+    #[setter]
+    fn set_interactive_turn_start_picks(&mut self, on: bool) {
+        self.core.set_interactive_turn_start_picks(on);
+        self.cached = None;
+    }
+
+    #[getter]
     fn drop_reason(&self) -> &str {
         &self.core.drop_reason
     }

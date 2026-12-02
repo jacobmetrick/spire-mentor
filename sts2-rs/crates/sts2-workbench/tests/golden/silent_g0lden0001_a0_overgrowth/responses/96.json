@@ -1,7 +1,7 @@
 {
  "action": "select_cards",
  "args": {
-  "indices": "2"
+  "indices": "1"
  },
  "policy": "combat_mcts"
 }

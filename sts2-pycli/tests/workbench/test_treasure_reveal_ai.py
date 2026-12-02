@@ -27,6 +27,9 @@ LAST_FLOOR = 12
 #: the agent is deterministic at a fixed budget, so the walk is too.
 SEED = 7
 SIMS, BOSS_SIMS = 48, 96
+#: The replay test's own walk (one search thread). On seed 7 that line dies on
+#: floor 8 since the belief view orders its draw pile by card content (GH #1969).
+REPLAY_SEED = 8
 
 
 def _client(tmp_path) -> TestClient:
@@ -91,7 +94,7 @@ def test_replaying_an_ai_line_reveals_the_chest_again(tmp_path) -> None:
     # AI's recorded moves through the backend too, so landing on the chest node
     # shows the same panel the live step did.
     sess = BranchingLiveSession(logs_dir=str(tmp_path), backend="rust", loc={})
-    sess.start_faithful("Ironclad", SEED, sims=SIMS, boss_sims=BOSS_SIMS, threads=1)
+    sess.start_faithful("Ironclad", REPLAY_SEED, sims=SIMS, boss_sims=BOSS_SIMS, threads=1)
     chest = _walk_to_the_chest(sess)
     live = sess._nodes[chest].state["room_reveal"]
     _assert_a_chest_with_a_relic(live)
@@ -101,5 +104,5 @@ def test_replaying_an_ai_line_reveals_the_chest_again(tmp_path) -> None:
     assert sess.seek(chest).get("room_reveal") == live
 
     restored = BranchingLiveSession(logs_dir=str(tmp_path / "restore"), backend="rust", loc={})
-    state = restored.load_line("Ironclad", str(SEED), 0, line, run_mode=True)
+    state = restored.load_line("Ironclad", str(REPLAY_SEED), 0, line, run_mode=True)
     assert state.get("room_reveal") == live

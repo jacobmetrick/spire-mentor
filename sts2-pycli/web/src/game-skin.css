@@ -1354,8 +1354,11 @@
    The workbench's own controls: play best / autoplay / play to end / search /
    hints, plus the MCTS knobs. Not part of the game skin's look — it is the
    tool half of the workbench — but it lives here because its SIZE is the
-   board's problem: it is the last thing between the stage and the bottom of
-   the window, and everything it takes the stage does not get. Sized in CSS
+   board's problem: everything it takes the stage does not get. In the live
+   workbench it is portalled into App's tool dock (.wb-tooldock,
+   responsive.css), which every screen of a run keeps, so it no longer takes
+   anything from the stage alone (GH #1743); these rules are its look at the
+   board's foot, where a preview or a phone still renders it. Sized in CSS
    rather than inline so responsive.css can shrink it on a short viewport. */
 .gs-toolrow {
   display: flex; gap: 12px; align-items: center; flex-wrap: wrap;

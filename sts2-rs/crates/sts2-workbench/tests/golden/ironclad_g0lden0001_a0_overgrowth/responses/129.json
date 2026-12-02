@@ -903,11 +903,11 @@
    "severity": 0.0,
    "turn": 1,
    "verdict": "uncertain",
-   "visits": 5
+   "visits": 4
   },
   {
    "act": 1,
-   "best_label": "Tremble",
+   "best_label": "Defend",
    "best_line": [],
    "best_mean_hp": null,
    "best_win_prob": 1.0,
@@ -916,8 +916,8 @@
    "hp_drop": null,
    "idx": 58,
    "is_blunder": false,
-   "matched_best": false,
-   "message": "Turn 1: Defend instead of Tremble dropped P(win) 100%→100% (−0 pts)",
+   "matched_best": true,
+   "message": "Turn 1: Defend matched the MCTS line (P(win) 100%)",
    "n_actions": 4,
    "node_id": 58,
    "played_label": "Defend",
@@ -927,8 +927,8 @@
    "regret": 0.0,
    "severity": 0.0,
    "turn": 1,
-   "verdict": "uncertain",
-   "visits": 4
+   "verdict": "best",
+   "visits": 5
   },
   {
    "act": 1,
@@ -957,7 +957,7 @@
   },
   {
    "act": 1,
-   "best_label": "True Grit",
+   "best_label": "Bloodletting",
    "best_line": [],
    "best_mean_hp": null,
    "best_win_prob": 1.0,
@@ -967,7 +967,7 @@
    "idx": 61,
    "is_blunder": false,
    "matched_best": false,
-   "message": "Turn 2: Strike instead of True Grit dropped P(win) 100%→100% (−0 pts)",
+   "message": "Turn 2: Strike instead of Bloodletting dropped P(win) 100%→100% (−0 pts)",
    "n_actions": 5,
    "node_id": 61,
    "played_label": "Strike",
@@ -1057,7 +1057,7 @@
   },
   {
    "act": 1,
-   "best_label": "Ultimate Strike",
+   "best_label": "Bash",
    "best_line": [],
    "best_mean_hp": null,
    "best_win_prob": 1.0,
@@ -1066,8 +1066,8 @@
    "hp_drop": null,
    "idx": 66,
    "is_blunder": false,
-   "matched_best": true,
-   "message": "Turn 3: Ultimate Strike matched the MCTS line (P(win) 100%)",
+   "matched_best": false,
+   "message": "Turn 3: Ultimate Strike instead of Bash dropped P(win) 100%→100% (−0 pts)",
    "n_actions": 5,
    "node_id": 66,
    "played_label": "Ultimate Strike",
@@ -1077,8 +1077,8 @@
    "regret": 0.0,
    "severity": 0.0,
    "turn": 3,
-   "verdict": "best",
-   "visits": 4
+   "verdict": "uncertain",
+   "visits": 3
   },
   {
    "act": 1,
@@ -1157,7 +1157,7 @@
   },
   {
    "act": 1,
-   "best_label": "Bash",
+   "best_label": "Tremble",
    "best_line": [],
    "best_mean_hp": null,
    "best_win_prob": 1.0,
@@ -1166,8 +1166,8 @@
    "hp_drop": null,
    "idx": 71,
    "is_blunder": false,
-   "matched_best": false,
-   "message": "Turn 4: Tremble instead of Bash dropped P(win) 100%→100% (−0 pts)",
+   "matched_best": true,
+   "message": "Turn 4: Tremble matched the MCTS line (P(win) 100%)",
    "n_actions": 5,
    "node_id": 71,
    "played_label": "Tremble",
@@ -1177,12 +1177,12 @@
    "regret": 0.0,
    "severity": 0.0,
    "turn": 4,
-   "verdict": "uncertain",
+   "verdict": "best",
    "visits": 5
   },
   {
    "act": 1,
-   "best_label": "Defend",
+   "best_label": "Strike",
    "best_line": [],
    "best_mean_hp": null,
    "best_win_prob": 1.0,
@@ -1191,8 +1191,8 @@
    "hp_drop": null,
    "idx": 72,
    "is_blunder": false,
-   "matched_best": true,
-   "message": "Turn 4: Defend matched the MCTS line (P(win) 100%)",
+   "matched_best": false,
+   "message": "Turn 4: Defend instead of Strike dropped P(win) 100%→100% (−0 pts)",
    "n_actions": 3,
    "node_id": 72,
    "played_label": "Defend",
@@ -1202,7 +1202,7 @@
    "regret": 0.0,
    "severity": 0.0,
    "turn": 4,
-   "verdict": "best",
+   "verdict": "uncertain",
    "visits": 8
   },
   {

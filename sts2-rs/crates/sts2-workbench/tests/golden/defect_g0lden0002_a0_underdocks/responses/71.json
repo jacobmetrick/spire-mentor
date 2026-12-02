@@ -38,7 +38,7 @@
    "parent": null,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1187,
+   "q": 1.1176,
    "summary": {
     "enemies": [
      {
@@ -65,7 +65,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 53.697,
+   "value_sum": 53.6438,
    "visits": 48,
    "wins": 48
   },
@@ -259,7 +259,7 @@
    "parent": 0,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1187,
+   "q": 1.1176,
    "summary": {
     "enemies": [
      {
@@ -286,7 +286,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 53.697,
+   "value_sum": 53.6438,
    "visits": 48,
    "wins": 48
   },
@@ -307,7 +307,7 @@
    "parent": 1,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1391,
+   "q": 1.1034,
    "summary": {
     "enemies": [
      {
@@ -334,7 +334,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 1.1391,
+   "value_sum": 1.1034,
    "visits": 1,
    "wins": 1
   },
@@ -358,9 +358,9 @@
     {
      "child": 24,
      "kind": "play",
-     "label": "StrikeDefect",
+     "label": "Dualcast",
      "outcome_ordinal": null,
-     "target_index": 1,
+     "target_index": null,
      "visits": 1
     }
    ],
@@ -375,7 +375,7 @@
    "parent": 1,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1248,
+   "q": 1.1129,
    "summary": {
     "enemies": [
      {
@@ -402,7 +402,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 3.3744,
+   "value_sum": 3.3387,
    "visits": 3,
    "wins": 3
   },
@@ -452,7 +452,7 @@
    "parent": 1,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1096,
+   "q": 1.1123,
    "summary": {
     "enemies": [
      {
@@ -479,7 +479,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 4.4384,
+   "value_sum": 4.4491,
    "visits": 4,
    "wins": 4
   },
@@ -511,7 +511,7 @@
    "parent": 1,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1177,
+   "q": 1.1087,
    "summary": {
     "enemies": [
      {
@@ -538,7 +538,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 2.2354,
+   "value_sum": 2.2175,
    "visits": 2,
    "wins": 2
   },
@@ -562,7 +562,7 @@
     {
      "child": 48,
      "kind": "play",
-     "label": "GoForTheEyes",
+     "label": "StrikeDefect",
      "outcome_ordinal": null,
      "target_index": 1,
      "visits": 1
@@ -579,7 +579,7 @@
    "parent": 1,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1295,
+   "q": 1.1153,
    "summary": {
     "enemies": [
      {
@@ -606,7 +606,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 3.3886,
+   "value_sum": 3.3459,
    "visits": 3,
    "wins": 3
   },
@@ -627,7 +627,7 @@
    "parent": 3,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1284,
+   "q": 1.107,
    "summary": {
     "enemies": [
      {
@@ -654,7 +654,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 1.1284,
+   "value_sum": 1.107,
    "visits": 1,
    "wins": 1
   },
@@ -678,7 +678,7 @@
     {
      "child": 23,
      "kind": "play",
-     "label": "Dualcast",
+     "label": "LightningRod",
      "outcome_ordinal": null,
      "target_index": null,
      "visits": 1
@@ -695,7 +695,7 @@
    "parent": 1,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.126,
+   "q": 1.1319,
    "summary": {
     "enemies": [
      {
@@ -722,7 +722,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 3.3779,
+   "value_sum": 3.3958,
    "visits": 3,
    "wins": 3
   },
@@ -743,7 +743,7 @@
    "parent": 6,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1284,
+   "q": 1.1141,
    "summary": {
     "enemies": [
      {
@@ -770,7 +770,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 1.1284,
+   "value_sum": 1.1141,
    "visits": 1,
    "wins": 1
   },
@@ -802,7 +802,7 @@
    "parent": 1,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1176,
+   "q": 1.1141,
    "summary": {
     "enemies": [
      {
@@ -829,7 +829,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 2.2353,
+   "value_sum": 2.2281,
    "visits": 2,
    "wins": 2
   },
@@ -850,7 +850,7 @@
    "parent": 5,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1177,
+   "q": 1.1034,
    "summary": {
     "enemies": [
      {
@@ -877,7 +877,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 1.1177,
+   "value_sum": 1.1034,
    "visits": 1,
    "wins": 1
   },
@@ -901,7 +901,7 @@
     {
      "child": 35,
      "kind": "play",
-     "label": "ColdSnap",
+     "label": "GoForTheEyes",
      "outcome_ordinal": null,
      "target_index": 1,
      "visits": 1
@@ -918,7 +918,7 @@
    "parent": 1,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1224,
+   "q": 1.1367,
    "summary": {
     "enemies": [
      {
@@ -945,7 +945,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 3.3672,
+   "value_sum": 3.41,
    "visits": 3,
    "wins": 3
   },
@@ -972,7 +972,7 @@
     {
      "child": 27,
      "kind": "play",
-     "label": "ColdSnap",
+     "label": "GoForTheEyes",
      "outcome_ordinal": null,
      "target_index": 1,
      "visits": 1
@@ -980,7 +980,7 @@
     {
      "child": 29,
      "kind": "play",
-     "label": "ColdSnap",
+     "label": "GoForTheEyes",
      "outcome_ordinal": null,
      "target_index": 2,
      "visits": 1
@@ -1013,7 +1013,7 @@
    "parent": 1,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1087,
+   "q": 1.1188,
    "summary": {
     "enemies": [
      {
@@ -1040,7 +1040,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 6.6523,
+   "value_sum": 6.7131,
    "visits": 6,
    "wins": 6
   },
@@ -1064,7 +1064,7 @@
     {
      "child": 43,
      "kind": "play",
-     "label": "ColdSnap",
+     "label": "GoForTheEyes",
      "outcome_ordinal": null,
      "target_index": 1,
      "visits": 1
@@ -1081,7 +1081,7 @@
    "parent": 1,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1105,
+   "q": 1.126,
    "summary": {
     "enemies": [
      {
@@ -1108,7 +1108,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 3.3315,
+   "value_sum": 3.3779,
    "visits": 3,
    "wins": 3
   },
@@ -1206,7 +1206,7 @@
    "parent": 1,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1025,
+   "q": 1.1069,
    "summary": {
     "enemies": [
      {
@@ -1233,7 +1233,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 4.4099,
+   "value_sum": 4.4277,
    "visits": 4,
    "wins": 4
   },
@@ -1254,7 +1254,7 @@
    "parent": 12,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1141,
+   "q": 1.1284,
    "summary": {
     "enemies": [
      {
@@ -1281,7 +1281,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 1.1141,
+   "value_sum": 1.1284,
    "visits": 1,
    "wins": 1
   },
@@ -1302,7 +1302,7 @@
    "parent": 1,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1248,
+   "q": 1.1177,
    "summary": {
     "enemies": [
      {
@@ -1329,7 +1329,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 1.1248,
+   "value_sum": 1.1177,
    "visits": 1,
    "wins": 1
   },
@@ -1350,7 +1350,7 @@
    "parent": 14,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1034,
+   "q": 1.1177,
    "summary": {
     "enemies": [
      {
@@ -1377,7 +1377,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 1.1034,
+   "value_sum": 1.1177,
    "visits": 1,
    "wins": 1
   },
@@ -1446,7 +1446,7 @@
    "parent": 8,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1176,
+   "q": 1.1284,
    "summary": {
     "enemies": [
      {
@@ -1473,7 +1473,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 1.1176,
+   "value_sum": 1.1284,
    "visits": 1,
    "wins": 1
   },
@@ -1534,7 +1534,7 @@
    "id": 23,
    "is_terminal": false,
    "kind": "play",
-   "label": "Dualcast",
+   "label": "LightningRod",
    "losses": 0,
    "node_kind": "decision",
    "outcome_cap": 0,
@@ -1542,7 +1542,55 @@
    "parent": 8,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1462,
+   "q": 1.1391,
+   "summary": {
+    "enemies": [
+     {
+      "hp": 0,
+      "max_hp": 26,
+      "uid": 2
+     },
+     {
+      "hp": 25,
+      "max_hp": 25,
+      "uid": 3
+     },
+     {
+      "hp": 19,
+      "max_hp": 27,
+      "uid": 4
+     }
+    ],
+    "energy": 2,
+    "player_block": 3,
+    "player_hp": 51,
+    "player_max_hp": 75,
+    "round": 3
+   },
+   "target_index": null,
+   "ties": 0,
+   "value_sum": 1.1391,
+   "visits": 1,
+   "wins": 1
+  },
+  {
+   "chance_action": null,
+   "chance_closed": false,
+   "chance_draws": 0,
+   "children": [],
+   "edges": [],
+   "id": 24,
+   "is_terminal": false,
+   "kind": "play",
+   "label": "Dualcast",
+   "losses": 0,
+   "node_kind": "decision",
+   "outcome_cap": 0,
+   "outcome_ordinal": null,
+   "parent": 3,
+   "proven_loss": false,
+   "proven_win": false,
+   "q": 1.1355,
    "summary": {
     "enemies": [
      {
@@ -1569,55 +1617,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 1.1462,
-   "visits": 1,
-   "wins": 1
-  },
-  {
-   "chance_action": null,
-   "chance_closed": false,
-   "chance_draws": 0,
-   "children": [],
-   "edges": [],
-   "id": 24,
-   "is_terminal": false,
-   "kind": "play",
-   "label": "StrikeDefect",
-   "losses": 0,
-   "node_kind": "decision",
-   "outcome_cap": 0,
-   "outcome_ordinal": null,
-   "parent": 3,
-   "proven_loss": false,
-   "proven_win": false,
-   "q": 1.1176,
-   "summary": {
-    "enemies": [
-     {
-      "hp": 0,
-      "max_hp": 26,
-      "uid": 2
-     },
-     {
-      "hp": 19,
-      "max_hp": 25,
-      "uid": 3
-     },
-     {
-      "hp": 19,
-      "max_hp": 27,
-      "uid": 4
-     }
-    ],
-    "energy": 2,
-    "player_block": 0,
-    "player_hp": 51,
-    "player_max_hp": 75,
-    "round": 3
-   },
-   "target_index": 1,
-   "ties": 0,
-   "value_sum": 1.1176,
+   "value_sum": 1.1355,
    "visits": 1,
    "wins": 1
   },
@@ -1649,6 +1649,150 @@
    "parent": 1,
    "proven_loss": false,
    "proven_win": false,
+   "q": 1.1141,
+   "summary": {
+    "enemies": [
+     {
+      "hp": 0,
+      "max_hp": 26,
+      "uid": 2
+     },
+     {
+      "hp": 25,
+      "max_hp": 25,
+      "uid": 3
+     },
+     {
+      "hp": 19,
+      "max_hp": 27,
+      "uid": 4
+     }
+    ],
+    "energy": 3,
+    "player_block": 0,
+    "player_hp": 51,
+    "player_max_hp": 75,
+    "round": 3
+   },
+   "target_index": null,
+   "ties": 0,
+   "value_sum": 2.2282,
+   "visits": 2,
+   "wins": 2
+  },
+  {
+   "chance_action": null,
+   "chance_closed": false,
+   "chance_draws": 0,
+   "children": [],
+   "edges": [],
+   "id": 26,
+   "is_terminal": false,
+   "kind": "play",
+   "label": "Zap",
+   "losses": 0,
+   "node_kind": "decision",
+   "outcome_cap": 0,
+   "outcome_ordinal": null,
+   "parent": 13,
+   "proven_loss": false,
+   "proven_win": false,
+   "q": 1.1176,
+   "summary": {
+    "enemies": [
+     {
+      "hp": 0,
+      "max_hp": 26,
+      "uid": 2
+     },
+     {
+      "hp": 25,
+      "max_hp": 25,
+      "uid": 3
+     },
+     {
+      "hp": 19,
+      "max_hp": 27,
+      "uid": 4
+     }
+    ],
+    "energy": 2,
+    "player_block": 0,
+    "player_hp": 51,
+    "player_max_hp": 75,
+    "round": 3
+   },
+   "target_index": null,
+   "ties": 0,
+   "value_sum": 1.1176,
+   "visits": 1,
+   "wins": 1
+  },
+  {
+   "chance_action": null,
+   "chance_closed": false,
+   "chance_draws": 0,
+   "children": [],
+   "edges": [],
+   "id": 27,
+   "is_terminal": false,
+   "kind": "play",
+   "label": "GoForTheEyes",
+   "losses": 0,
+   "node_kind": "decision",
+   "outcome_cap": 0,
+   "outcome_ordinal": null,
+   "parent": 13,
+   "proven_loss": false,
+   "proven_win": false,
+   "q": 1.1212,
+   "summary": {
+    "enemies": [
+     {
+      "hp": 0,
+      "max_hp": 26,
+      "uid": 2
+     },
+     {
+      "hp": 22,
+      "max_hp": 25,
+      "uid": 3
+     },
+     {
+      "hp": 19,
+      "max_hp": 27,
+      "uid": 4
+     }
+    ],
+    "energy": 3,
+    "player_block": 0,
+    "player_hp": 51,
+    "player_max_hp": 75,
+    "round": 3
+   },
+   "target_index": 1,
+   "ties": 0,
+   "value_sum": 1.1212,
+   "visits": 1,
+   "wins": 1
+  },
+  {
+   "chance_action": null,
+   "chance_closed": false,
+   "chance_draws": 0,
+   "children": [],
+   "edges": [],
+   "id": 28,
+   "is_terminal": false,
+   "kind": "outcome",
+   "label": "outcome #26",
+   "losses": 0,
+   "node_kind": "decision",
+   "outcome_cap": 0,
+   "outcome_ordinal": 26,
+   "parent": 1,
+   "proven_loss": false,
+   "proven_win": false,
    "q": 1.1284,
    "summary": {
     "enemies": [
@@ -1676,55 +1820,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 2.2567,
-   "visits": 2,
-   "wins": 2
-  },
-  {
-   "chance_action": null,
-   "chance_closed": false,
-   "chance_draws": 0,
-   "children": [],
-   "edges": [],
-   "id": 26,
-   "is_terminal": false,
-   "kind": "play",
-   "label": "Zap",
-   "losses": 0,
-   "node_kind": "decision",
-   "outcome_cap": 0,
-   "outcome_ordinal": null,
-   "parent": 13,
-   "proven_loss": false,
-   "proven_win": false,
-   "q": 1.1141,
-   "summary": {
-    "enemies": [
-     {
-      "hp": 0,
-      "max_hp": 26,
-      "uid": 2
-     },
-     {
-      "hp": 25,
-      "max_hp": 25,
-      "uid": 3
-     },
-     {
-      "hp": 19,
-      "max_hp": 27,
-      "uid": 4
-     }
-    ],
-    "energy": 2,
-    "player_block": 0,
-    "player_hp": 51,
-    "player_max_hp": 75,
-    "round": 3
-   },
-   "target_index": null,
-   "ties": 0,
-   "value_sum": 1.1141,
+   "value_sum": 1.1284,
    "visits": 1,
    "wins": 1
   },
@@ -1734,63 +1830,15 @@
    "chance_draws": 0,
    "children": [],
    "edges": [],
-   "id": 27,
+   "id": 29,
    "is_terminal": false,
    "kind": "play",
-   "label": "ColdSnap",
+   "label": "GoForTheEyes",
    "losses": 0,
    "node_kind": "decision",
    "outcome_cap": 0,
    "outcome_ordinal": null,
    "parent": 13,
-   "proven_loss": false,
-   "proven_win": false,
-   "q": 1.1034,
-   "summary": {
-    "enemies": [
-     {
-      "hp": 0,
-      "max_hp": 26,
-      "uid": 2
-     },
-     {
-      "hp": 19,
-      "max_hp": 25,
-      "uid": 3
-     },
-     {
-      "hp": 19,
-      "max_hp": 27,
-      "uid": 4
-     }
-    ],
-    "energy": 2,
-    "player_block": 0,
-    "player_hp": 51,
-    "player_max_hp": 75,
-    "round": 3
-   },
-   "target_index": 1,
-   "ties": 0,
-   "value_sum": 1.1034,
-   "visits": 1,
-   "wins": 1
-  },
-  {
-   "chance_action": null,
-   "chance_closed": false,
-   "chance_draws": 0,
-   "children": [],
-   "edges": [],
-   "id": 28,
-   "is_terminal": false,
-   "kind": "outcome",
-   "label": "outcome #26",
-   "losses": 0,
-   "node_kind": "decision",
-   "outcome_cap": 0,
-   "outcome_ordinal": 26,
-   "parent": 1,
    "proven_loss": false,
    "proven_win": false,
    "q": 1.1176,
@@ -1807,7 +1855,7 @@
       "uid": 3
      },
      {
-      "hp": 19,
+      "hp": 16,
       "max_hp": 27,
       "uid": 4
      }
@@ -1818,57 +1866,9 @@
     "player_max_hp": 75,
     "round": 3
    },
-   "target_index": null,
-   "ties": 0,
-   "value_sum": 1.1176,
-   "visits": 1,
-   "wins": 1
-  },
-  {
-   "chance_action": null,
-   "chance_closed": false,
-   "chance_draws": 0,
-   "children": [],
-   "edges": [],
-   "id": 29,
-   "is_terminal": false,
-   "kind": "play",
-   "label": "ColdSnap",
-   "losses": 0,
-   "node_kind": "decision",
-   "outcome_cap": 0,
-   "outcome_ordinal": null,
-   "parent": 13,
-   "proven_loss": false,
-   "proven_win": false,
-   "q": 1.1141,
-   "summary": {
-    "enemies": [
-     {
-      "hp": 0,
-      "max_hp": 26,
-      "uid": 2
-     },
-     {
-      "hp": 25,
-      "max_hp": 25,
-      "uid": 3
-     },
-     {
-      "hp": 13,
-      "max_hp": 27,
-      "uid": 4
-     }
-    ],
-    "energy": 2,
-    "player_block": 0,
-    "player_hp": 51,
-    "player_max_hp": 75,
-    "round": 3
-   },
    "target_index": 2,
    "ties": 0,
-   "value_sum": 1.1141,
+   "value_sum": 1.1176,
    "visits": 1,
    "wins": 1
   },
@@ -1937,7 +1937,7 @@
    "parent": 13,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1141,
+   "q": 1.1212,
    "summary": {
     "enemies": [
      {
@@ -1964,7 +1964,7 @@
    },
    "target_index": 1,
    "ties": 0,
-   "value_sum": 1.1141,
+   "value_sum": 1.1212,
    "visits": 1,
    "wins": 1
   },
@@ -2005,7 +2005,7 @@
    "parent": 1,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1176,
+   "q": 1.1141,
    "summary": {
     "enemies": [
      {
@@ -2032,7 +2032,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 3.3529,
+   "value_sum": 3.3423,
    "visits": 3,
    "wins": 3
   },
@@ -2101,7 +2101,7 @@
    "parent": 10,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1176,
+   "q": 1.1141,
    "summary": {
     "enemies": [
      {
@@ -2128,7 +2128,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 1.1176,
+   "value_sum": 1.1141,
    "visits": 1,
    "wins": 1
   },
@@ -2141,7 +2141,7 @@
    "id": 35,
    "is_terminal": false,
    "kind": "play",
-   "label": "ColdSnap",
+   "label": "GoForTheEyes",
    "losses": 0,
    "node_kind": "decision",
    "outcome_cap": 0,
@@ -2149,7 +2149,7 @@
    "parent": 12,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1284,
+   "q": 1.1426,
    "summary": {
     "enemies": [
      {
@@ -2158,7 +2158,7 @@
       "uid": 2
      },
      {
-      "hp": 19,
+      "hp": 22,
       "max_hp": 25,
       "uid": 3
      },
@@ -2168,7 +2168,7 @@
       "uid": 4
      }
     ],
-    "energy": 2,
+    "energy": 3,
     "player_block": 0,
     "player_hp": 51,
     "player_max_hp": 75,
@@ -2176,7 +2176,7 @@
    },
    "target_index": 1,
    "ties": 0,
-   "value_sum": 1.1284,
+   "value_sum": 1.1426,
    "visits": 1,
    "wins": 1
   },
@@ -2208,7 +2208,7 @@
    "parent": 1,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.123,
+   "q": 1.1177,
    "summary": {
     "enemies": [
      {
@@ -2235,7 +2235,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 2.246,
+   "value_sum": 2.2354,
    "visits": 2,
    "wins": 2
   },
@@ -2256,7 +2256,7 @@
    "parent": 13,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1034,
+   "q": 1.1177,
    "summary": {
     "enemies": [
      {
@@ -2283,7 +2283,7 @@
    },
    "target_index": 2,
    "ties": 0,
-   "value_sum": 1.1034,
+   "value_sum": 1.1177,
    "visits": 1,
    "wins": 1
   },
@@ -2304,7 +2304,7 @@
    "parent": 36,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1284,
+   "q": 1.1177,
    "summary": {
     "enemies": [
      {
@@ -2331,7 +2331,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 1.1284,
+   "value_sum": 1.1177,
    "visits": 1,
    "wins": 1
   },
@@ -2355,7 +2355,7 @@
     {
      "child": 44,
      "kind": "play",
-     "label": "Dualcast",
+     "label": "LightningRod",
      "outcome_ordinal": null,
      "target_index": null,
      "visits": 1
@@ -2372,7 +2372,7 @@
    "parent": 1,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1319,
+   "q": 1.1141,
    "summary": {
     "enemies": [
      {
@@ -2399,7 +2399,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 3.3958,
+   "value_sum": 3.3423,
    "visits": 3,
    "wins": 3
   },
@@ -2420,7 +2420,7 @@
    "parent": 39,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1355,
+   "q": 1.1177,
    "summary": {
     "enemies": [
      {
@@ -2447,7 +2447,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 1.1355,
+   "value_sum": 1.1177,
    "visits": 1,
    "wins": 1
   },
@@ -2468,7 +2468,7 @@
    "parent": 4,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.0962,
+   "q": 1.1069,
    "summary": {
     "enemies": [
      {
@@ -2495,7 +2495,7 @@
    },
    "target_index": 2,
    "ties": 0,
-   "value_sum": 1.0962,
+   "value_sum": 1.1069,
    "visits": 1,
    "wins": 1
   },
@@ -2556,7 +2556,7 @@
    "id": 43,
    "is_terminal": false,
    "kind": "play",
-   "label": "ColdSnap",
+   "label": "GoForTheEyes",
    "losses": 0,
    "node_kind": "decision",
    "outcome_cap": 0,
@@ -2564,7 +2564,7 @@
    "parent": 14,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1141,
+   "q": 1.1319,
    "summary": {
     "enemies": [
      {
@@ -2573,7 +2573,7 @@
       "uid": 2
      },
      {
-      "hp": 19,
+      "hp": 22,
       "max_hp": 25,
       "uid": 3
      },
@@ -2583,7 +2583,7 @@
       "uid": 4
      }
     ],
-    "energy": 2,
+    "energy": 3,
     "player_block": 0,
     "player_hp": 51,
     "player_max_hp": 75,
@@ -2591,7 +2591,7 @@
    },
    "target_index": 1,
    "ties": 0,
-   "value_sum": 1.1141,
+   "value_sum": 1.1319,
    "visits": 1,
    "wins": 1
   },
@@ -2604,7 +2604,7 @@
    "id": 44,
    "is_terminal": false,
    "kind": "play",
-   "label": "Dualcast",
+   "label": "LightningRod",
    "losses": 0,
    "node_kind": "decision",
    "outcome_cap": 0,
@@ -2612,7 +2612,7 @@
    "parent": 39,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1355,
+   "q": 1.1177,
    "summary": {
     "enemies": [
      {
@@ -2632,14 +2632,14 @@
      }
     ],
     "energy": 2,
-    "player_block": 10,
+    "player_block": 3,
     "player_hp": 51,
     "player_max_hp": 75,
     "round": 3
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 1.1355,
+   "value_sum": 1.1177,
    "visits": 1,
    "wins": 1
   },
@@ -2660,7 +2660,7 @@
    "parent": 25,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1284,
+   "q": 1.1105,
    "summary": {
     "enemies": [
      {
@@ -2687,7 +2687,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 1.1284,
+   "value_sum": 1.1105,
    "visits": 1,
    "wins": 1
   },
@@ -2756,7 +2756,7 @@
    "parent": 1,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1391,
+   "q": 1.1284,
    "summary": {
     "enemies": [
      {
@@ -2783,7 +2783,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 1.1391,
+   "value_sum": 1.1284,
    "visits": 1,
    "wins": 1
   },
@@ -2796,7 +2796,7 @@
    "id": 48,
    "is_terminal": false,
    "kind": "play",
-   "label": "GoForTheEyes",
+   "label": "StrikeDefect",
    "losses": 0,
    "node_kind": "decision",
    "outcome_cap": 0,
@@ -2804,55 +2804,7 @@
    "parent": 6,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1319,
-   "summary": {
-    "enemies": [
-     {
-      "hp": 0,
-      "max_hp": 26,
-      "uid": 2
-     },
-     {
-      "hp": 22,
-      "max_hp": 25,
-      "uid": 3
-     },
-     {
-      "hp": 19,
-      "max_hp": 27,
-      "uid": 4
-     }
-    ],
-    "energy": 3,
-    "player_block": 0,
-    "player_hp": 51,
-    "player_max_hp": 75,
-    "round": 3
-   },
-   "target_index": 1,
-   "ties": 0,
-   "value_sum": 1.1319,
-   "visits": 1,
-   "wins": 1
-  },
-  {
-   "chance_action": null,
-   "chance_closed": false,
-   "chance_draws": 0,
-   "children": [],
-   "edges": [],
-   "id": 49,
-   "is_terminal": false,
-   "kind": "play",
-   "label": "StrikeDefect",
-   "losses": 0,
-   "node_kind": "decision",
-   "outcome_cap": 0,
-   "outcome_ordinal": null,
-   "parent": 32,
-   "proven_loss": false,
-   "proven_win": false,
-   "q": 1.1176,
+   "q": 1.1141,
    "summary": {
     "enemies": [
      {
@@ -2879,7 +2831,55 @@
    },
    "target_index": 1,
    "ties": 0,
-   "value_sum": 1.1176,
+   "value_sum": 1.1141,
+   "visits": 1,
+   "wins": 1
+  },
+  {
+   "chance_action": null,
+   "chance_closed": false,
+   "chance_draws": 0,
+   "children": [],
+   "edges": [],
+   "id": 49,
+   "is_terminal": false,
+   "kind": "play",
+   "label": "StrikeDefect",
+   "losses": 0,
+   "node_kind": "decision",
+   "outcome_cap": 0,
+   "outcome_ordinal": null,
+   "parent": 32,
+   "proven_loss": false,
+   "proven_win": false,
+   "q": 1.107,
+   "summary": {
+    "enemies": [
+     {
+      "hp": 0,
+      "max_hp": 26,
+      "uid": 2
+     },
+     {
+      "hp": 19,
+      "max_hp": 25,
+      "uid": 3
+     },
+     {
+      "hp": 19,
+      "max_hp": 27,
+      "uid": 4
+     }
+    ],
+    "energy": 2,
+    "player_block": 0,
+    "player_hp": 51,
+    "player_max_hp": 75,
+    "round": 3
+   },
+   "target_index": 1,
+   "ties": 0,
+   "value_sum": 1.107,
    "visits": 1,
    "wins": 1
   }
@@ -2890,7 +2890,7 @@
   },
   {
    "action": "play",
-   "card_index": 0,
+   "card_index": 2,
    "target_index": 1
   }
  ],

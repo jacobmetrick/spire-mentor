@@ -114,6 +114,12 @@ def _envelope(rm: Any, seed: str, advice_for: str) -> dict[str, Any]:
             if n.get("visited"):
                 visited.append({"col": n["col"], "row": n["row"]})
     cur = full.get("current_coord")
+    if cur is None and rm.act_floor() == 0 and full["rows"]:
+        # At an act's entrance the game already stands on the start node (the
+        # Ancient, row 0), which the mod sends as `current`; the engine has
+        # no node there (GH #1654).
+        start = full["rows"][0][0]
+        cur = {"col": start["col"], "row": start["row"]}
     slots = rm.max_potion_slots()
     held = [_wire_id(p) for p in rm.potions()]
     potions = [{"slot": i, "id": pid} for i, pid in enumerate(held)]
@@ -474,7 +480,9 @@ def _children_of(msg: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def test_a_missing_net_is_a_reason_not_a_crash(tmp_path: Any) -> None:
-    advisor = ri.InstinctAdvisor(tmp_path / "nope.e2ew", tmp_path / "no_fool.e2ew")
+    advisor = ri.InstinctAdvisor(
+        tmp_path / "nope.e2ew", tmp_path / "no_fool.e2ew", tmp_path / "no_fool_v0114.e2ew"
+    )
     assert advisor.capabilities() == []
     msg = {"run_state": {"character": "IRONCLAD"}, "game_version": "v0.111.0"}
     with pytest.raises(ri.InstinctUnavailable, match="no Instinct net"):

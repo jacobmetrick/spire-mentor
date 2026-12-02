@@ -5408,17 +5408,19 @@ mod tests {
     /// value bit. Two decisions, so the per-decision seed derivation is
     /// pinned too. Re-captured when the card cost model (`CardEnergyCost`)
     /// stopped leaving zero-valued cost keys in `combat_vars`, which the
-    /// search hash (and the streams seeded from it) folds in.
+    /// search hash (and the streams seeded from it) folds in, and again when
+    /// the belief view's unknown draw pile began sorting by card content
+    /// (GH #1969).
     const BUILD_SEARCH_GOLDEN: &str = concat!(
         "chosen=PlayCard { hand_index: 4, target: None }\n",
-        "PlayCard { hand_index: 3, target: Some(0) }|101|101|0|0|42fdc031|431f66df|45e29000|101|3fa0cae5\n",
-        "PlayCard { hand_index: 0, target: Some(0) }|97|97|0|0|42f3098f|431840fa|45d6b000|97|3fa05ac3\n",
-        "PlayCard { hand_index: 4, target: None }|114|114|0|0|43107a58|43372017|46057000|114|3fa23887\n",
-        "EndTurn|88|88|0|0|42dab687|4307eb03|45bb0800|88|3f9f1062\n",
+        "PlayCard { hand_index: 3, target: Some(0) }|100|100|0|0|42fad243|431d4d7e|45de8000|100|3fa08691\n",
+        "PlayCard { hand_index: 0, target: Some(0) }|98|98|0|0|42f536cc|431969ca|45d77800|98|3fa023c9\n",
+        "PlayCard { hand_index: 4, target: None }|112|112|0|0|430d9ed5|433319ff|4601b000|112|3fa1da18\n",
+        "EndTurn|90|90|0|0|42dfd133|430b2b76|45bfe000|90|3f9f28ad\n",
         "chosen=PlayCard { hand_index: 3, target: Some(0) }\n",
-        "PlayCard { hand_index: 3, target: Some(0) }|137|137|0|0|432d794d|435bb009|461fb000|137|3fa213e7\n",
-        "PlayCard { hand_index: 0, target: Some(0) }|136|136|0|0|432c3029|435a0839|461e7000|136|3fa20f36\n",
-        "EndTurn|127|127|0|0|43200b4f|4349b7e6|4610b000|127|3fa14deb\n",
+        "PlayCard { hand_index: 3, target: Some(0) }|136|136|0|0|432c3065|435a0922|461e7000|136|3fa20f6e\n",
+        "PlayCard { hand_index: 0, target: Some(0) }|134|134|0|0|432974df|43565318|461b3c00|134|3fa1de72\n",
+        "EndTurn|130|130|0|0|43240fa2|434f1371|46152400|130|3fa1897c\n",
     );
 
     #[test]

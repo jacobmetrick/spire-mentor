@@ -123,7 +123,7 @@ impl HeuristicPolicy {
                 // Transform = remove + unknown replacement: target the
                 // card whose removal gains the most. Index space =
                 // position within the engine's eligible subset.
-                let eligible = rm.transform_eligible_deck_indices();
+                let eligible = rm.transform_pick_deck_indices();
                 let (pos, _, scores) = picks::best_removal(view, &self.v, &eligible)?;
                 self.set_scores(scores);
                 Some(pos.min(actions.len().saturating_sub(1)))
@@ -267,7 +267,11 @@ impl RunPolicy for HeuristicPolicy {
         // candidates in deck order, the pick the engine made before the
         // select surfaced. The confirm is always last, so index 0 is the
         // next card while any is offered and the confirm once none is.
-        if actions.last() == Some(&RunAction::ConfirmDeckSelection) {
+        // A reward-screen card removal's cancel (GH #2087) is last too; that
+        // select is scored below, never cancelled.
+        if actions.last() == Some(&RunAction::ConfirmDeckSelection)
+            && rm.reward_removal_open().is_none()
+        {
             return Some(0);
         }
         // Phase-agnostic deck-mutation preempts come first (they replace
@@ -416,6 +420,50 @@ mod tests {
         );
     }
 
+    /// A card removal taken off the reward screen lists its cancel last
+    /// (GH #2087); the policy still scores the removal and never cancels.
+    #[test]
+    fn a_reward_screen_removal_is_scored_not_cancelled() {
+        use sts2_core::cards::CardId;
+        use sts2_core::runstate::ScreenReward;
+        let mut rm = new_run_manager_for_character(41, CharacterId::Ironclad);
+        rm.run_state.interactive_card_removal = true;
+        rm.run_state.reward_screen = true;
+        // Bash (the card this policy removes from the starter deck) last, so
+        // the pick is not the first offer.
+        let bash = rm
+            .run_state
+            .master_deck
+            .iter()
+            .position(|c| c.card_id == CardId::Bash)
+            .expect("Bash");
+        let card = rm.run_state.master_deck.remove(bash);
+        rm.run_state.master_deck.push(card);
+        rm.debug_open_reward_screen(vec![ScreenReward::CardRemoval(1)]);
+        rm.take_action(RunAction::TakeReward { idx: 0 });
+        let actions = rm.get_available_actions();
+        assert_eq!(actions.last(), Some(&RunAction::ConfirmDeckSelection));
+
+        let idx = HeuristicPolicy::new()
+            .choose(&rm, &actions)
+            .expect("a pick");
+        assert!(
+            matches!(actions[idx], RunAction::RemoveDeckCard { .. }),
+            "never the cancel: {:?}",
+            actions[idx]
+        );
+        // The same pick as the forced removal without a cancel.
+        let mut forced = new_run_manager_for_character(41, CharacterId::Ironclad);
+        forced.run_state.master_deck = rm.run_state.master_deck.clone();
+        forced.run_state.pending_deck_removals = 1;
+        let forced_actions = forced.get_available_actions();
+        let forced_idx = HeuristicPolicy::new()
+            .choose(&forced, &forced_actions)
+            .expect("a pick");
+        assert_eq!(actions[idx], forced_actions[forced_idx]);
+        assert_ne!(idx, 0, "scored, not the first offer");
+    }
+
     /// The `UpgradeDeckCard` index space is the engine's `is_upgradable()`
     /// subset (`run_manager.rs:954-968` offers it, `do_upgrade_deck_card_at`
     /// `:3044-3053` resolves it), which excludes Curse/Status **and** the
@@ -522,7 +570,7 @@ mod tests {
         let RunAction::TransformDeckCard { idx: offer_idx } = actions[idx] else {
             panic!("expected TransformDeckCard, got {:?}", actions[idx]);
         };
-        assert!(offer_idx < rm.transform_eligible_deck_indices().len());
+        assert!(offer_idx < rm.transform_pick_deck_indices().len());
 
         // ── Enchant: no ΔV prior exists for enchantments, so the documented
         // rule is option 0 (`choose_deck_mutation`'s `EnchantDeckCard` arm).

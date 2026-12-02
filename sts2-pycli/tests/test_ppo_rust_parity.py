@@ -61,6 +61,11 @@ def _env(monkeypatch):
     # grouped decode itself is covered by Rust-side unit tests
     # (sts2-runai ppo::policy group_decode_tests).
     monkeypatch.setenv("STS2_RUNAI_PPO_GROUP_DECODE", "0")
+    # The net both walks score (an explicitly set one wins). Through
+    # monkeypatch, not `os.environ.setdefault`: that one outlived the test,
+    # and every later test on the same xdist worker inherited it, down to the
+    # SimAdvisor subprocesses of test_realgame_advisor_replay.py (GH #1949).
+    monkeypatch.setenv("STS2_RUNAI_PPO", os.environ.get("STS2_RUNAI_PPO", str(ONNX.resolve())))
 
 
 def _assert_near_tie(gate, seed, step, probs, rs_idx, py_idx):
@@ -109,7 +114,6 @@ def test_rust_matches_python_along_the_greedy_walk(seed):
     # would no longer be at the observed decision state.
     a2, c = seed in A2_SEEDS, seed in C_SEEDS
     with_actions, workbench = seed in WITH_ACTIONS_SEEDS, seed in WORKBENCH_SEEDS
-    os.environ.setdefault("STS2_RUNAI_PPO", str(ONNX.resolve()))
     from workbench import ppo_policy
 
     ppo_policy._reset_for_tests()
@@ -194,7 +198,6 @@ def test_ppo_brain_benchmark_run_completes(seed, tmp_path):
     ``test_rust_matches_python_along_the_greedy_walk``. (It used to simulate
     that rollout anyway, at 1000/4000 sims, and assert only that it had
     decisions: half the test's time for a check the walk makes. GH #1375.)"""
-    os.environ.setdefault("STS2_RUNAI_PPO", str(ONNX.resolve()))
     from workbench import branching, ppo_policy
 
     ppo_policy._reset_for_tests()

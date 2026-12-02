@@ -916,6 +916,22 @@ def test_unknown_power_soft_drops():
     assert out["player"]["powers"] == []
 
 
+def test_v0113_extra_turn_power_is_ambergris():
+    """v0.113.0 renamed ``AmbergrisPower`` to ``ExtraTurnPower`` (The Hanged
+    Man, the Ambergris potion); the engine keeps ``AMBERGRIS``. Unmapped, the
+    soft drop lost the queued extra turn."""
+    state = base_state(
+        player=player_summary(),
+        hand=[card(index=0, cid="IRONCLAD/STRIKE", name="Strike", cost=1)],
+        enemies=[enemy(index=0, name="Nibbit", hp=48, max_hp=48, intents=[{"type": "Buff"}])],
+        player_powers=[
+            {"id": "EXTRA_TURN_POWER", "name": "Extra Turn", "description": "", "amount": 1},
+        ],
+    )
+    out = adapter.translate(state)
+    assert out["player"]["powers"] == [{"name": "AMBERGRIS", "amount": 1}]
+
+
 def test_power_with_engine_id_survives_missing_loc_title():
     """A power whose engine ``id`` is carried must round-trip even when its
     display title isn't in the localization-derived title map.
@@ -1560,3 +1576,12 @@ def test_the_combats_generated_card_count_is_copied():
     out: dict = {}
     adapter._copy_seat_history({"cards_generated_this_combat": 2}, out)
     assert out["cards_generated_this_combat"] == 2
+
+
+def test_the_combats_finished_play_count_is_copied():
+    """Gold Axe's multiplier: the host's `card_plays_finished_this_combat`
+    (GH #1907: Whispering Earring's auto-plays finish before the first
+    screen)."""
+    out: dict = {}
+    adapter._copy_seat_history({"card_plays_finished_this_combat": 4}, out)
+    assert out["card_plays_finished_this_combat"] == 4

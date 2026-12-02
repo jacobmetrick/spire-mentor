@@ -26,6 +26,7 @@ SKIPS — never to failures — without them:
 import os
 from pathlib import Path
 
+import oracle_cache
 import pytest
 import realgame_instinct
 import sts2_client
@@ -71,6 +72,11 @@ def pytest_configure(config):
     # Children (xdist workers, the headless oracle, parity pool workers)
     # inherit the selection through the environment.
     os.environ[sts2_client.GAME_VERSION_ENV] = sts2_client.GAME_VERSION
+    # GH #1466: C# oracle sessions replay from the record/replay cache unless
+    # the caller chose otherwise (`STS2_ORACLE_CACHE=0` runs every one for
+    # real, `=refresh` runs them and rewrites the entries; the idle gate-full
+    # job refreshes).
+    os.environ.setdefault(oracle_cache.CACHE_ENV, "1")
 
 
 def _oracle_skip_reason() -> str | None:
@@ -223,8 +229,9 @@ _NEEDS: dict[str, str] = {
     "test_elite_gap_tools.py::test_takeover_records_both_first_turns_with_rollouts": "combat_bench",
     "test_leaf_correction.py::test_play_and_label_rebuilds_the_final_value": "combat_bench",
     # --- the e2e F9 ledger's card types, checked against the v0.111.0 decomp
-    # --- the reviewed override table (and the decomp the IlPatcher rows hash)
+    # --- the reviewed override table
     "test_host_override_fingerprints.py": "host_overrides",
+    "e2e/test_e2e_id_ablation.py::test_pool_card_ids_resolve_every_card": "decomp_v0111",
     # --- the content universe and the id lists, checked against every build's decomp
     "test_content_universe.py": "decomp_all",
     "e2e/test_e2e_invariants.py::test_no_v0111_power_is_typed_as_a_non_power": "decomp_v0111",
@@ -414,6 +421,18 @@ def pytest_runtest_call(item):
 
 
 @pytest.fixture(autouse=True)
+def _mapscreen_on_cpu(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep the map-screen harness (ppo.e2e.mapscreen) off the GPU in tests.
+
+    It defaults to CUDA, so under xdist the gate would otherwise compete with a
+    training run for the same card. It lives here, not in a tests/e2e/conftest.py:
+    with no __init__.py a second conftest takes the module name ``conftest`` and
+    breaks every ``from conftest import Game``.
+    """
+    monkeypatch.setenv("MAPSCREEN_CPU", "1")
+
+
+@pytest.fixture(autouse=True)
 def _reset_engine_unlock_state():
     """Undo any epoch lock a test installed into the engine. GH #755.
 
@@ -432,7 +451,10 @@ def _reset_engine_unlock_state():
     import sys
 
     rs = sys.modules.get("sts2_rs")
-    if rs is not None and hasattr(rs, "locked_cards") and rs.locked_cards():
+    if rs is not None and any(
+        hasattr(rs, f) and getattr(rs, f)()
+        for f in ("locked_cards", "locked_relics", "locked_potions")
+    ):
         rs.set_locked_epochs([])
     adapter = sys.modules.get("realgame_adapter")
     if adapter is not None:

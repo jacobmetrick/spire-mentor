@@ -340,6 +340,24 @@ def test_normalize_rust_normalizes_csharp_equivalent():
     assert diff(cs, rs) == []
 
 
+def test_a_living_wuppy_is_compared_and_a_dead_one_is_not():
+    """GH #1522: the v0.113.0 Wuppy pet (C# top-level ``wuppy``, Rust
+    ``player.wuppy``) is compared while it lives; without one the canonical
+    dict is unchanged."""
+    assert "wuppy" not in normalize_csharp(_csharp_minimal())
+    pet = {"alive": True, "hp": 40, "max_hp": 60, "block": 0}
+    cs_raw = {**_csharp_minimal(), "wuppy": pet}
+    rs_raw = _rust_minimal_dict()
+    rs_raw["player"] = {**rs_raw["player"], "wuppy": {**pet, "hp": 45}}
+    cs = normalize_csharp(cs_raw)
+    rs = normalize_rust(_FakePyCombatState(rs_raw))
+    assert cs["wuppy"] == {"hp": 40, "max_hp": 60, "block": 0}
+    assert [d["path"] for d in diff(cs, rs)] == ["wuppy.hp"]
+    # A corpse collapses on both sides, like a dead Osty.
+    cs_dead = normalize_csharp({**cs_raw, "wuppy": {**pet, "hp": 0, "alive": False}})
+    assert "wuppy" not in cs_dead
+
+
 def test_normalize_rust_missing_required_key_raises():
     d = _rust_minimal_dict()
     del d["player"]

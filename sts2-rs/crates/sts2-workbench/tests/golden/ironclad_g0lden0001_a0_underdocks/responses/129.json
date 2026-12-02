@@ -507,7 +507,7 @@
   },
   {
    "act": 1,
-   "best_label": "Ultimate Strike",
+   "best_label": "True Grit",
    "best_line": [],
    "best_mean_hp": null,
    "best_win_prob": 1.0,
@@ -516,8 +516,8 @@
    "hp_drop": null,
    "idx": 34,
    "is_blunder": false,
-   "matched_best": true,
-   "message": "Turn 1: Ultimate Strike matched the MCTS line (P(win) 100%)",
+   "matched_best": false,
+   "message": "Turn 1: Ultimate Strike instead of True Grit dropped P(win) 100%→100% (−0 pts)",
    "n_actions": 5,
    "node_id": 34,
    "played_label": "Ultimate Strike",
@@ -527,7 +527,7 @@
    "regret": 0.0,
    "severity": 0.0,
    "turn": 1,
-   "verdict": "best",
+   "verdict": "uncertain",
    "visits": 4
   },
   {
@@ -982,7 +982,7 @@
   },
   {
    "act": 1,
-   "best_label": "Strike",
+   "best_label": "Bloodletting",
    "best_line": [],
    "best_mean_hp": null,
    "best_win_prob": 1.0,
@@ -991,8 +991,8 @@
    "hp_drop": null,
    "idx": 62,
    "is_blunder": false,
-   "matched_best": false,
-   "message": "Turn 2: Bloodletting instead of Strike dropped P(win) 100%→100% (−0 pts)",
+   "matched_best": true,
+   "message": "Turn 2: Bloodletting matched the MCTS line (P(win) 100%)",
    "n_actions": 4,
    "node_id": 62,
    "played_label": "Bloodletting",
@@ -1002,7 +1002,7 @@
    "regret": 0.0,
    "severity": 0.0,
    "turn": 2,
-   "verdict": "uncertain",
+   "verdict": "best",
    "visits": 6
   },
   {
@@ -1057,7 +1057,7 @@
   },
   {
    "act": 1,
-   "best_label": "Bash",
+   "best_label": "Defend",
    "best_line": [],
    "best_mean_hp": null,
    "best_win_prob": 1.0,
@@ -1066,8 +1066,8 @@
    "hp_drop": null,
    "idx": 66,
    "is_blunder": false,
-   "matched_best": false,
-   "message": "Turn 3: Defend instead of Bash dropped P(win) 100%→100% (−0 pts)",
+   "matched_best": true,
+   "message": "Turn 3: Defend matched the MCTS line (P(win) 100%)",
    "n_actions": 4,
    "node_id": 66,
    "played_label": "Defend",
@@ -1077,7 +1077,7 @@
    "regret": 0.0,
    "severity": 0.0,
    "turn": 3,
-   "verdict": "uncertain",
+   "verdict": "best",
    "visits": 6
   },
   {
@@ -1182,7 +1182,7 @@
   },
   {
    "act": 1,
-   "best_label": "Bloodletting",
+   "best_label": "True Grit",
    "best_line": [],
    "best_mean_hp": null,
    "best_win_prob": 1.0,
@@ -1191,8 +1191,8 @@
    "hp_drop": null,
    "idx": 73,
    "is_blunder": false,
-   "matched_best": true,
-   "message": "Turn 5: Bloodletting matched the MCTS line (P(win) 100%)",
+   "matched_best": false,
+   "message": "Turn 5: Bloodletting instead of True Grit dropped P(win) 100%→100% (−0 pts)",
    "n_actions": 4,
    "node_id": 73,
    "played_label": "Bloodletting",
@@ -1202,7 +1202,7 @@
    "regret": 0.0,
    "severity": 0.0,
    "turn": 5,
-   "verdict": "best",
+   "verdict": "uncertain",
    "visits": 6
   },
   {

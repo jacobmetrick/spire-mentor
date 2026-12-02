@@ -31,6 +31,26 @@ use sts2_core::card_effects::lookup;
 use sts2_core::cards::{Card, CardType, TargetType};
 use sts2_core::{Creature, IntentHistory, MonsterId, MonsterKind};
 
+/// A second, living enemy: a lethal hit on the first then leaves the combat
+/// going, so C# `CreatureCmd.GainBlock` (which returns 0 once the combat
+/// `IsOverOrEnding`, CreatureCmd.cs:874-881 v0.114.0) still grants (GH #2076).
+fn push_bystander(state: &mut CombatState) {
+    let id = NonZeroU32::new(2).expect("nz");
+    state.creatures.push(Creature {
+        id,
+        current_hp: 100,
+        max_hp: 100,
+        block: 0,
+        powers: SmallVec::new(),
+        species: Some(MonsterKind::Nibbit),
+        intent: None,
+        intent_history: IntentHistory::default(),
+        monster_id: MonsterId("Nibbit"),
+        ai: None,
+    });
+    state.enemy_uids.push(CreatureUid(id));
+}
+
 fn fresh_state(card_id: CardId, base_damage: i32, base_block: i32) -> (CombatState, CreatureUid) {
     let mut state = CombatState {
         rng: sts2_core::dotnet_rng::Rng::new(0_i32),
@@ -3152,20 +3172,19 @@ fn orange_dough_generates_two_distinct_colorless_into_hand_via_card_generation()
     );
 }
 
-#[test]
-fn play_dual_wield_clones_leftmost_attack_or_power() {
-    use sts2_core::cards::{Card, CardType, TargetType};
-    use sts2_core::CardUid;
+/// A hand of a Skill, a Power (`Inflame`) and an Attack (`Bash`) under a
+/// resolving Dual Wield (`upgraded` or not). Returns the Power and Attack.
+fn dual_wield_hand(upgraded: bool) -> (CombatState, CardUid, CardUid) {
     install_pool();
     let (mut state, _euid) = fresh_state(CardId::DualWield, 0, 0);
-    // Seed hand with a Skill (non-clonable), a Power (target), and an
-    // Attack — the Power should be picked because it comes first.
-    let push_card = |state: &mut CombatState, ct: CardType| -> CardUid {
+    let dw_uid = *state.player.play.last().expect("DualWield on Play");
+    state.cards[dw_uid.0.get() as usize - 1].upgraded = upgraded;
+    let push_card = |state: &mut CombatState, id: CardId, ct: CardType| -> CardUid {
         let raw = u32::try_from(state.cards.len() + 1).unwrap();
         let uid = CardUid(NonZeroU32::new(raw).unwrap());
         state.cards.push(Card {
             uid,
-            card_id: CardId::StrikeIronclad,
+            card_id: id,
             cost: sts2_core::CardEnergyCost::new(1),
             card_type: ct,
             target_type: TargetType::Self_,
@@ -3177,29 +3196,104 @@ fn play_dual_wield_clones_leftmost_attack_or_power() {
         state.player.hand.push(uid);
         uid
     };
-    let _skill_uid = push_card(&mut state, CardType::Skill);
-    let power_uid = push_card(&mut state, CardType::Power);
-    let _attack_uid = push_card(&mut state, CardType::Attack);
-    let hand_before = state.player.hand.len();
-    let cards_before = state.cards.len();
+    let _skill = push_card(&mut state, CardId::DefendIronclad, CardType::Skill);
+    let power = push_card(&mut state, CardId::Inflame, CardType::Power);
+    let attack = push_card(&mut state, CardId::Bash, CardType::Attack);
+    (state, power, attack)
+}
+
+fn hand_ids(state: &CombatState) -> Vec<CardId> {
+    state
+        .player
+        .hand
+        .iter()
+        .map(|u| state.cards[u.0.get() as usize - 1].card_id)
+        .collect()
+}
+
+/// GH #1609: two eligible cards open a pick over the Attacks and Powers in
+/// hand order (C# `FromHand(prefs(1), filter: Attack or Power)`), and the
+/// copy is of the card picked, not the leftmost one.
+#[test]
+fn play_dual_wield_clones_the_chosen_attack_or_power() {
+    let (mut state, power, attack) = dual_wield_hand(false);
     let f = lookup(CardId::DualWield).expect("registered");
     f(&mut state, None);
+    let pc = state.pending_choice.as_ref().expect("two eligible: a pick");
+    assert_eq!(pc.kind, sts2_core::ChoiceKind::CloneChosenCardNextTurn);
     assert_eq!(
-        state.player.hand.len(),
-        hand_before + 1,
-        "DualWield adds one clone to hand"
+        pc.post_effect,
+        Some(sts2_core::PostChoiceEffect::CloneIntoHand(1))
     );
-    assert_eq!(state.cards.len(), cards_before + 1, "one new card minted");
-    let cloned_idx = state.cards.len() - 1;
+    assert_eq!((pc.min_select, pc.max_select, pc.can_skip), (1, 1, false));
+    let offered: Vec<_> = pc.options.iter().map(|o| o.card_uid).collect();
     assert_eq!(
-        state.cards[cloned_idx].card_type,
-        state.cards[power_uid.0.get() as usize - 1].card_type,
-        "clone matches the picked Power card type"
+        offered,
+        vec![Some(power), Some(attack)],
+        "the Skill is filtered out"
+    );
+
+    let r = sts2_core::apply(
+        &mut state,
+        sts2_core::Action::ResolveChoice {
+            selection: SmallVec::from_slice(&[1]),
+        },
+    );
+    assert_eq!(r, sts2_core::StepResult::Advanced);
+    assert!(state.pending_choice.is_none());
+    assert_eq!(
+        hand_ids(&state),
+        vec![
+            CardId::DefendIronclad,
+            CardId::Inflame,
+            CardId::Bash,
+            CardId::Bash
+        ],
+        "one copy of the picked Attack"
+    );
+    assert!(
+        state.powers.iter().all(|p| p.kind != PowerKind::Nightmare),
+        "the reused Nightmare kind applies no Nightmare"
+    );
+}
+
+/// GH #1609 + C# `DualWield.OnUpgrade` `Cards.UpgradeValueBy(1)`: Dual Wield+
+/// adds two copies of the card picked.
+#[test]
+fn play_upgraded_dual_wield_clones_the_chosen_card_twice() {
+    let (mut state, power, _attack) = dual_wield_hand(true);
+    let f = lookup(CardId::DualWield).expect("registered");
+    f(&mut state, None);
+    let pc = state.pending_choice.as_ref().expect("a pick");
+    assert_eq!(
+        pc.post_effect,
+        Some(sts2_core::PostChoiceEffect::CloneIntoHand(2))
+    );
+    assert_eq!(pc.options[0].card_uid, Some(power));
+    let r = sts2_core::apply(
+        &mut state,
+        sts2_core::Action::ResolveChoice {
+            selection: SmallVec::from_slice(&[0]),
+        },
+    );
+    assert_eq!(r, sts2_core::StepResult::Advanced);
+    assert_eq!(
+        hand_ids(&state),
+        vec![
+            CardId::DefendIronclad,
+            CardId::Inflame,
+            CardId::Bash,
+            CardId::Inflame,
+            CardId::Inflame
+        ],
+        "two copies of the picked Power"
     );
 }
 
 /// C# `DualWield.OnUpgrade` `Cards.UpgradeValueBy(1)`: Dual Wield+ adds two
-/// copies of the picked card (Spire Bench 180000428: one Strike became three).
+/// copies of the lone eligible card, with no screen (`FromHand`'s
+/// `Count <= MinSelect` fast path; Spire Bench 180000428: one Strike became
+/// three).
 #[test]
 fn play_upgraded_dual_wield_adds_two_copies() {
     use sts2_core::cards::{Card, CardType, TargetType};
@@ -3225,6 +3319,10 @@ fn play_upgraded_dual_wield_adds_two_copies() {
     let hand_before = state.player.hand.len();
     let f = lookup(CardId::DualWield).expect("registered");
     f(&mut state, None);
+    assert!(
+        state.pending_choice.is_none(),
+        "one eligible card: no screen"
+    );
     assert_eq!(
         state.player.hand.len(),
         hand_before + 2,
@@ -4210,6 +4308,7 @@ fn play_fisticuffs_gains_block_including_overkill() {
     if let Some(c) = state.creatures.iter_mut().find(|c| c.id == enemy.0) {
         c.current_hp = 3;
     }
+    push_bystander(&mut state);
     let player_id = NonZeroU32::new(99).expect("nz");
     state.creatures.push(Creature {
         id: player_id,
@@ -4301,6 +4400,7 @@ fn play_fisticuffs_block_includes_both_block_absorb_and_overkill() {
         c.block = 2;
         c.current_hp = 2;
     }
+    push_bystander(&mut state);
     let _ = push_player(&mut state);
     let f = lookup(CardId::Fisticuffs).expect("registered");
     f(&mut state, Some(enemy));
@@ -6616,7 +6716,7 @@ fn an_unrevealed_epoch_shrinks_the_regent_attack_pool_by_one() {
     let all = super::helpers::combat_generatable_pool(CharacterId::Regent);
     let attacks_unlocked = attacks(all);
 
-    set_locked_epochs(&[Epoch::Regent5]);
+    set_locked_epochs(&[Epoch::Regent5], sts2_core::GameVersion::V0_107_1);
     let gated = super::helpers::combat_generatable_pool(CharacterId::Regent);
 
     assert_eq!(
@@ -6640,6 +6740,40 @@ fn an_unrevealed_epoch_shrinks_the_regent_attack_pool_by_one() {
     clear_locked_cards();
 }
 
+/// `FoolCardPool.FilterThroughEpochs` (v0.113.0+): an unrevealed Fool 2 takes
+/// its cards out of the Fool's combat pool. On v0.114.0 that is Honing, while
+/// Quiver (v0.113's Fool 2 card) stays.
+#[test]
+fn an_unrevealed_fool_epoch_shrinks_the_v0114_fool_pool() {
+    use crate::unlocks::{clear_locked_cards, set_locked_epochs, Epoch};
+    use sts2_core::potions::CharacterId;
+    use sts2_core::GameVersion;
+
+    let v = GameVersion::V0_114_0;
+    clear_locked_cards();
+    let all: Vec<CardId> = super::helpers::combat_generatable_pool_in(CharacterId::Fool, v)
+        .iter()
+        .map(|s| s.id)
+        .collect();
+    let gated_cards = Epoch::Fool2.cards(v);
+    let present = gated_cards.iter().filter(|c| all.contains(c)).count();
+    assert!(present > 0, "Fool 2's cards are combat-generatable");
+    assert!(all.contains(&CardId::Quiver));
+
+    set_locked_epochs(&[Epoch::Fool2], v);
+    let gated: Vec<CardId> = super::helpers::combat_generatable_pool_in(CharacterId::Fool, v)
+        .iter()
+        .map(|s| s.id)
+        .collect();
+    assert_eq!(all.len() - gated.len(), present);
+    assert!(gated_cards.iter().all(|c| !gated.contains(c)));
+    assert!(
+        gated.contains(&CardId::Quiver),
+        "v0.114's Fool 2 leaves Quiver"
+    );
+    clear_locked_cards();
+}
+
 /// Filtering must preserve the surviving cards' relative order. C# prunes with
 /// `List.RemoveAll` over the `GenerateAllCards()` order, and the pool order
 /// decides which card a given RNG draw lands on — a reordered pool of the same
@@ -6654,7 +6788,7 @@ fn epoch_filtering_preserves_pool_order() {
         .iter()
         .map(|s| s.id)
         .collect();
-    set_locked_epochs(&[Epoch::Regent5]);
+    set_locked_epochs(&[Epoch::Regent5], sts2_core::GameVersion::V0_107_1);
     let gated: Vec<CardId> = super::helpers::combat_generatable_pool(CharacterId::Regent)
         .iter()
         .map(|s| s.id)
@@ -6663,7 +6797,11 @@ fn epoch_filtering_preserves_pool_order() {
     let expected: Vec<CardId> = all
         .iter()
         .copied()
-        .filter(|id| !Epoch::Regent5.cards().contains(id))
+        .filter(|id| {
+            !Epoch::Regent5
+                .cards(sts2_core::GameVersion::V0_107_1)
+                .contains(id)
+        })
         .collect();
     assert_eq!(
         gated, expected,
@@ -6700,9 +6838,9 @@ fn nothing_locked_leaves_every_pool_untouched() {
     // pool-size constant that the ordinary combat filters also move.
     let regent = super::helpers::combat_generatable_pool(CharacterId::Regent);
     for e in [Epoch::Regent2, Epoch::Regent5, Epoch::Regent7] {
-        for c in e.cards() {
+        for c in e.cards(sts2_core::GameVersion::V0_107_1) {
             assert!(
-                regent.iter().any(|s| s.id == c),
+                regent.iter().any(|s| s.id == *c),
                 "{c:?} must be generatable when its epoch is revealed"
             );
         }
@@ -6721,15 +6859,18 @@ fn an_unrevealed_epoch_also_prunes_the_run_layer_spec_slice() {
 
     clear_locked_cards();
     let before = specs_for_character(CharacterId::Regent).len();
-    set_locked_epochs(&[Epoch::Regent5, Epoch::Regent7]);
+    set_locked_epochs(
+        &[Epoch::Regent5, Epoch::Regent7],
+        sts2_core::GameVersion::V0_107_1,
+    );
     let after: Vec<CardId> = specs_for_character(CharacterId::Regent)
         .iter()
         .map(|f| f().id)
         .collect();
     assert_eq!(before - after.len(), 6, "two whole epochs pruned");
     for e in [Epoch::Regent5, Epoch::Regent7] {
-        for c in e.cards() {
-            assert!(!after.contains(&c), "{c:?} must not reach a card reward");
+        for c in e.cards(sts2_core::GameVersion::V0_107_1) {
+            assert!(!after.contains(c), "{c:?} must not reach a card reward");
         }
     }
     clear_locked_cards();
@@ -6771,7 +6912,10 @@ fn the_epoch_census_predicts_the_measured_cursor_drifts() {
     );
 
     // Necrobinder, untyped pool, two epochs locked -> the measured +6.
-    set_locked_epochs(&[Epoch::Necrobinder5, Epoch::Necrobinder7]);
+    set_locked_epochs(
+        &[Epoch::Necrobinder5, Epoch::Necrobinder7],
+        sts2_core::GameVersion::V0_107_1,
+    );
     assert_eq!(
         necro_all - size(CharacterId::Necrobinder),
         6,
@@ -6780,7 +6924,7 @@ fn the_epoch_census_predicts_the_measured_cursor_drifts() {
 
     // Regent, one epoch locked: +3 untyped (the potion pools) and +1 on the
     // Attack sub-pool (CROSSBOW's UnstableShuffle).
-    set_locked_epochs(&[Epoch::Regent5]);
+    set_locked_epochs(&[Epoch::Regent5], sts2_core::GameVersion::V0_107_1);
     assert_eq!(
         regent_all - size(CharacterId::Regent),
         3,
@@ -6792,6 +6936,111 @@ fn the_epoch_census_predicts_the_measured_cursor_drifts() {
         "the Attack sub-pool loses only SUPERMASSIVE"
     );
     clear_locked_cards();
+}
+
+/// GH #2062: Jackpot, Jack of All Trades / Largesse and Splash take their
+/// pools from `GetUnlockedCards`, so an unrevealed epoch's cards never reach
+/// them (Jackpot.cs:33, JackOfAllTrades.cs:31, Splash.cs:28). The Ironclad,
+/// Silent and Defect Jackpot arms, the solo colorless pool and the solo
+/// Splash pool kept them.
+#[test]
+fn locked_epochs_leave_the_generated_card_pools() {
+    use crate::unlocks::{clear_locked_cards, set_locked_epochs, Epoch};
+    use sts2_core::potions::CharacterId;
+    use sts2_core::GameVersion;
+
+    for version in [
+        GameVersion::V0_107_1,
+        GameVersion::V0_111_0,
+        GameVersion::V0_114_0,
+    ] {
+        let state_for = |c: CharacterId| CombatState {
+            game_version: version,
+            player: sts2_core::PlayerCombatState {
+                character: Some(c),
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let jackpot = |c: CharacterId| -> Vec<CardId> {
+            super::jackpot::jackpot_pool(&state_for(c))
+                .iter()
+                .map(|s| s.id)
+                .collect()
+        };
+        for (c, epoch, gone) in [
+            (
+                CharacterId::Ironclad,
+                Epoch::Ironclad5,
+                &[CardId::PactsEnd][..],
+            ),
+            (
+                CharacterId::Silent,
+                Epoch::Silent7,
+                &[CardId::HiddenDaggers][..],
+            ),
+            (
+                CharacterId::Defect,
+                Epoch::Defect7,
+                &[CardId::Turbo, CardId::HelixDrill][..],
+            ),
+        ] {
+            clear_locked_cards();
+            let all = jackpot(c);
+            for id in gone {
+                assert!(
+                    all.contains(id),
+                    "{version:?} {c:?}: {id:?} is a cost-0 candidate"
+                );
+            }
+            set_locked_epochs(&[epoch], version);
+            let gated = jackpot(c);
+            let expected: Vec<CardId> = all
+                .iter()
+                .copied()
+                .filter(|id| !gone.contains(id))
+                .collect();
+            assert_eq!(
+                gated, expected,
+                "{version:?} {c:?}: Jackpot drops {epoch:?}"
+            );
+        }
+
+        clear_locked_cards();
+        let ironclad = state_for(CharacterId::Ironclad);
+        let colorless_all = super::helpers::fight_colorless_ids(&ironclad);
+        let splash_all = super::helpers::cross_character_attack_pool(&ironclad);
+        assert!(splash_all.contains(&CardId::Supermassive));
+        set_locked_epochs(&[Epoch::Colorless1, Epoch::Regent5], version);
+        let colorless_gated = super::helpers::fight_colorless_ids(&ironclad);
+        let splash_gated = super::helpers::cross_character_attack_pool(&ironclad);
+        let locked = |id: &CardId| {
+            Epoch::Colorless1.cards(version).contains(id)
+                || Epoch::Regent5.cards(version).contains(id)
+        };
+        let expect_colorless: Vec<CardId> = colorless_all
+            .iter()
+            .copied()
+            .filter(|id| !locked(id))
+            .collect();
+        assert!(expect_colorless.len() < colorless_all.len(), "{version:?}");
+        assert_eq!(
+            colorless_gated.as_slice(),
+            expect_colorless.as_slice(),
+            "{version:?}"
+        );
+        let expect_splash: Vec<CardId> = splash_all
+            .iter()
+            .copied()
+            .filter(|id| !locked(id))
+            .collect();
+        assert_eq!(
+            splash_gated.as_slice(),
+            expect_splash.as_slice(),
+            "{version:?}"
+        );
+        clear_locked_cards();
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -7117,6 +7366,28 @@ fn the_ball_is_visual_pool_colorless() {
     assert!(!super::is_visual_pool_colorless(CardId::StrikeRegent));
 }
 
+/// v0.113.0 adds Joy and the tarot cards to the Token pool
+/// (`TokenCardPool.cs`), whose `IsColorless` is true, so Heirloom Hammer may
+/// clone them (loadout Regent v0.114.0 5067: C# offered Ultimate Strike, Joy
+/// and Gang Up, Rust left Joy out and the pick at index 2 cloned nothing).
+#[test]
+fn the_v0113_token_cards_are_visual_pool_colorless() {
+    for id in [
+        CardId::Joy,
+        CardId::Amnesia,
+        CardId::TheFool,
+        CardId::TheMagician,
+        CardId::Death,
+        CardId::TheWorld,
+        CardId::TheShot,
+        // C# class `Strength`: the pool lists were hand-kept before they
+        // were generated for v0.113, and this one was missed.
+        CardId::StrengthCard,
+    ] {
+        assert!(super::is_visual_pool_colorless(id), "{id:?}");
+    }
+}
+
 // ── Whistle stun (GH #1054 item 7, Regent seed 1014) ─────────────────────
 
 /// Whistle on a monster whose AI has no prebuilt stun (Axebot) after a
@@ -7340,4 +7611,45 @@ fn my_shinies_follows_mind_blast_only_from_v0113() {
         .position(|&id| id == CardId::MindBlast)
         .expect("MindBlast");
     assert_eq!(combat[at + 1], CardId::MyShinies);
+}
+
+/// Co-op Splash on v0.113+ draws from The Fool's pool too: C# `Splash.cs`
+/// reads `UnlockState.CharacterCardPools`, which gains `FoolCardPool` last
+/// once `ModelDb.AllCharacters` has The Fool. The co-op branch walked only
+/// the five original characters, so the shuffled list was short and every
+/// pick off `combat_card_generation` came out different.
+#[test]
+fn coop_splash_includes_the_fool_pool_from_v0113() {
+    use crate::cards::pool_order::{coop_combat_pool, Pool};
+    use sts2_core::potions::CharacterId;
+    for version in [
+        sts2_core::GameVersion::V0_113_0,
+        sts2_core::GameVersion::V0_114_0,
+    ] {
+        let (mut state, _) = fresh_state(CardId::Splash, 0, 0);
+        state.game_version = version;
+        state.player.character = Some(CharacterId::Ironclad);
+        push_teammate(&mut state, 0);
+        state.run_rng.combat_card_generation = sts2_core::dotnet_rng::Rng::new(1234_i32);
+        let mut want: Vec<CardId> = [
+            CharacterId::Silent,
+            CharacterId::Regent,
+            CharacterId::Necrobinder,
+            CharacterId::Defect,
+            CharacterId::Fool,
+        ]
+        .into_iter()
+        .flat_map(|ch| coop_combat_pool(Pool::Character(ch), version))
+        .filter(|s| s.card_type == sts2_core::cards::CardType::Attack)
+        .map(|s| s.id)
+        .collect();
+        assert!(want
+            .iter()
+            .any(|id| crate::cards::fool::FOOL_POOL_V0113.contains(id)));
+        let mut rng = state.run_rng.combat_card_generation.clone();
+        rng.shuffle_for(version, want.as_mut_slice());
+        want.truncate(3);
+        let got = super::helpers::distinct_cross_character_attack_ids(&mut state, 3);
+        assert_eq!(got.to_vec(), want, "{version:?}");
+    }
 }

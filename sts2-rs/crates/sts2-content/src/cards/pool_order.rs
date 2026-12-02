@@ -28,57 +28,104 @@ pub enum Pool {
     Colorless,
 }
 
+/// One decomp build's generated card pools (`pool_order_generated.rs`).
+struct BuildPools {
+    /// The decomp tree the lists come from (`sts2-wiki/decompiled/<tag>/`),
+    /// read by the test that holds them to it.
+    #[cfg_attr(not(test), allow(dead_code))]
+    tag: &'static str,
+    ironclad: &'static [CardId],
+    silent: &'static [CardId],
+    defect: &'static [CardId],
+    necrobinder: &'static [CardId],
+    regent: &'static [CardId],
+    colorless: &'static [CardId],
+    event: &'static [CardId],
+    token: &'static [CardId],
+    character_visual: &'static [CardId],
+}
+
+/// Every generated build, oldest first. `V0_113_0` plays v0.113.1.
+const BUILDS: [BuildPools; 4] = {
+    use generated as g;
+    [
+        BuildPools {
+            tag: "v0.107.1",
+            ironclad: g::IRONCLAD_V0107,
+            silent: g::SILENT_V0107,
+            defect: g::DEFECT_V0107,
+            necrobinder: g::NECROBINDER_V0107,
+            regent: g::REGENT_V0107,
+            colorless: g::COLORLESS_V0107,
+            event: g::EVENT_V0107,
+            token: g::TOKEN_V0107,
+            character_visual: g::CHARACTER_VISUAL_POOL_V0107,
+        },
+        BuildPools {
+            tag: "v0.111.0",
+            ironclad: g::IRONCLAD_V0111,
+            silent: g::SILENT_V0111,
+            defect: g::DEFECT_V0111,
+            necrobinder: g::NECROBINDER_V0111,
+            regent: g::REGENT_V0111,
+            colorless: g::COLORLESS_V0111,
+            event: g::EVENT_V0111,
+            token: g::TOKEN_V0111,
+            character_visual: g::CHARACTER_VISUAL_POOL_V0111,
+        },
+        BuildPools {
+            tag: "v0.113.1",
+            ironclad: g::IRONCLAD_V0113,
+            silent: g::SILENT_V0113,
+            defect: g::DEFECT_V0113,
+            necrobinder: g::NECROBINDER_V0113,
+            regent: g::REGENT_V0113,
+            colorless: g::COLORLESS_V0113,
+            event: g::EVENT_V0113,
+            token: g::TOKEN_V0113,
+            character_visual: g::CHARACTER_VISUAL_POOL_V0113,
+        },
+        BuildPools {
+            tag: "v0.114.0",
+            ironclad: g::IRONCLAD_V0114,
+            silent: g::SILENT_V0114,
+            defect: g::DEFECT_V0114,
+            necrobinder: g::NECROBINDER_V0114,
+            regent: g::REGENT_V0114,
+            colorless: g::COLORLESS_V0114,
+            event: g::EVENT_V0114,
+            token: g::TOKEN_V0114,
+            character_visual: g::CHARACTER_VISUAL_POOL_V0114,
+        },
+    ]
+};
+
+/// The generated pools game build `version` plays.
+fn build_pools(version: GameVersion) -> &'static BuildPools {
+    &BUILDS[match version {
+        GameVersion::V0_107_1 => 0,
+        GameVersion::V0_111_0 => 1,
+        GameVersion::V0_113_0 => 2,
+        GameVersion::V0_114_0 => 3,
+    }]
+}
+
 /// `pool`'s `GenerateAllCards()` list in game build `version`.
 #[must_use]
 pub fn generate_all_cards(pool: Pool, version: GameVersion) -> &'static [CardId] {
-    use generated as g;
-    let v0111 = super::v0111::is_v0111(version);
-    match (pool, v0111) {
-        (Pool::Character(CharacterId::Ironclad), false) => g::IRONCLAD_V0107,
-        (Pool::Character(CharacterId::Ironclad), true) => g::IRONCLAD_V0111,
-        (Pool::Character(CharacterId::Silent), false) => g::SILENT_V0107,
-        (Pool::Character(CharacterId::Silent), true) => g::SILENT_V0111,
-        (Pool::Character(CharacterId::Defect), false) => g::DEFECT_V0107,
-        (Pool::Character(CharacterId::Defect), true) => g::DEFECT_V0111,
-        (Pool::Character(CharacterId::Necrobinder), false) => g::NECROBINDER_V0107,
-        (Pool::Character(CharacterId::Necrobinder), true) => g::NECROBINDER_V0111,
-        (Pool::Character(CharacterId::Regent), false) => g::REGENT_V0107,
-        (Pool::Character(CharacterId::Regent), true) => g::REGENT_V0111,
-        // The Fool exists only from v0.113.0 (`FoolCardPool.cs`).
-        (Pool::Character(CharacterId::Fool), _) => super::fool_pool::generate_all_cards(version),
-        (Pool::Colorless, false) => g::COLORLESS_V0107,
-        (Pool::Colorless, true) if version >= GameVersion::V0_113_0 => &COLORLESS_V0113,
-        (Pool::Colorless, true) => g::COLORLESS_V0111,
+    let b = build_pools(version);
+    match pool {
+        Pool::Character(CharacterId::Ironclad) => b.ironclad,
+        Pool::Character(CharacterId::Silent) => b.silent,
+        Pool::Character(CharacterId::Defect) => b.defect,
+        Pool::Character(CharacterId::Necrobinder) => b.necrobinder,
+        Pool::Character(CharacterId::Regent) => b.regent,
+        // The Fool exists only from v0.113.0 (`FoolCardPool.cs`); its lists
+        // live with its cards and are pinned to the decomp there.
+        Pool::Character(CharacterId::Fool) => super::fool_pool::generate_all_cards(version),
+        Pool::Colorless => b.colorless,
     }
 }
-
-/// `ColorlessCardPool.GenerateAllCards()`, v0.113.0: the v0.111.0 list with
-/// MyShinies right after MindBlast (`ColorlessCardPool.cs:62-63`), the only
-/// change. The character pools did not change in v0.113.0; the Event and
-/// Token pools did, and only [`in_colorless_pool`] reads those.
-static COLORLESS_V0113: std::sync::LazyLock<Vec<CardId>> = std::sync::LazyLock::new(|| {
-    let mut ids = generated::COLORLESS_V0111.to_vec();
-    let at = ids
-        .iter()
-        .position(|&id| id == CardId::MindBlast)
-        .expect("MindBlast is in ColorlessCardPool");
-    ids.insert(at + 1, CardId::MyShinies);
-    ids
-});
-
-/// Cards v0.113.0 adds to a colorless pool: MyShinies (Colorless) and the
-/// event cards DingyDagger, GodByrd, MightyShield, MightyWeapon (Event) and
-/// Dread's token Amnesia (Token). The Token pool's tarot cards have no
-/// `CardId` yet.
-const V0113_COLORLESS_POOL_ADDITIONS: [CardId; 6] = [
-    CardId::MyShinies,
-    CardId::DingyDagger,
-    CardId::GodByrd,
-    CardId::MightyShield,
-    CardId::MightyWeapon,
-    // Dread's token (`TokenCardPool.cs:22`, GH #1346).
-    CardId::Amnesia,
-];
 
 /// Whether `id` is in a C# card pool whose `IsColorless` is true: the
 /// Colorless, Event and Token pools (`ColorlessCardPool.cs`,
@@ -87,33 +134,24 @@ const V0113_COLORLESS_POOL_ADDITIONS: [CardId; 6] = [
 /// `CardId`. The character, Status, Curse and Quest pools are not
 /// colorless.
 ///
-/// One answer serves both builds: v0.111.0 adds Abundance (Event) and
-/// TheBall (Colorless), which no v0.107.1 state contains, and no card
-/// changed pools between the builds.
+/// One answer serves every build: each build only adds cards to these pools
+/// (v0.111.0 Abundance and TheBall; v0.113.0 MyShinies, four event cards,
+/// Amnesia, Joy and the tarot cards), which no older build's state
+/// contains, and no card has moved between pools.
 #[must_use]
 pub fn in_colorless_pool(id: CardId) -> bool {
-    use generated as g;
-    [
-        g::COLORLESS_V0107,
-        g::COLORLESS_V0111,
-        g::EVENT_V0107,
-        g::EVENT_V0111,
-        g::TOKEN_V0107,
-        g::TOKEN_V0111,
-    ]
-    .iter()
-    .any(|pool| pool.contains(&id))
-        || V0113_COLORLESS_POOL_ADDITIONS.contains(&id)
+    BUILDS
+        .iter()
+        .any(|b| b.colorless.contains(&id) || b.event.contains(&id) || b.token.contains(&id))
 }
 
 /// Whether `id` overrides C# `VisualCardPool` with a pool whose
 /// `IsColorless` is false (#1181): an Event card that wears a character's
 /// color (`Caltrops.cs:17`, `HelloWorld.cs:12`, …). Generated from the
-/// decomp with the pool lists; the same ten cards in both builds.
+/// decomp with the pool lists; the same ten cards in every build.
 #[must_use]
 pub fn has_character_visual_pool(id: CardId) -> bool {
-    use generated as g;
-    g::CHARACTER_VISUAL_POOL_V0107.contains(&id) || g::CHARACTER_VISUAL_POOL_V0111.contains(&id)
+    BUILDS.iter().any(|b| b.character_visual.contains(&id))
 }
 
 /// `pool`'s combat generation list in game build `version`, for a fight of
@@ -199,10 +237,11 @@ mod tests {
         CharacterId::Necrobinder,
         CharacterId::Regent,
     ];
-    const VERSIONS: [GameVersion; 3] = [
+    const VERSIONS: [GameVersion; 4] = [
         GameVersion::V0_107_1,
         GameVersion::V0_111_0,
         GameVersion::V0_113_0,
+        GameVersion::V0_114_0,
     ];
 
     fn ids(pool: &[CardSpec]) -> Vec<CardId> {
@@ -239,36 +278,72 @@ mod tests {
         }
     }
 
-    /// v0.113.0 `ColorlessCardPool.GenerateAllCards()` read off the decomp.
+    /// Every generated list is its decomp's `GenerateAllCards()`, in order:
+    /// fails when a decomp tree changes and `scripts/gen_card_pool_order.py`
+    /// has not been rerun. A `CardId` is the C# class name, or that name +
+    /// `Card` / `Status`.
     #[test]
-    fn colorless_v0113_matches_the_decomp() {
-        let tag = "v0.113.0";
-        let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(format!(
-            "../../../sts2-wiki/decompiled/{tag}/MegaCrit.Sts2.Core.Models.CardPools/ColorlessCardPool.cs"
-        ));
-        // The public snapshot ships no decomp; nothing to compare there.
-        let Ok(src) = std::fs::read_to_string(&path) else {
-            return;
-        };
-        let body = &src[src.find("GenerateAllCards").expect("list")..];
-        let body = &body[..body.find("};").expect("end")];
-        let names: Vec<String> = body
-            .split("ModelDb.Card<")
-            .skip(1)
-            .map(|c| c[..c.find('>').expect("close")].to_string())
-            .collect();
-        let ours: Vec<String> = generate_all_cards(Pool::Colorless, GameVersion::V0_113_0)
-            .iter()
-            .map(|id| {
-                let n = format!("{id:?}");
-                if names.contains(&n) {
-                    n
-                } else {
-                    n.trim_end_matches("Card").to_string()
-                }
-            })
-            .collect();
-        assert_eq!(ours, names);
+    fn generated_pools_match_the_decomp() {
+        for b in &BUILDS {
+            for (name, ours) in [
+                ("Ironclad", b.ironclad),
+                ("Silent", b.silent),
+                ("Defect", b.defect),
+                ("Necrobinder", b.necrobinder),
+                ("Regent", b.regent),
+                ("Colorless", b.colorless),
+                ("Event", b.event),
+                ("Token", b.token),
+            ] {
+                let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(format!(
+                    "../../../sts2-wiki/decompiled/{}/MegaCrit.Sts2.Core.Models.CardPools/{name}CardPool.cs",
+                    b.tag
+                ));
+                // The public snapshot ships no decomp; nothing to compare there.
+                let Ok(src) = std::fs::read_to_string(&path) else {
+                    continue;
+                };
+                let body = &src[src.find("GenerateAllCards").expect("list")..];
+                let body = &body[..body.find("};").expect("end")];
+                let names: Vec<&str> = body
+                    .split("ModelDb.Card<")
+                    .skip(1)
+                    .map(|c| &c[..c.find('>').expect("close")])
+                    .collect();
+                let ours: Vec<String> = ours
+                    .iter()
+                    .map(|id| {
+                        let n = format!("{id:?}");
+                        let class = [
+                            n.as_str(),
+                            n.trim_end_matches("Card"),
+                            n.trim_end_matches("Status"),
+                        ]
+                        .into_iter()
+                        .find(|c| names.contains(c))
+                        .map(str::to_string);
+                        class.unwrap_or(n)
+                    })
+                    .collect();
+                assert_eq!(ours, names, "{} {name}CardPool", b.tag);
+            }
+        }
+    }
+
+    /// v0.113.0 put MyShinies right after MindBlast in the Colorless pool
+    /// (`ColorlessCardPool.cs:62-63`); the generated list carries it.
+    #[test]
+    fn colorless_v0113_has_my_shinies_after_mind_blast() {
+        for version in [GameVersion::V0_113_0, GameVersion::V0_114_0] {
+            let pool = generate_all_cards(Pool::Colorless, version);
+            let at = pool
+                .iter()
+                .position(|&id| id == CardId::MindBlast)
+                .expect("in pool");
+            assert_eq!(pool[at + 1], CardId::MyShinies, "{version:?}");
+        }
+        assert!(!generate_all_cards(Pool::Colorless, GameVersion::V0_111_0)
+            .contains(&CardId::MyShinies));
     }
 
     /// [`combat_pool`] skips an id without a spec, which would silently

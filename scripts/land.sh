@@ -1,41 +1,61 @@
 #!/usr/bin/env bash
-# Land the current branch's PR under a repo-wide lock: merge main, gate, merge.
+# Land the current branch's PR: check it, then queue it for the land-runner.
 #
-#   just land [PR] [--full]     gate with `just gate` (or `just gate-full`)
-#   just land-status            who holds the lock
+#   just land [PR]              static checks, push, label the PR `queued`,
+#                               wait for the runner's verdict
+#   just land [PR] --no-wait    the same, without waiting
+#   just land [PR] --low-risk "WHY"
+#                               merge now, without the test lanes; the runner
+#                               tests main afterwards
+#   just land [PR] --direct     no runner: merge main, gate here, merge the PR
+#   just land-status            the queue and what the runner is doing
 #   scripts/land.sh record G    (the gate recipes call this) remember that
 #                               this tree passed gate G
 #
-# Why: with no CI, the gate runs on the merge result. Agents used to gate,
-# find main had moved under them, merge, re-gate, find it had moved again —
-# up to five rounds. Holding the lock from the merge of main through the PR
-# merge means main cannot move under a gate that runs inside it.
+# Why a queue: with no CI, the gate runs on the merge result. It used to run
+# inside a repo-wide lock, one PR at a time on whichever machine landed, so
+# every other machine sat waiting (a lock was held 7 min at the median, 21-29
+# from the laptop) and a red gate meant queueing again from scratch. Now one
+# always-on box merges every queued PR onto main, gates the batch once and
+# pushes main (scripts/land-runner.sh). Queueing takes seconds and holds
+# nothing.
 #
-# The lock is the remote branch `land-lock` on origin, so it spans every
-# machine and worktree that can push there. A push that creates the ref (or
-# fast-forwards your own heartbeat chain) is atomic on the server, so two
-# agents can't both win. The lock commit's message names the holder. The
-# holder re-pushes a heartbeat every HEARTBEAT seconds; a lock with no
-# heartbeat for STALE seconds (holder crashed, laptop asleep) can be taken
-# over, with a lease on the stale sha so only one waiter wins that too.
+# What runs here first is `scripts/gate.sh --static`: the formatter, lint,
+# type and clippy errors that were half of all red gates, found in a minute
+# on this machine instead of in the runner's batch.
 #
-# Releasing pushes one more commit onto the chain, marked `state: released`,
-# rather than deleting the ref: a Claude Code cloud session's git proxy
-# refuses ref deletions (while creates and fast-forwards go through), so a
-# delete there failed silently and every land left the lock held until it
-# went stale, 20 minutes on. A released lock is free; the next lander
-# fast-forwards onto it. A ref that is absent (never taken, or deleted by
-# an older land.sh) is free too.
+# A change that needs no test lane (`scripts/gate.sh --plan` says
+# "rust=0 py=0": documents, release/, spire-bench/) is merged here and now,
+# past the queue. No test reads those files, so the batch in flight is still
+# valid with it on main, and the runner lands that batch without gating again
+# (land-runner.sh). Before, such a PR waited for the batch in flight and then
+# for the slowest PR of its own batch: a README line took 13 minutes.
 #
-# A merge that bypasses the lock (the GitHub UI, a cloud session that can't
-# push the lock ref) still moves main. Then the post-gate check below sees it
-# and goes round again, so the result is never ungated, only slower.
+# --low-risk is a judgment call, and the agent landing the change makes it:
+# a change that selects test lanes but cannot plausibly fail them (a comment,
+# a log line, a new test, a tooling script no gate runs) merges at once after
+# the static checks, which still include clippy and the type check. The
+# reason goes on the PR, and the label `verify-after` makes the runner gate
+# main for it before its next batch. A wrong call shows up there within
+# minutes: a comment on the PR, the label `verify-failed`, an issue. Root
+# CLAUDE.md lists what is never low-risk.
+#
+# The verdict: the PR is merged (its head is on main), or the runner ejected
+# it: label `land-failed`, the failing gate's log tail as a PR comment. Fix
+# it, push, `just land` again. Waiting costs no compute; an agent with other
+# work can pass --no-wait and look at the PR later.
+#
+# --direct is for when the runner is down (`just land-status` shows its last
+# sign of life). It gates on this machine, so it refuses an engine change on
+# a host without the e2e parity fixtures, where those tests skip and the gate
+# would pass blind (#1945; LAND_WITHOUT_E2E_FIXTURES=1 overrides). The runner
+# box has the fixtures, so a queued PR needs no such check.
 set -euo pipefail
 
-LOCK_REF=refs/heads/land-lock
-HEARTBEAT=${LAND_HEARTBEAT:-240}
-STALE=${LAND_STALE:-1200}
+SLUG=${LAND_REPO_SLUG:-tfriedel/spire-mentor-private}
+STATUS_REF=refs/heads/land-runner
 POLL=${LAND_POLL:-30}
+RUNNER_SILENT=${LAND_RUNNER_SILENT:-1800}
 
 die() { echo >&2 "land: $*"; exit 1; }
 
@@ -56,189 +76,150 @@ if [ "${1:-}" = record ]; then
   exit 0
 fi
 
-# Prints "<sha> <committer epoch>\n<message>" for the lock ref, nothing if
-# the ref is absent. A released lock prints too: see `released`.
-lock_state() {
+# Prints "<seconds since the runner's last word> <its state>", nothing if it
+# never ran. The runner publishes when it starts a batch and every few
+# minutes while idle.
+runner_state() {
   local sha
-  sha=$(git ls-remote origin "$LOCK_REF" | cut -f1)
+  sha=$(git ls-remote origin "$STATUS_REF" | cut -f1)
   [ -n "$sha" ] || return 0
-  git fetch -q origin "$LOCK_REF" 2>/dev/null || return 0
-  git log -1 --format="$sha %ct%n%B" FETCH_HEAD
+  git fetch -q origin "$STATUS_REF" 2>/dev/null || return 0
+  echo "$(($(date +%s) - $(git log -1 --format=%ct FETCH_HEAD))) $(git log -1 --format=%B FETCH_HEAD | sed -n 's/^state: //p')"
 }
 
-# Is the lock in `lock_state` output $1 released (free to take)?
-released() { tail -n +2 <<<"$1" | grep -qx 'state: released'; }
-
 if [ "${1:-}" = status ]; then
-  st=$(lock_state)
-  if [ -z "$st" ]; then echo "land-lock: free"; exit 0; fi
-  if released "$st"; then
-    echo "land-lock: free (released)"
-    tail -n +2 <<<"$st" | sed '/^$/d; /^land-lock$/d; s/^/  /'
-    exit 0
+  st=$(runner_state)
+  if [ -z "$st" ]; then
+    echo "land-runner: never seen (no $STATUS_REF on origin)"
+  else
+    echo "land-runner: ${st#* } (${st%% *}s ago)"
+    if [ "${st%% *}" -gt "$RUNNER_SILENT" ]; then
+      echo "  silent for over $((RUNNER_SILENT / 60)) min: it may be down; \`just land --direct\` lands without it"
+    fi
   fi
-  age=$(($(date +%s) - $(head -1 <<<"$st" | cut -d' ' -f2)))
-  echo "land-lock: held (last heartbeat ${age}s ago, stale after ${STALE}s)"
-  tail -n +2 <<<"$st" | sed '/^$/d; s/^/  /'
+  echo "queued:"
+  gh pr list -R "$SLUG" --label queued --state open --limit 100 \
+    --json number,headRefName,title --jq '.[] | "  #\(.number) \(.headRefName): \(.title)"' | sort
   exit 0
 fi
 
-gate=gate
-pr=
-for a in "$@"; do
-  case $a in
-    --full) gate=gate-full ;;
-    [0-9]*) pr=$a ;;
-    *) die "usage: just land [PR] [--full]" ;;
+wait_for=1 direct=0 pr= low_risk=
+while [ "$#" -gt 0 ]; do
+  case $1 in
+    --no-wait) wait_for=0 ;;
+    --direct) direct=1 ;;
+    --low-risk)
+      low_risk=${2:-}
+      [ -n "$low_risk" ] || die "--low-risk needs the reason, in quotes: why can this change not fail the tests?"
+      shift
+      ;;
+    --full) die "--full is gone: run \`just gate-full\` yourself when the change needs it (CLAUDE.md), then \`just land\`" ;;
+    [0-9]*) pr=$1 ;;
+    *) die "usage: just land [PR] [--no-wait | --low-risk \"WHY\" | --direct]" ;;
   esac
+  shift
 done
+[ -z "$low_risk" ] || [ "$direct" = 0 ] || die "--low-risk and --direct: pick one"
 
 branch=$(git -C "$root" symbolic-ref --short HEAD) || die "detached HEAD"
 [ "$branch" != main ] || die "run it on the PR's branch, not main"
 clean_tree || die "commit or stash your changes first"
-[ -n "$pr" ] || pr=$(gh pr view "$branch" --json number -q .number) || die "no PR for $branch"
-[ "$(gh pr view "$pr" --json headRefName -q .headRefName)" = "$branch" ] ||
+[ -n "$pr" ] || pr=$(gh pr view "$branch" -R "$SLUG" --json number -q .number) || die "no PR for $branch"
+[ "$(gh pr view "$pr" -R "$SLUG" --json headRefName -q .headRefName)" = "$branch" ] ||
   die "PR #$pr is not branch $branch"
+cd "$root"
+git fetch -q origin main
 
-empty_tree=$(git hash-object -t tree -w /dev/null)
-lock_msg() {
-  printf 'land-lock\n\nholder: %s (pid %s)\nbranch: %s\npr: #%s\nworktree: %s\nsince: %s\n' \
-    "$(hostname)" $$ "$branch" "$pr" "$root" "$since"
-}
-since=$(date -Is)
-mine=
+if [ "$direct" = 1 ]; then
+  scripts/e2e-fixtures.sh land-check origin/main || exit 1
+  while :; do
+    git fetch -q origin main
+    if ! git merge-base --is-ancestor origin/main HEAD; then
+      echo "land: merging origin/main"
+      git merge --no-edit origin/main || {
+        git merge --abort
+        die "merge conflict with main; resolve it, commit, and run land again"
+      }
+    fi
+    tree=$(git rev-parse 'HEAD^{tree}')
+    if grep -qxF "gate $tree" "$passed" 2>/dev/null; then
+      echo "land: this tree already passed the gate; not running it again"
+    else
+      just gate # records the tree itself when it passes
+    fi
+    git push -q origin "HEAD:$branch"
+    git fetch -q origin main
+    if git merge-base --is-ancestor origin/main HEAD; then break; fi
+    echo "land: main moved during the gate; again"
+  done
+  gh pr merge "$pr" -R "$SLUG" --merge --match-head-commit "$(git rev-parse HEAD)"
+  echo "land: merged #$pr"
+  exit 0
+fi
 
-# Take the lock: create the ref, fast-forward a released one, or replace a
-# stale one; the last two under a lease on the sha we saw.
+echo "land: static checks (scripts/gate.sh --static)"
+scripts/gate.sh --static || die "static checks failed; nothing was queued"
+git push -q origin "HEAD:$branch"
+if [ "$(scripts/gate.sh --plan | tail -n 1)" = "rust=0 py=0" ]; then
+  echo "land: this change needs no test lane: merging it now, past the queue"
+  if gh pr merge "$pr" -R "$SLUG" --merge --match-head-commit "$(git rev-parse HEAD)"; then
+    echo "land: merged #$pr"
+    exit 0
+  fi
+  echo "land: GitHub refused the merge (a conflict with main?); queueing it instead"
+elif [ -n "$low_risk" ]; then
+  echo "land: low-risk: merging #$pr now, without the test lanes; the land-runner tests main afterwards"
+  gh pr edit "$pr" -R "$SLUG" --add-label verify-after >/dev/null
+  if gh pr merge "$pr" -R "$SLUG" --merge --match-head-commit "$(git rev-parse HEAD)"; then
+    gh pr comment "$pr" -R "$SLUG" --body "**Landed as low-risk, without the test lanes** (\`just land --low-risk\`). Reason given: $low_risk
+
+The land-runner tests \`main\` for it before its next batch and comments here if that is red." >/dev/null
+    echo "land: merged #$pr"
+    exit 0
+  fi
+  gh pr edit "$pr" -R "$SLUG" --remove-label verify-after >/dev/null
+  echo "land: GitHub refused the merge (a conflict with main?); queueing it instead"
+fi
+gh pr edit "$pr" -R "$SLUG" --remove-label land-failed --add-label queued >/dev/null
+echo "land: #$pr ($branch) is queued for the land-runner"
+head=$(git rev-parse HEAD)
+if [ "$wait_for" = 0 ]; then
+  echo "land: not waiting; the PR ends up merged, or labelled land-failed with the log as a comment"
+  exit 0
+fi
+
+last=
 while :; do
-  st=$(lock_state)
+  info=$(gh pr view "$pr" -R "$SLUG" --json state,labels \
+    --jq '[.state, (.labels | map(.name) | join(","))] | @tsv') || { sleep "$POLL"; continue; }
+  state=${info%%$'\t'*}
+  labels=${info#*$'\t'}
+  if [ "$state" != OPEN ]; then
+    git fetch -q origin main
+    if git merge-base --is-ancestor "$head" origin/main; then
+      echo "land: merged #$pr"
+      exit 0
+    fi
+    die "#$pr is $state, but its head is not on main"
+  fi
+  case ",$labels," in
+    *,land-failed,*)
+      echo "land: #$pr was NOT landed; the runner's comment:"
+      gh pr view "$pr" -R "$SLUG" --json comments --jq '.comments[-1].body'
+      exit 1
+      ;;
+  esac
+  st=$(runner_state)
   if [ -z "$st" ]; then
-    c=$(lock_msg | git commit-tree "$empty_tree")
-    if git push -q origin "$c:$LOCK_REF" 2>/dev/null; then mine=$c; break; fi
-    continue  # someone beat us to it; look again
+    now="no land-runner has ever published on origin; \`just land --direct\` lands without one"
+  elif [ "${st%% *}" -gt "$RUNNER_SILENT" ]; then
+    now="the runner has been silent for $((${st%% *} / 60)) min; \`just land --direct\` lands without it"
+  else
+    now="runner: ${st#* }"
   fi
-  held=$(head -1 <<<"$st" | cut -d' ' -f1)
-  if released "$st"; then
-    c=$(lock_msg | git commit-tree "$empty_tree" -p "$held")
-    if git push -q --force-with-lease="$LOCK_REF:$held" origin "$c:$LOCK_REF" 2>/dev/null; then
-      mine=$c
-      break
-    fi
-    continue  # someone beat us to it; look again
-  fi
-  age=$(($(date +%s) - $(head -1 <<<"$st" | cut -d' ' -f2)))
-  if [ "$age" -gt "$STALE" ]; then
-    echo "land: taking over a stale lock (no heartbeat for ${age}s):"
-    tail -n +2 <<<"$st" | sed '/^$/d; s/^/  /'
-    c=$(lock_msg | git commit-tree "$empty_tree")
-    if git push -q --force-with-lease="$LOCK_REF:$held" origin "$c:$LOCK_REF" 2>/dev/null; then
-      mine=$c
-      break
-    fi
-    continue
-  fi
-  # Compare the holder's message, not the sha: every heartbeat is a new
-  # commit with the same message, so the sha would reprint the holder each time.
-  holder=$(tail -n +2 <<<"$st")
-  if [ "$holder" != "${last_seen:-}" ]; then
-    echo "land: waiting for the lock, held by:"
-    sed '/^$/d; s/^/  /' <<<"$holder"
-    last_seen=$holder
+  if [ "$now" != "$last" ]; then
+    echo "land: waiting ($now)"
+    last=$now
   fi
   sleep "$POLL"
 done
-echo "land: lock taken for #$pr ($branch)"
-
-# Heartbeat: fast-forward our own chain. A failed push means we lost it.
-lost=$(mktemp)
-rm -f "$lost"
-headfile=$(mktemp)
-echo "$mine" >"$headfile"
-# The trap kills the pending `sleep` too: orphaned, it would hold the
-# caller's stdout open (a `just land | tee` would hang until it ended).
-# It only flags the stop: bash runs a trap after the running command, so a
-# TERM during a push that then exits in the trap would leave the pushed
-# commit out of $headfile, and release()'s lease would fail on it.
-(
-  sp= stop=
-  trap 'stop=1; kill $sp 2>/dev/null' TERM
-  while [ -z "$stop" ]; do
-    sleep "$HEARTBEAT" &
-    sp=$!
-    wait "$sp"
-    [ -z "$stop" ] || break
-    prev=$(cat "$headfile")
-    c=$(lock_msg | git commit-tree "$empty_tree" -p "$prev")
-    if git push -q origin "$c:$LOCK_REF" 2>/dev/null; then
-      echo "$c" >"$headfile"
-    else
-      : >"$lost"
-      exit 0
-    fi
-  done
-) </dev/null >/dev/null 2>&1 &
-hb=$!
-
-release() {
-  local head c err
-  kill "$hb" 2>/dev/null || true
-  wait "$hb" 2>/dev/null || true
-  if [ ! -e "$lost" ]; then
-    head=$(cat "$headfile")
-    c=$({ lock_msg; echo "state: released"; echo "released: $(date -Is)"; } |
-      git commit-tree "$empty_tree" -p "$head")
-    # The push's own error is shown: a silent failure here is what hid the
-    # cloud proxy's refusal of the old ref delete.
-    if ! err=$(git push -q --force-with-lease="$LOCK_REF:$head" origin "$c:$LOCK_REF" 2>&1); then
-      # The ref moved past $headfile (GH #1939: a heartbeat push recorded
-      # nowhere, cause unknown). Still ours if it names this holder and is
-      # not released: release it under a lease on what it is now.
-      local st cur
-      st=$(lock_state)
-      cur=${st%% *}
-      if [ -n "$cur" ] && ! released "$st" &&
-        tail -n +2 <<<"$st" | grep -qxF "holder: $(hostname) (pid $$)"; then
-        c=$({ lock_msg; echo "state: released"; echo "released: $(date -Is)"; } |
-          git commit-tree "$empty_tree" -p "$cur")
-        git push -q --force-with-lease="$LOCK_REF:$cur" origin "$c:$LOCK_REF" 2>/dev/null && err=
-      fi
-      if [ -n "$err" ]; then
-        echo >&2 "land: could not release the lock; it goes stale in ${STALE}s"
-        sed 's/^/  /' <<<"$err" >&2
-      fi
-    fi
-  fi
-  rm -f "$lost" "$headfile"
-}
-trap release EXIT
-trap 'exit 130' INT TERM
-
-still_mine() {
-  [ ! -e "$lost" ] && [ "$(git ls-remote origin "$LOCK_REF" | cut -f1)" = "$(cat "$headfile")" ]
-}
-
-cd "$root"
-while :; do
-  git fetch -q origin main
-  if ! git merge-base --is-ancestor origin/main HEAD; then
-    echo "land: merging origin/main"
-    git merge --no-edit origin/main || {
-      git merge --abort
-      die "merge conflict with main; resolve it, commit, and run land again"
-    }
-  fi
-  tree=$(git rev-parse 'HEAD^{tree}')
-  if grep -qxF "$gate $tree" "$passed" 2>/dev/null; then
-    echo "land: this tree already passed $gate; not running it again"
-  else
-    just "$gate"  # records the tree itself when it passes
-  fi
-  git push -q origin "HEAD:$branch"
-  git fetch -q origin main
-  if git merge-base --is-ancestor origin/main HEAD; then break; fi
-  echo "land: main moved during the gate (a merge outside the lock); again"
-done
-
-still_mine || die "lost the lock during the gate (heartbeat failed or it was taken over)"
-gh pr merge "$pr" --merge --match-head-commit "$(git rev-parse HEAD)"
-echo "land: merged #$pr"

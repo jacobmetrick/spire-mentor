@@ -150,6 +150,15 @@ differs in keys: …`).
 | 19 hostile_clients | a browser-style HTTP POST (body = a rewind verb) is dropped before any line is routed; a 9 MiB line without a newline drops that client; a fresh client is served afterwards |
 | 20 coach_lane | v5 `coach` messages raise `CoachReceived` with a copy of the record (`coach_received` hook), verb case-insensitive, non-object / missing `coach` dropped; neither an uncorrelated `WaitForActionAsync` nor a correlated request consumes them |
 
+## Smoke checks outside the transcript
+
+Before the scenarios, the harness checks a few things against the real
+`sts2.dll` and notes them in `meta.json` (not diffed); a failure crashes it
+(exit 2). `GameApiSmoke`: the members the mod reaches by reflection.
+`IntentWireSmoke`: `SimStateExtractor.SerializeIntent` on a real
+`SingleAttackIntent(12)` carries `base_damage` 12, the move's number before
+modifiers that the headless host also sends (GH #1708, #1709).
+
 ## Not covered (and why)
 
 * **run_config / start_run handshake** — not in the server: it lives in

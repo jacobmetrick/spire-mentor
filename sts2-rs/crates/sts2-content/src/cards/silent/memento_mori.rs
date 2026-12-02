@@ -35,6 +35,12 @@ pub(crate) fn play_memento_mori(
         if let Some((t, _)) = lowest {
             let damage = resolving_preview(state, preview_memento_mori, Some(t));
             let _ = deal_damage_player_to_enemy(state, t, damage);
+        } else {
+            // No hittable enemy (an Adaptable Test Subject between lives): no
+            // `AttackCommand`, so the Vigor / Gigantification latches taken at
+            // play start go back unspent (round-3 loadout Silent v0.114.0
+            // 5224: Rust spent Vigor 4).
+            sts2_core::fool::attack_skipped(state);
         }
         return EffectResult::Resolved;
     }

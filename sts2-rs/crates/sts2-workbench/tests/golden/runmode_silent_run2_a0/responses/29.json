@@ -3,25 +3,17 @@
  "impl": "rust",
  "options": [
   {
-   "action": "choose_option",
+   "action": "select_map_node",
    "args": {
-    "option_index": 0
-   },
-   "is_best": false,
-   "label": "Choose: Grab the Sword",
-   "prob": 0.0078
-  },
-  {
-   "action": "choose_option",
-   "args": {
-    "option_index": 1
+    "col": 3,
+    "row": 4
    },
    "is_best": true,
-   "label": "Choose: Dive into the Water",
-   "prob": 0.9922
+   "label": "Map → (3,4)",
+   "prob": 1.0
   }
  ],
  "ppo_available": true,
- "surface": "event",
- "value": 0.8873
+ "surface": "path",
+ "value": null
 }

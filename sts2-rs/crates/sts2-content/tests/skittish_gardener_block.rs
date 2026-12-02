@@ -322,3 +322,87 @@ fn skittish_block_lands_before_a_post_attack_sleight_of_flesh_hit() {
     assert_eq!(state.creatures[0].current_hp, 200 - 7 - 3);
     assert_eq!(state.creatures[0].block, 0);
 }
+
+/// A hand holding Cinder (18) and a Defend, with Charon's Ashes owned. Cinder
+/// attacks, THEN exhausts a random hand card (`Cinder.cs` OnPlay), whose
+/// `CharonsAshes.AfterCardExhausted` deals 3 Unpowered to every enemy
+/// (`CharonsAshes.cs:17-25`).
+fn cinder_and_charons_ashes_state() -> CombatState {
+    let mut state = gardener_state(0);
+    sts2_content::relics::dispatch::ensure_installed();
+    state.relics.push(sts2_core::Relic {
+        id: NonZeroU32::new(1).expect("nz"),
+        kind: sts2_core::RelicKind::CharonsAshes,
+        counter: 0,
+        is_wax: false,
+        is_melted: false,
+    });
+    let cinder = push_card(&mut state, CardId::Cinder, 18);
+    let defend = push_card(&mut state, CardId::DefendIronclad, 0);
+    state.cards[defend.get() as usize - 1].card_type = CardType::Skill;
+    state.cards[defend.get() as usize - 1].target_type = TargetType::Self_;
+    state.player.hand.push(cinder);
+    state.player.hand.push(defend);
+    state
+}
+
+/// Cinder's attack command ends before its exhaust, so C#'s `AfterAttack`
+/// has granted Skittish's 6 block (SkittishPower.cs:56-69, AttackCommand.cs:673)
+/// before Charon's Ashes hits: the Ashes' 3 lands on the block. The engine
+/// used to hold the block until the play ended, so the 3 reached HP (GH #1970).
+#[test]
+fn skittish_block_lands_before_a_post_attack_exhaust_relic_hit() {
+    let mut state = cinder_and_charons_ashes_state();
+    play(&mut state, 0);
+    assert!(state.player.hand.is_empty(), "Cinder exhausted the Defend");
+    assert_eq!(
+        state.creatures[0].current_hp,
+        200 - 18,
+        "only Cinder reaches HP; the Ashes' 3 hits the fresh block"
+    );
+    assert_eq!(state.creatures[0].block, 6 - 3);
+    assert_eq!(skittish_counter(&state), 1);
+}
+
+/// The same play auto-played by Stampede at AutoPostPlay
+/// (`StampedePower.cs:18-34` -> `CardCmd.AutoPlay` -> `OnPlayWrapper`): an
+/// auto-play runs the same `OnPlay`, so its attack command's `AfterAttack`
+/// also grants before the card's later effects (GH #1970).
+#[test]
+fn skittish_block_lands_before_a_post_attack_exhaust_relic_hit_under_stampede() {
+    let mut state = cinder_and_charons_ashes_state();
+    sts2_core::hooks::apply_effects(
+        &mut state,
+        &[sts2_core::hooks::Effect::AutoPlayRandomAttacksFromHand { count: 1 }],
+    );
+    assert!(state.player.hand.is_empty(), "Cinder exhausted the Defend");
+    assert_eq!(state.creatures[0].current_hp, 200 - 18);
+    assert_eq!(state.creatures[0].block, 6 - 3);
+    assert_eq!(skittish_counter(&state), 1);
+}
+
+/// Fisticuffs attacks, then gains block equal to the damage
+/// (`Fisticuffs.cs:26-33`); that block gain fires `JuggernautPower.AfterBlockGained`'s
+/// Unpowered hit on a random enemy (`JuggernautPower.cs:17-29`), after the
+/// attack command's `AfterAttack` granted Skittish's block (GH #1970).
+#[test]
+fn skittish_block_lands_before_a_post_attack_juggernaut_hit() {
+    let mut state = gardener_state(0);
+    let player_uid = state.player.creature_uid.expect("player creature");
+    sts2_core::card_effects::apply_power_to_creature(
+        &mut state,
+        player_uid,
+        PowerKind::Juggernaut,
+        5,
+    );
+    let fist = push_card(&mut state, CardId::Fisticuffs, 7);
+    state.player.hand.push(fist);
+    play(&mut state, 0);
+    assert_eq!(state.player.block, 7, "Fisticuffs' block");
+    assert_eq!(
+        state.creatures[0].current_hp,
+        200 - 7,
+        "Juggernaut's 5 hits the fresh block"
+    );
+    assert_eq!(state.creatures[0].block, 6 - 5);
+}

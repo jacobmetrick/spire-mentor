@@ -1216,7 +1216,7 @@ fn hash_pile_observational<H: Hasher>(pile: &[crate::CardUid], state: &CombatSta
 /// encodings are injective over the non-uid fields up to hash collision),
 /// different hash VALUES, which only ever feed the chance-outcome dedup
 /// comparison. Used only by [`hash_pile_observational`].
-fn card_observational_key(card: &crate::Card) -> u64 {
+pub(crate) fn card_observational_key(card: &crate::Card) -> u64 {
     let sentinel = crate::CardUid::new(1).expect("1 is a valid non-zero CardUid");
     let mut c = *card;
     c.uid = sentinel;
@@ -1465,6 +1465,12 @@ mod legacy_run {
         if let Some(chest) = rm.blitz_chest() {
             0xB2u8.hash(&mut h);
             chest.relics.hash(&mut h);
+        }
+        // A reward-screen card removal's open select (GH #2087): only while
+        // set, so every other run hash stays frozen.
+        if let Some(entry) = rm.reward_removal_open() {
+            "reward_removal".hash(&mut h);
+            entry.index.hash(&mut h);
         }
 
         // ── Run scalars ─────────────────────────────────────────────────

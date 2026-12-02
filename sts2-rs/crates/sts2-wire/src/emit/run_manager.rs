@@ -680,6 +680,49 @@ pub fn relics(rm: &RunManager) -> Vec<String> {
         .collect()
 }
 
+/// `RunManager.relic_states()` — each owned relic as the game draws its icon
+/// (GH #1922): `{"id": "VENERABLE_TEA_SET", "status": "active", "counter":
+/// null}`, in owned order. `id` is the bare `Id.Entry` (the host's
+/// `player.relics[].id`), `status` is `normal` / `active` / `disabled`
+/// (C# `RelicModel.Status`), and `counter` is the number on the icon
+/// (`DisplayAmount`) or `null` where the game shows none (`ShowCounter`).
+/// [`relics`] stays the id list its many callers read.
+///
+/// While a fight is live ([`Phase::Combat`]), or the run ended by losing it,
+/// each relic is read off the combat's copy, whose counters move during the
+/// fight; otherwise off the run's `relic_counters` (the gate is the phase, as
+/// in [`potions`]: a won fight's state lingers through the reward screens).
+#[must_use]
+pub fn relic_states(rm: &RunManager) -> Value {
+    use sts2_core::relic_status::{run_combat_relic_display, run_relic_display};
+    let combat = rm.combat.as_ref().filter(|c| match rm.phase() {
+        Phase::Combat => true,
+        // The run ended in this fight: its icons stay as the fight left
+        // them (no `AfterCombatEnd` on a loss).
+        Phase::RunOver => c.is_over && !c.player_won,
+        _ => false,
+    });
+    let list = rm
+        .run_state
+        .relics
+        .iter()
+        .map(|&id| {
+            let in_fight = combat.and_then(|c| {
+                let kind = id.to_relic_kind()?;
+                let r = c.relics.iter().find(|r| r.kind == kind)?;
+                Some(run_combat_relic_display(&rm.run_state, c, r))
+            });
+            let shown = in_fight.unwrap_or_else(|| run_relic_display(&rm.run_state, id));
+            let mut d = obj();
+            set(&mut d, "id", id.to_python_name());
+            set(&mut d, "status", shown.status.as_str());
+            set(&mut d, "counter", shown.counter);
+            Value::Object(d)
+        })
+        .collect();
+    Value::Array(list)
+}
+
 /// `RunManager.potions()` — the potion belt as `PascalCase` `PotionKind`
 /// debug names (e.g. `"FirePotion"`). The workbench's `display_maps.loc_id`
 /// normalizes these to the SCREAMING_SNAKE loc-key / art stem. Empty when
@@ -1673,6 +1716,119 @@ mod tests {
             .keys()
             .map(String::as_str)
             .collect()
+    }
+
+    /// GH #1922 / public #49: Venerable Tea Set has no counter, so only its
+    /// status says the +2 Energy a rest site latched is still pending.
+    #[test]
+    fn relic_states_show_the_tea_set_charge() {
+        use sts2_core::runstate::RoomType;
+        use sts2_core::RelicId;
+        sts2_content::relics::dispatch::ensure_installed();
+        let mut rm = ironclad_seed_0();
+        rm.run_state.relics.push(RelicId::VenerableTeaSet);
+        let tea = |rm: &RunManager| {
+            relic_states(rm)
+                .as_array()
+                .expect("list")
+                .iter()
+                .find(|r| r["id"] == "VENERABLE_TEA_SET")
+                .cloned()
+                .expect("owned")
+        };
+        assert_eq!(
+            tea(&rm),
+            serde_json::json!({"id": "VENERABLE_TEA_SET", "status": "normal", "counter": null})
+        );
+        let _ = sts2_core::run_effects::dispatch_after_room_entered(
+            &mut rm.run_state,
+            RoomType::RestSite,
+        );
+        assert_eq!(tea(&rm)["status"], "active");
+        // Every owned relic is listed, in order, `relics()` alongside.
+        let ids: Vec<String> = relic_states(&rm)
+            .as_array()
+            .expect("list")
+            .iter()
+            .map(|r| format!("RELIC.{}", r["id"].as_str().expect("id")))
+            .collect();
+        assert_eq!(ids, relics(&rm));
+    }
+
+    /// GH #1991: the statuses written on room entry. Pantograph and Bath
+    /// Robes pulse on a parent of the boss node (Pantograph.cs:16-25,
+    /// BathRobes.cs:35-44), Regal Pillow in a rest site until the rest-site
+    /// heal (RegalPillow.cs:28-60); Bath Robes spent in the boss fight is
+    /// greyed out until the next room entry.
+    #[test]
+    fn relic_states_show_the_room_entry_statuses() {
+        use sts2_core::relic_effects::v0113_event::{BATH_ROBES_USED, BATH_ROBES_USED_HERE};
+        use sts2_core::runstate::{Room, RoomType};
+        use sts2_core::RelicId;
+        sts2_content::relics::dispatch::ensure_installed();
+        let mut rm = ironclad_seed_0();
+        for id in [
+            RelicId::Pantograph,
+            RelicId::RegalPillow,
+            RelicId::BathRobes,
+        ] {
+            rm.run_state.relics.push(id);
+        }
+        let status = |rm: &RunManager, id: &str| -> String {
+            relic_states(rm)
+                .as_array()
+                .expect("list")
+                .iter()
+                .find(|r| r["id"] == id)
+                .expect("owned")["status"]
+                .as_str()
+                .expect("status")
+                .to_owned()
+        };
+        let statuses =
+            |rm: &RunManager| ["PANTOGRAPH", "REGAL_PILLOW", "BATH_ROBES"].map(|id| status(rm, id));
+        assert_eq!(statuses(&rm), ["normal", "normal", "normal"]);
+
+        let map = rm.run_state.current_act_map.clone().expect("a map");
+        let boss = map.point(map.boss.expect("a boss"));
+        let parent = map.point(boss.parents[0]);
+        let first = map
+            .points
+            .iter()
+            .find(|p| p.coord.row == 1)
+            .expect("a first-row node");
+        rm.run_state.enter_room(Room::at(
+            parent.coord,
+            parent.point_type,
+            RoomType::RestSite,
+        ));
+        assert_eq!(statuses(&rm), ["active", "active", "active"]);
+        let _ = rm.run_state.rest_site_heal(10);
+        assert_eq!(statuses(&rm), ["active", "normal", "active"]);
+
+        rm.run_state
+            .enter_room(Room::at(first.coord, first.point_type, RoomType::Monster));
+        assert_eq!(statuses(&rm), ["normal", "normal", "normal"]);
+
+        // Spent in a boss fight: greyed out in that room only.
+        rm.run_state
+            .relic_counters
+            .insert(RelicId::BathRobes, BATH_ROBES_USED | BATH_ROBES_USED_HERE);
+        assert_eq!(status(&rm, "BATH_ROBES"), "disabled");
+        rm.run_state
+            .enter_room(Room::at(first.coord, first.point_type, RoomType::Monster));
+        assert_eq!(status(&rm, "BATH_ROBES"), "normal");
+        assert_eq!(
+            rm.run_state.relic_counters.get(&RelicId::BathRobes),
+            Some(&BATH_ROBES_USED),
+            "still used up"
+        );
+        rm.run_state.enter_room(Room::at(
+            parent.coord,
+            parent.point_type,
+            RoomType::RestSite,
+        ));
+        assert_eq!(status(&rm, "BATH_ROBES"), "active", "a later boss parent");
     }
 
     #[test]

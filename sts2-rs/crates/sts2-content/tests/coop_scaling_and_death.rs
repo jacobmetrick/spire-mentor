@@ -414,3 +414,40 @@ fn an_enemys_plating_sheds_one_a_round_per_player() {
     sts2_core::hooks::dispatch_on_turn_end_enemy_side(&mut state, &TurnSelfCtx::default());
     assert_eq!(power(&state, uid, PowerKind::Plating), 34);
 }
+
+/// GH #2047: `CreatureCmd.GainBlock` returns 0 at once for a dead creature
+/// (v0.114.0 CreatureCmd.cs:878-881, v0.111.0 :668-677): a Nibbit that a
+/// Flame Barrier / Thorns reflect killed during its SLICE gains no block from
+/// the move's `GainBlock(self, 5)` (Nibbit.cs:104-110), while another enemy
+/// lives on.
+#[test]
+fn a_dead_monster_gains_no_block() {
+    let mut state = board(0);
+    let dead = state.spawn_enemy(MonsterKind::Nibbit);
+    let _alive = state.spawn_enemy(MonsterKind::Nibbit);
+    state
+        .creatures
+        .iter_mut()
+        .find(|c| c.id == dead.0)
+        .expect("enemy")
+        .current_hp = 0;
+    for effect in [
+        sts2_core::hooks::Effect::GainBlockCreature {
+            target: CreatureRef::Enemy(dead),
+            amount: 5,
+        },
+        sts2_core::hooks::Effect::GainBlockCreatureUnpowered {
+            target: CreatureRef::Enemy(dead),
+            amount: 5,
+        },
+    ] {
+        sts2_core::hooks::apply_effect(&mut state, effect);
+    }
+    let block = state
+        .creatures
+        .iter()
+        .find(|c| c.id == dead.0)
+        .expect("enemy")
+        .block;
+    assert_eq!(block, 0);
+}

@@ -48,6 +48,8 @@ const zh: Record<string, string> = {
   "SimLab — batch combat statistics (opens in a new tab so your run isn't disturbed)": "SimLab——批量战斗统计（在新标签页打开，不会打扰你的这局）",
   "🎲 Seed check ↗": "🎲 种子检查 ↗",
   "Seed check — can Instinct win a posted seed? (Ironclad A10, v0.111.0; opens in a new tab)": "种子检查——直觉能否赢下一个公开的种子？（铁甲战士 A10，v0.111.0；在新标签页打开）",
+  "🗺️ Pathing trainer ↗": "🗺️ 路线训练 ↗",
+  "Pathing trainer — pick or draw the best act-1 plan, scored by Instinct at three skill levels (opens in a new tab)": "路线训练——选出或画出第一幕的最佳路线，由直觉在三个水平下评分（在新标签页打开）",
   "⚡ Synergies ↗": "⚡ 协同 ↗",
   "Card Synergy Catalog — pair synergies per character (opens in a new tab so your run isn't disturbed)": "卡牌协同目录——每个角色的两两协同（在新标签页打开，不会打扰你的这局）",
   "🎮 Live game · connected": "🎮 实时游戏 · 已连接",

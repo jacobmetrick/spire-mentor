@@ -272,3 +272,25 @@ def test_screen_advice_sees_what_the_native_student_sees(
     fresh = pos["fresh"]
     assert pick.probs == pytest.approx(fresh["probs"], abs=2e-3), (pick.probs, fresh["probs"])
     assert pick.probs == pytest.approx(native["probs"], abs=2e-2)
+
+
+@pytest.mark.parametrize("alternatives", [True, False])
+def test_paels_wing_sacrifice_is_the_screens_alternative_button(alternatives: bool) -> None:
+    """With Pael's Wing the engine offers a sacrifice; Instinct answers it as
+    the screen's SACRIFICE alternative, and offers it only when the screen
+    shows that button (GH #1908)."""
+    pos = _first_position("CARD_REWARD", "Ironclad")
+    if pos is None:
+        pytest.skip("no CARD_REWARD position")
+    msg = _payload("CARD_REWARD", pos)
+    msg["run_state"]["relics"].append({"id": _wire_id("PAELS_WING")})
+    if alternatives:
+        msg["alternatives"] = [{"index": 0, "id": "REROLL"}, {"index": 1, "id": "SACRIFICE"}]
+    advisor = ri.InstinctAdvisor(WEIGHTS)
+    advisor.last_room = pos["room"]
+    advice = advisor.advise(msg, "card_reward", session={})
+    sacrifices = [o for o in advice["options"] if o.get("action") == "alternative"]
+    if alternatives:
+        assert [o["index"] for o in sacrifices] == [1], advice["options"]
+    else:
+        assert sacrifices == [], advice["options"]

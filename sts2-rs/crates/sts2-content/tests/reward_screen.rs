@@ -605,3 +605,334 @@ fn neows_bones_set_must_be_taken_whole() {
         .count();
     assert_eq!(curses, 1, "the curse lands after the set");
 }
+
+// --------------------------------------------------------------------------
+// GH #2087: a card removal taken off the screen can be cancelled. C#
+// `CardRemovalReward.OnSelect` → `RewardSynchronizer.DoUnsyncedCardRemoval`
+// opens the removal select with `Cancelable = true`; the cancel returns
+// `false`, so the reward stays on the screen, unclaimed.
+// --------------------------------------------------------------------------
+
+fn removal_offer(rm: &RunManager) -> usize {
+    rm.get_available_actions()
+        .iter()
+        .filter(|a| matches!(a, RunAction::RemoveDeckCard { .. }))
+        .count()
+}
+
+/// Take the removal listed under `idx`: its select opens over the screen,
+/// with the cancel last.
+fn open_removal(rm: &mut RunManager, idx: usize) {
+    assert_eq!(
+        rm.take_action(RunAction::TakeReward { idx }),
+        ActionResult::Advanced
+    );
+    let actions = rm.get_available_actions();
+    assert_eq!(removal_offer(rm), rm.run_state.removal_offer_order().len());
+    assert_eq!(actions.last(), Some(&RunAction::ConfirmDeckSelection));
+    assert!(rm.deck_select_cancelable());
+    assert_eq!(rm.reward_removal_open().map(|e| e.index), Some(idx));
+}
+
+#[test]
+fn a_cancelled_card_removal_stays_listed_and_can_be_left() {
+    let mut rm = agent_run("REWARDSCREEN1", true);
+    rm.debug_open_reward_screen(vec![ScreenReward::Gold(10), ScreenReward::CardRemoval(1)]);
+    let deck = rm.run_state.master_deck.clone();
+    open_removal(&mut rm, 1);
+    assert_eq!(
+        rm.take_action(RunAction::ConfirmDeckSelection),
+        ActionResult::Advanced
+    );
+    assert_eq!(rm.run_state.master_deck, deck, "nothing removed");
+    assert_eq!(rm.phase(), Phase::Rewards);
+    assert_eq!(rm.run_state.pending_deck_removals, 0);
+    assert!(rm.reward_removal_open().is_none());
+    assert!(!rm.deck_select_cancelable());
+    assert_eq!(
+        listed(&rm),
+        vec![ScreenReward::Gold(10), ScreenReward::CardRemoval(1)],
+        "the reward is back, unclaimed"
+    );
+    assert!(rm
+        .get_available_actions()
+        .contains(&RunAction::TakeReward { idx: 1 }));
+    // Proceed: the removal is left.
+    assert_eq!(
+        rm.take_action(RunAction::ProceedRewards),
+        ActionResult::Advanced
+    );
+    assert_eq!(rm.phase(), Phase::MapChoice);
+    assert_eq!(rm.run_state.master_deck, deck);
+}
+
+#[test]
+fn a_cancelled_card_removal_can_be_taken_later() {
+    let mut rm = agent_run("REWARDSCREEN1", true);
+    rm.debug_open_reward_screen(vec![ScreenReward::Gold(10), ScreenReward::CardRemoval(1)]);
+    let deck = rm.run_state.master_deck.len();
+    let gold = rm.run_state.gold;
+    open_removal(&mut rm, 1);
+    rm.take_action(RunAction::ConfirmDeckSelection);
+    rm.take_action(RunAction::TakeReward { idx: 0 });
+    assert_eq!(rm.run_state.gold, gold + 10);
+    assert_eq!(rm.phase(), Phase::Rewards, "the removal is still listed");
+    open_removal(&mut rm, 1);
+    assert_eq!(
+        rm.take_action(RunAction::RemoveDeckCard { idx: 0 }),
+        ActionResult::Advanced
+    );
+    assert_eq!(rm.run_state.master_deck.len(), deck - 1);
+    assert!(rm.reward_removal_open().is_none());
+    assert!(rm.reward_screen().is_none(), "the last reward closes it");
+    assert_eq!(rm.phase(), Phase::MapChoice);
+}
+
+/// The screen's only reward: the screen waits on the select, so a cancel
+/// still has a screen to come back to.
+#[test]
+fn a_lone_card_removal_waits_for_its_select() {
+    let mut rm = agent_run("REWARDSCREEN1", true);
+    rm.debug_open_reward_screen(vec![ScreenReward::CardRemoval(1)]);
+    let deck = rm.run_state.master_deck.len();
+    open_removal(&mut rm, 0);
+    assert_eq!(rm.phase(), Phase::Rewards, "not left yet");
+    rm.take_action(RunAction::ConfirmDeckSelection);
+    assert_eq!(listed(&rm), vec![ScreenReward::CardRemoval(1)]);
+    assert_eq!(rm.phase(), Phase::Rewards);
+    open_removal(&mut rm, 0);
+    rm.take_action(RunAction::RemoveDeckCard { idx: 2 });
+    assert_eq!(rm.run_state.master_deck.len(), deck - 1);
+    assert_eq!(rm.phase(), Phase::MapChoice);
+}
+
+/// The first action (a policy that never declines) still removes.
+#[test]
+fn the_first_action_still_removes() {
+    let mut rm = agent_run("REWARDSCREEN1", true);
+    rm.debug_open_reward_screen(vec![ScreenReward::CardRemoval(1)]);
+    let deck = rm.run_state.master_deck.len();
+    for _ in 0..3 {
+        if rm.phase() == Phase::MapChoice {
+            break;
+        }
+        let first = rm.get_available_actions()[0];
+        rm.take_action(first);
+    }
+    assert_eq!(rm.run_state.master_deck.len(), deck - 1);
+    assert_eq!(rm.phase(), Phase::MapChoice);
+}
+
+/// A run that won its first combat carrying `stacks` Forbidden Grimoire.
+fn won_with_grimoire(screen: bool, stacks: i32) -> RunManager {
+    won_with_grimoire_in(screen, stacks, None)
+}
+
+fn won_with_grimoire_in(
+    screen: bool,
+    stacks: i32,
+    room: Option<sts2_core::runstate::RoomType>,
+) -> RunManager {
+    let mut rm = agent_run("REWARDSCREEN1", screen);
+    rm.run_state.deck_select_screens = true;
+    for _ in 0..2000 {
+        keep_alive(&mut rm);
+        if rm.phase() == Phase::Combat {
+            break;
+        }
+        let first = pick(&rm).expect("an action");
+        let _ = rm.take_action(first);
+    }
+    assert_eq!(rm.phase(), Phase::Combat);
+    let combat = rm.combat.as_mut().expect("a combat");
+    let player = combat.player.creature_uid.expect("player creature");
+    sts2_core::card_effects::apply_power_to_creature(
+        combat,
+        player,
+        sts2_core::PowerKind::ForbiddenGrimoire,
+        stacks,
+    );
+    if let Some(room) = room {
+        rm.debug_set_room_type(room);
+    }
+    assert_eq!(rm.resolve_combat_fast(0.0, true), ActionResult::Advanced);
+    rm
+}
+
+/// Forbidden Grimoire adds one `CardRemovalReward` per stack
+/// (`ForbiddenGrimoirePower.AfterCombatEnd`): two stacks list two removals,
+/// each taken or declined on its own.
+#[test]
+fn two_grimoire_stacks_list_two_removals() {
+    let mut rm = won_with_grimoire(true, 2);
+    assert_eq!(rm.phase(), Phase::Rewards);
+    let removals: Vec<usize> = rm
+        .reward_screen()
+        .expect("screen open")
+        .iter()
+        .filter(|e| e.reward == ScreenReward::CardRemoval(1))
+        .map(|e| e.index)
+        .collect();
+    assert_eq!(removals.len(), 2, "{:?}", listed(&rm));
+    assert!(!listed(&rm)
+        .iter()
+        .any(|r| matches!(r, ScreenReward::CardRemoval(n) if *n != 1)));
+    let deck = rm.run_state.master_deck.len();
+    open_removal(&mut rm, removals[0]);
+    rm.take_action(RunAction::RemoveDeckCard { idx: 0 });
+    assert_eq!(rm.run_state.master_deck.len(), deck - 1);
+    assert_eq!(rm.phase(), Phase::Rewards);
+    open_removal(&mut rm, removals[1]);
+    rm.take_action(RunAction::ConfirmDeckSelection);
+    assert!(rm
+        .get_available_actions()
+        .contains(&RunAction::TakeReward { idx: removals[1] }));
+    rm.take_action(RunAction::ProceedRewards);
+    assert_eq!(rm.run_state.master_deck.len(), deck - 1, "one declined");
+    assert_ne!(rm.phase(), Phase::Rewards);
+}
+
+/// The auto-collect flow (no screen) keeps the oracle's forced removal: the
+/// headless C# selects every reward (`RewardsSet.Offer` under `TestMode`).
+#[test]
+fn the_auto_collect_removal_stays_forced() {
+    let mut rm = won_with_grimoire(false, 1);
+    // The card pick first, then the removal.
+    for _ in 0..5 {
+        if removal_offer(&rm) > 0 {
+            break;
+        }
+        let first = pick(&rm).expect("an action");
+        let _ = rm.take_action(first);
+    }
+    assert!(removal_offer(&rm) > 0, "{:?}", rm.get_available_actions());
+    assert!(rm.reward_removal_open().is_none());
+    assert!(!rm.deck_select_cancelable());
+    assert!(!rm
+        .get_available_actions()
+        .contains(&RunAction::ConfirmDeckSelection));
+}
+
+/// Doors of Light and Dark's dark door is a plain `FromDeckForRemoval(1)`
+/// (`DoorsOfLightAndDark.cs:40`): no reward, no cancel (GH #2087).
+fn doors_dark_trace(screen: bool) -> Vec<String> {
+    let mut rm = at_map(screen);
+    rm.run_state.deck_select_screens = screen;
+    rm.debug_enter_event(
+        sts2_core::events::EventId::DoorsOfLightAndDark,
+        sts2_content::events::dispatch::begin_event_in_entered_room,
+    );
+    let deck = rm.run_state.master_deck.len();
+    let mut trace = vec![format!("{:?} {:?}", rm.phase(), rm.get_available_actions())];
+    rm.take_action(RunAction::EventChoice { idx: 1 });
+    for _ in 0..10 {
+        let actions = rm.get_available_actions();
+        trace.push(format!(
+            "{:?} {} {:?} {:x}",
+            rm.phase(),
+            rm.run_state.master_deck.len(),
+            actions,
+            sts2_core::hashing::run_hash(&rm)
+        ));
+        if std::env::var_os("DOORS_TRACE").is_some() {
+            eprintln!("{}", trace.last().unwrap());
+        }
+        if rm.phase() == Phase::MapChoice && rm.run_state.pending_deck_removals == 0 {
+            break;
+        }
+        assert!(!actions.contains(&RunAction::ConfirmDeckSelection));
+        assert!(!rm.deck_select_cancelable());
+        rm.take_action(actions[0]);
+    }
+    assert_eq!(rm.phase(), Phase::MapChoice);
+    assert_eq!(rm.run_state.master_deck.len(), deck - 1);
+    trace
+}
+
+#[test]
+fn the_dark_door_removal_is_forced() {
+    for screen in [false, true] {
+        let trace = doors_dark_trace(screen);
+        if std::env::var_os("DOORS_TRACE").is_some() {
+            eprintln!("screen={screen}");
+            for t in &trace {
+                eprintln!("{t}");
+            }
+        }
+    }
+}
+
+/// A Grimoire removal as the last reward after an act boss (GH #2087): the
+/// screen now routes on once the pick resolves, to the same next decision
+/// (the boss relic, the act not yet advanced) as cancelling the removal and
+/// leaving the screen.
+#[test]
+fn a_boss_rooms_last_reward_removal_routes_on_once() {
+    use sts2_core::runstate::RoomType;
+    let outcome = |cancel: bool| {
+        let mut rm = won_with_grimoire_in(true, 1, Some(RoomType::Boss));
+        assert_eq!(rm.phase(), Phase::Rewards, "{:?}", rm.phase());
+        let act = rm.run_state.act_index;
+        let removal = index_of(&rm, |r| matches!(r, ScreenReward::CardRemoval(_)));
+        let others: Vec<usize> = rm
+            .reward_screen()
+            .unwrap()
+            .iter()
+            .map(|e| e.index)
+            .filter(|&i| i != removal)
+            .collect();
+        for i in others {
+            rm.take_action(RunAction::SkipReward { idx: i });
+        }
+        let deck = rm.run_state.master_deck.len();
+        open_removal(&mut rm, removal);
+        if cancel {
+            rm.take_action(RunAction::ConfirmDeckSelection);
+            assert_eq!(rm.phase(), Phase::Rewards);
+            assert_eq!(rm.run_state.act_index, act, "not advanced yet");
+            rm.take_action(RunAction::ProceedRewards);
+            assert_eq!(rm.run_state.master_deck.len(), deck);
+        } else {
+            rm.take_action(RunAction::RemoveDeckCard { idx: 0 });
+            assert_eq!(rm.run_state.master_deck.len(), deck - 1);
+        }
+        assert!(rm.reward_screen().is_none());
+        assert!(rm.reward_removal_open().is_none());
+        (
+            act,
+            rm.run_state.act_index,
+            rm.phase(),
+            rm.get_available_actions(),
+        )
+    };
+    let taken = outcome(false);
+    let left = outcome(true);
+    assert_eq!(taken.2, Phase::BossRelic, "on to the boss relic");
+    assert_eq!((taken.1, taken.2), (left.1, left.2));
+    assert_eq!(taken.3, left.3, "the same next decision");
+}
+
+/// GH #2103: with no removable card, C# `DoUnsyncedCardRemoval` returns
+/// `false` and leaves the removal listed. The screen keeps it but does not
+/// offer the take (it would change nothing); skip and proceed still work.
+#[test]
+fn a_removal_with_nothing_removable_stays_listed_untaken() {
+    let mut rm = agent_run("REWARDSCREEN1", true);
+    rm.run_state.master_deck.truncate(1);
+    rm.run_state.master_deck[0].card_id = CardId::AscendersBane;
+    assert_eq!(rm.run_state.removable_deck_card_count(), 0);
+    rm.debug_open_reward_screen(vec![ScreenReward::Gold(10), ScreenReward::CardRemoval(1)]);
+    let actions = rm.get_available_actions();
+    assert!(!actions.contains(&RunAction::TakeReward { idx: 1 }));
+    assert!(actions.contains(&RunAction::SkipReward { idx: 1 }));
+    rm.take_action(RunAction::TakeReward { idx: 0 });
+    assert_eq!(rm.phase(), Phase::Rewards);
+    assert_eq!(listed(&rm), vec![ScreenReward::CardRemoval(1)]);
+    assert_eq!(
+        rm.get_available_actions(),
+        vec![RunAction::SkipReward { idx: 1 }, RunAction::ProceedRewards]
+    );
+    rm.take_action(RunAction::ProceedRewards);
+    assert_eq!(rm.phase(), Phase::MapChoice);
+    assert_eq!(rm.run_state.master_deck.len(), 1);
+}

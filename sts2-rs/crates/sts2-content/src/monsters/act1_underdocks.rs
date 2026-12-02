@@ -185,13 +185,11 @@ fn phantasmal_gardener_enlarge_effect(state: &mut CombatState, owner: sts2_core:
 /// AFTER the whole `AttackCommand` — so none of that command's own hits are
 /// absorbed by the fresh block. This hook therefore only LATCHES
 /// (`Power::skip_next_tick = true`); the grant runs in the core
-/// `hooks::grant_latched_skittish`, from the `dispatch_after_card_played`
-/// lane (or before a mid-play selection surfaces), which is the engine's
-/// established surrogate for C#'s per-command `AfterAttack` boundary (the same
-/// collapse Vigor / Gigantification / CurlUp use). The residual difference is
-/// a card that issues TWO separate attack commands — C# would grant between
-/// them, we grant after both — but the once-per-turn gate means at most one
-/// grant either way.
+/// `hooks::grant_latched_skittish`, at each point that proves the attack
+/// command is over: the `dispatch_after_card_played` lane, a mid-play
+/// selection, a card's next command (`end_player_attack_command`), and any
+/// enemy hit that is not one of the player's own attack hits (a relic or
+/// power's damage after the attack; GH #1970). See that fn's doc-comment.
 ///
 /// Gate notes vs `curl_up_after_damage`:
 /// * `ValueProp.Move` (`props.is_card_or_monster_move()`), **not**
@@ -1173,13 +1171,34 @@ pub(crate) fn build_gas_bomb_ai() -> MonsterAi {
     let mut s = BTreeMap::new();
     s.insert(
         "EXPLODE",
-        mv(
+        mv_eff(
             "EXPLODE",
             smallvec![Intent::DeathBlow { damage: 8 }],
             "EXPLODE",
+            gas_bomb_explode_effect,
         ),
     );
     MonsterAi::new(s, "EXPLODE")
+}
+
+/// EXPLODE's body after the hit. Before v0.113.0 `ExplodeMove` ends in an
+/// unconditional `CreatureCmd.Kill(base.Creature)` (v0.111.0 GasBomb.cs:74),
+/// so a bomb the player's Thorns already killed during the hit dies a second
+/// time (Gremlin Horn grants twice). v0.113.1 guards it with
+/// `if (!base.Creature.IsDead)` (GasBomb.cs:74-77). The live bomb's own kill
+/// follows in the `Intent::DeathBlow` arm (GH #2070).
+fn gas_bomb_explode_effect(state: &mut CombatState, owner: sts2_core::CreatureUid) {
+    if state.game_version >= sts2_core::GameVersion::V0_113_0 {
+        return;
+    }
+    let dead = state
+        .creatures
+        .iter()
+        .find(|c| c.id == owner.0)
+        .is_some_and(|c| c.current_hp <= 0);
+    if dead {
+        sts2_core::damage::rekill_dead_enemy(state, owner);
+    }
 }
 
 /// `LivingFog` — SPAWN (`Intent::Summon`) ↔ ENGULF. Bead

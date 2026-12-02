@@ -85,18 +85,23 @@ def test_block_and_dead_enemies_and_hp_loss() -> None:
     assert TC.hp_loss(s, two) == pytest.approx(24.0)
 
 
+@pytest.mark.perf
 def test_fast_enough_for_the_worker() -> None:
     hand = [_card("STRIKE_IRONCLAD", 1, {"0": 6, "1": 6, "2": 6}) for _ in range(10)]
     s = _snap(hand, 5, [_enemy(40), _enemy(40), _enemy(40)])
     acts = [{"action": "play", "card_index": i} for i in range(10)]
     TC.tactical(s, acts)
     n = 2000
+    # Wall time (~40 us alone; process_time reads ~110 us, since the call keeps
+    # more than one thread busy). It measures the box's other load too, so this
+    # is `perf`: `just test-perf` runs it on its own, never in the per-PR gate,
+    # where it once read 408 us.
     t0 = time.perf_counter()
     for _ in range(n):
         TC.tactical(s, acts)
     us = (time.perf_counter() - t0) / n * 1e6
-    # Plan target 20-50 us; a 10-card, 5-energy, 3-enemy hand is a heavy case
-    # and the laptop is shared, so the bound is loose.
+    # Plan target 20-50 us; a 10-card, 5-energy, 3-enemy hand is a heavy case,
+    # so the bound is loose.
     assert us < 400, us
 
 

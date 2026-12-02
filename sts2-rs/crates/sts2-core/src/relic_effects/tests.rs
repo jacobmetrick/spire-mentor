@@ -3349,6 +3349,54 @@ fn vambrace_does_not_double_different_card_while_window_open() {
     );
 }
 
+/// A nested card's block that Vambrace did NOT double leaves the window on
+/// the card that opened it. C# runs `AfterModifyingBlockAmount` (which sets
+/// `TriggeringCard`) only for the models that changed the amount
+/// (`Hook.AfterModifyingBlockAmount`'s `modifiers.Contains`), so B's plain
+/// block does not re-point it to B: B finishing does not spend the relic,
+/// and A's own later block still doubles (Vambrace.cs, every build).
+#[test]
+#[serial_test::serial(global_registry)]
+fn vambrace_window_stays_on_its_card_after_an_undoubled_nested_block() {
+    use crate::card_effects::gain_block_player;
+    ensure_installed();
+    let mut state = fresh_state_with_player(70, 70);
+    give_player_relic(&mut state, RelicKind::Vambrace);
+    let _ = dispatch_before_combat_start(&mut state);
+    let ctx = |uid| CardEventCtx {
+        card_id: crate::cards::CardId::DefendIronclad,
+        card_uid: Some(uid),
+        target: None,
+        card_tags: crate::cards::CardTags::NONE,
+        energy_spent: 0,
+    };
+
+    let card_a = crate::CardUid(NonZeroU32::new(1).unwrap());
+    state.player.play.push(card_a);
+    gain_block_player(&mut state, 5);
+    assert_eq!(state.player.block, 10, "A opens the window");
+
+    let card_b = crate::CardUid(NonZeroU32::new(2).unwrap());
+    state.player.play.push(card_b);
+    gain_block_player(&mut state, 5);
+    assert_eq!(state.player.block, 15, "nested B is not doubled");
+    state.player.play.pop();
+    let _ = dispatch_after_card_played(&mut state, &ctx(card_b));
+
+    gain_block_player(&mut state, 5);
+    assert_eq!(
+        state.player.block, 25,
+        "A's own later block still doubles (15 + 10)"
+    );
+    state.player.play.pop();
+    let _ = dispatch_after_card_played(&mut state, &ctx(card_a));
+
+    let card_c = crate::CardUid(NonZeroU32::new(3).unwrap());
+    state.player.play.push(card_c);
+    gain_block_player(&mut state, 5);
+    assert_eq!(state.player.block, 30, "spent once A finished");
+}
+
 /// Vambrace does not double non-card (system) block.
 #[test]
 #[serial_test::serial(global_registry)]
@@ -4537,6 +4585,37 @@ fn power_cell_pulls_two_zero_cost_cards_from_draw_on_turn_one() {
     assert_eq!(state.player.draw.len(), 2);
 }
 
+/// GH #2050: v0.113.0+ `PowerCell.BeforeSideTurnStart` (PowerCell.cs:25-28)
+/// `StableShuffle`s the non-Innate and the Innate lists even when both are
+/// empty, and each `UnstableShuffle` seeds a child `Rng` off one
+/// `NextUnsignedLong` (ListExtensions.cs:47): two `CombatCardSelection`
+/// draws with no 0-cost card in the draw pile. v0.111.0 draws nothing.
+#[test]
+#[serial_test::serial(global_registry)]
+fn power_cell_with_no_candidates_still_draws_twice_from_v0_113() {
+    ensure_installed();
+    for (version, draws) in [
+        (crate::GameVersion::V0_111_0, 0),
+        (crate::GameVersion::V0_113_0, 2),
+        (crate::GameVersion::V0_114_0, 2),
+    ] {
+        let mut state = fresh_state_with_player(70, 70);
+        state.game_version = version;
+        give_player_relic(&mut state, RelicKind::PowerCell);
+        let uid = push_card(&mut state, 1, crate::cards::CardType::Attack);
+        state.cards[uid.0.get() as usize - 1].cost = crate::CardEnergyCost::new(1);
+        state.player.draw.push(uid);
+        let before = state.run_rng.combat_card_selection.counter();
+        let _ = dispatch_before_side_turn_start(&mut state, Side::Player);
+        assert!(state.player.hand.is_empty(), "{version:?}: nothing to pull");
+        assert_eq!(
+            state.run_rng.combat_card_selection.counter(),
+            before + draws,
+            "{version:?}: CombatCardSelection draws"
+        );
+    }
+}
+
 // -----------------------------------------------------------------
 // Bead `sts2-rs-edj6` — Kunai every-3-attacks +1 Dexterity
 // -----------------------------------------------------------------
@@ -5583,13 +5662,9 @@ fn red_skull_crossing_back_above_threshold_removes_strength() {
     let _ = dispatch_before_combat_start(&mut state);
     assert_eq!(red_skull_player_strength(&state), 3);
     // Heal back to 80/100 — above threshold.
-    state.player.current_hp = 80;
-    let ctx = crate::hooks::DamageCtx {
-        dealer: crate::hooks::CreatureRef::Player,
-        target: crate::hooks::CreatureRef::Player,
-        props: crate::hooks::ValueProps::NONE,
-    };
-    let _ = dispatch_after_damage_received(&mut state, &ctx, 0);
+    let player_uid = state.player.creature_uid.expect("player");
+    let _ = state.creature_heal(player_uid, 50);
+    assert_eq!(state.player.current_hp, 80);
     assert_eq!(red_skull_player_strength(&state), 0, "STR removed on rise");
     assert_eq!(red_skull_counter(&state), 0);
 }
@@ -5611,13 +5686,8 @@ fn red_skull_rise_with_negative_strength_goes_more_negative() {
     let player_uid = state.player.creature_uid.expect("player");
     crate::card_effects::apply_signed_attr_power(&mut state, player_uid, PowerKind::Strength, -8);
     assert_eq!(red_skull_player_strength(&state), -5);
-    state.player.current_hp = 80;
-    let ctx = crate::hooks::DamageCtx {
-        dealer: crate::hooks::CreatureRef::Player,
-        target: crate::hooks::CreatureRef::Player,
-        props: crate::hooks::ValueProps::NONE,
-    };
-    let _ = dispatch_after_damage_received(&mut state, &ctx, 0);
+    let _ = state.creature_heal(player_uid, 50);
+    assert_eq!(state.player.current_hp, 80);
     assert_eq!(
         red_skull_player_strength(&state),
         -8,
@@ -5626,24 +5696,55 @@ fn red_skull_rise_with_negative_strength_goes_more_negative() {
     assert_eq!(red_skull_counter(&state), 0);
 }
 
+/// C# `RedSkull.AfterCurrentHpChanged` (RedSkull.cs:59-65) ignores which
+/// creature's HP changed and re-checks the OWNER's threshold, so unblocked
+/// damage to an enemy re-probes it (GH #2065), and a fully blocked hit
+/// (no HP change, CreatureCmd.cs:427-429) does not.
 #[test]
 #[serial_test::serial(global_registry)]
-fn red_skull_enemy_damage_does_not_re_probe() {
+fn red_skull_enemy_damage_re_probes_the_owner() {
     ensure_installed();
     let mut state = fresh_state_with_player(100, 80);
     give_player_relic(&mut state, RelicKind::RedSkull);
     let _ = dispatch_before_combat_start(&mut state);
-    // Mid-combat enemy takes damage — RedSkull only arms on PLAYER damage.
-    state.player.current_hp = 30; // pretend low but probe shouldn't fire
+    // The player's HP drops with no re-check (a stale threshold).
+    state.player.current_hp = 30;
     let enemy_uid = push_enemy(&mut state, 90, 20);
     let ctx = crate::hooks::DamageCtx {
         dealer: crate::hooks::CreatureRef::Player,
         target: crate::hooks::CreatureRef::Enemy(enemy_uid),
         props: crate::hooks::ValueProps::NONE,
     };
+    let _ = dispatch_after_damage_received(&mut state, &ctx, 0);
+    assert_eq!(red_skull_player_strength(&state), 0, "no HP changed");
     let _ = dispatch_after_damage_received(&mut state, &ctx, 10);
-    assert_eq!(red_skull_player_strength(&state), 0, "enemy damage inert");
-    assert_eq!(red_skull_counter(&state), 0);
+    assert_eq!(
+        red_skull_player_strength(&state),
+        3,
+        "the enemy's HP changed"
+    );
+    assert_eq!(red_skull_counter(&state), 1);
+}
+
+/// C# `CreatureCmd.Heal` raises `AfterCurrentHpChanged` on `amount > 0`
+/// (CreatureCmd.cs:1011-1013) even at full HP, so a heal that restores
+/// nothing still re-checks a stale threshold (GH #2065).
+#[test]
+#[serial_test::serial(global_registry)]
+fn red_skull_heal_at_full_hp_re_probes() {
+    ensure_installed();
+    let mut state = fresh_state_with_player(100, 30);
+    give_player_relic(&mut state, RelicKind::RedSkull);
+    let _ = dispatch_before_combat_start(&mut state);
+    assert_eq!(red_skull_player_strength(&state), 3);
+    // Back at full HP with no re-check (a stale threshold).
+    let player_uid = state.player.creature_uid.expect("player");
+    state.player.current_hp = 100;
+    if let Some(c) = state.creatures.iter_mut().find(|c| c.id == player_uid.0) {
+        c.current_hp = 100;
+    }
+    assert_eq!(state.creature_heal(player_uid, 5), 0, "nothing to heal");
+    assert_eq!(red_skull_player_strength(&state), 0);
 }
 
 // C# `CreatureCmd.LoseMaxHp` (CreatureCmd.cs:824) below current HP first
@@ -8811,6 +8912,51 @@ fn emotion_chip_arms_on_a_not_fully_blocked_hit_not_on_hp_loss() {
     );
 }
 
+/// GH #1991: the chip's icon is `Active` only from a hit that cost HP
+/// (`result.UnblockedDamage > 0`, EmotionChip.cs:21-38), so a Buffer-zeroed
+/// hit arms the trigger latch but leaves the icon plain. The owner's next
+/// `AfterPlayerTurnStart` puts it back to `Normal` (:40-46), and the
+/// turn-number increment in between keeps it.
+#[test]
+#[serial_test::serial(global_registry)]
+fn emotion_chip_icon_lights_on_hp_loss_until_the_next_turn_start() {
+    use super::emotion_chip::{on_player_turn_number_increment, status_active};
+    assert!(!status_active(emotion_chip_counter_after_hit(0, true, 6)));
+    assert!(!status_active(emotion_chip_counter_after_hit(10, false, 6)));
+    assert!(status_active(emotion_chip_counter_after_hit(3, false, 6)));
+
+    ensure_installed();
+    let mut state = fresh_state_with_player(80, 80);
+    give_player_relic(&mut state, RelicKind::EmotionChip);
+    let _ = crate::combat_loop::apply_damage_to_player(
+        &mut state,
+        crate::hooks::CreatureRef::Nobody,
+        6,
+        crate::hooks::ValueProps::NONE,
+        None,
+    );
+    let chip = |s: &CombatState| {
+        s.relics
+            .iter()
+            .find(|r| r.kind == RelicKind::EmotionChip)
+            .map_or(-1, |r| r.counter)
+    };
+    let display = |s: &CombatState| {
+        let r = s
+            .relics
+            .iter()
+            .find(|r| r.kind == RelicKind::EmotionChip)
+            .expect("owned");
+        crate::relic_status::combat_relic_display(s, r).status
+    };
+    assert_eq!(display(&state), crate::relic_status::RelicStatus::Active);
+    on_player_turn_number_increment(&mut state);
+    assert!(status_active(chip(&state)), "the increment keeps the icon");
+    let _ = dispatch_after_player_turn_start(&mut state);
+    assert_eq!(chip(&state), 0, "fired, and the icon reset");
+    assert_eq!(display(&state), crate::relic_status::RelicStatus::Normal);
+}
+
 /// EmotionChip armed (HP lost last turn) with Gold-Plated Cables and the given
 /// orbs, fired once at player turn start under `version`.
 fn emotion_chip_with_cables_fired(
@@ -10735,7 +10881,11 @@ fn bath_robes_full_heal_at_first_boss_only() {
     state.is_boss = true;
     let _ = dispatch_before_combat_start(&mut state);
     assert_eq!(state.player.current_hp, 80);
-    assert_eq!(state.relics.iter().last().unwrap().counter, 1, "WasUsed");
+    assert_eq!(
+        state.relics.iter().last().unwrap().counter,
+        super::v0113_event::BATH_ROBES_USED | super::v0113_event::BATH_ROBES_USED_HERE,
+        "WasUsed, greyed out for the rest of the room"
+    );
 
     state.player.current_hp = 40;
     let uid = state.player.creature_uid.unwrap();

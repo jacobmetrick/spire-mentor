@@ -50,8 +50,9 @@ _INSTINCT_RS = PYCLI.parent / "sts2-rs" / "crates" / "sts2-advisor" / "src" / "i
 
 def instinct_relpath(const: str = "WEIGHTS_RELPATH") -> Path:
     """``sts2_advisor::instinct_advisor::<const>``, read from its source
-    (``WEIGHTS_RELPATH``: the all-character net; ``FOOL_WEIGHTS_RELPATH``:
-    the Fool's, GH #1535)."""
+    (``WEIGHTS_RELPATH``: the all-character net; ``FOOL_WEIGHTS_RELPATH``
+    and ``FOOL_V0114_WEIGHTS_RELPATH``: the Fool's v0.113.0 and v0.114.0
+    nets, GH #1535)."""
     m = re.search(
         rf'pub const {const}: &str = "([^"]+)";', _INSTINCT_RS.read_text(encoding="utf-8")
     )
@@ -109,7 +110,7 @@ def stage(binary: Path, out: Path, plat: str | None = None) -> list[str]:
         shutil.copy2(src, out / "data" / "ppo")
         notes.append(f"champion: {character} -> {os.path.basename(src)}")
 
-    for const in ("WEIGHTS_RELPATH", "FOOL_WEIGHTS_RELPATH"):
+    for const in ("WEIGHTS_RELPATH", "FOOL_WEIGHTS_RELPATH", "FOOL_V0114_WEIGHTS_RELPATH"):
         relpath = instinct_relpath(const)
         instinct = PYCLI / relpath
         if instinct.is_file():

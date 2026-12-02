@@ -256,6 +256,10 @@ const GRAB_BAG_RARITIES: [RelicRarity; 4] = [
 /// the PyO3 `RunManager` constructor) in C# Dictionary insertion order
 /// (Uncommon → Common → Rare → Shop).
 ///
+/// Relics behind an epoch the save has not revealed
+/// ([`crate::unlocks::is_relic_locked`]) are left out, as
+/// `GetUnlockedRelics` leaves them out (GH #2093).
+///
 /// This is the *player* grab bag (`player.RelicGrabBag`,
 /// `RunManager.cs:314`) — the one `RelicFactory.PullNextRelicFromFront`
 /// actually draws from. Note that C# *also* populates a separate
@@ -266,15 +270,15 @@ pub fn grab_bag_buckets(character: CharacterId) -> BTreeMap<RelicRarity, Vec<Rel
     let char_buckets = character_buckets(character);
     let mut by_rarity = BTreeMap::new();
     for (i, rarity) in GRAB_BAG_RARITIES.into_iter().enumerate() {
-        let mut bucket = SHARED_BUCKETS[i].to_vec();
-        bucket.extend_from_slice(char_buckets[i]);
-        by_rarity.insert(rarity, bucket);
+        let bucket = SHARED_BUCKETS[i].iter().chain(char_buckets[i]);
+        by_rarity.insert(rarity, unlocked(bucket));
     }
     by_rarity
 }
 
 /// The shared-only per-rarity buckets (`SharedRelicPool`, no character
-/// pool), in C# declaration order.
+/// pool), in C# declaration order, without the relics of unrevealed
+/// epochs.
 ///
 /// C#'s `RunManager.InitializeNewRun` (`RunManager.cs:309-314`) populates
 /// **two** grab bags off the *same* `State.Rng.UpFront` stream, in order:
@@ -297,9 +301,17 @@ pub fn grab_bag_buckets(character: CharacterId) -> BTreeMap<RelicRarity, Vec<Rel
 pub fn shared_grab_bag_buckets() -> BTreeMap<RelicRarity, Vec<RelicId>> {
     let mut by_rarity = BTreeMap::new();
     for (i, rarity) in GRAB_BAG_RARITIES.into_iter().enumerate() {
-        by_rarity.insert(rarity, SHARED_BUCKETS[i].to_vec());
+        by_rarity.insert(rarity, unlocked(SHARED_BUCKETS[i].iter()));
     }
     by_rarity
+}
+
+/// `relics` without the ones an unrevealed epoch gates, order kept.
+fn unlocked<'a>(relics: impl Iterator<Item = &'a RelicId>) -> Vec<RelicId> {
+    relics
+        .copied()
+        .filter(|r| !crate::unlocks::is_relic_locked(*r))
+        .collect()
 }
 
 #[cfg(test)]
@@ -364,6 +376,43 @@ mod tests {
         assert_eq!(buckets[&RelicRarity::Uncommon].len(), 30 + 2);
         assert_eq!(buckets[&RelicRarity::Rare].len(), 35 + 3);
         assert_eq!(buckets[&RelicRarity::Shop].len(), 25 + 1);
+    }
+
+    /// An unrevealed relic epoch takes its relics out of both bags and
+    /// keeps the survivors' order: `Relic1` is shared, `Ironclad3` the
+    /// character's own (GH #2093).
+    #[test]
+    fn unrevealed_relic_epochs_leave_both_bags() {
+        use crate::unlocks::{clear_locked_cards, set_locked_epochs, Epoch};
+        use sts2_core::GameVersion;
+
+        clear_locked_cards();
+        let full = grab_bag_buckets(CharacterId::Ironclad);
+        let full_shared = shared_grab_bag_buckets();
+        set_locked_epochs(&[Epoch::Relic1, Epoch::Ironclad3], GameVersion::V0_114_0);
+        let gated = grab_bag_buckets(CharacterId::Ironclad);
+        let gated_shared = shared_grab_bag_buckets();
+        clear_locked_cards();
+
+        let locked: Vec<RelicId> = [Epoch::Relic1, Epoch::Ironclad3]
+            .iter()
+            .flat_map(|e| e.relics())
+            .copied()
+            .collect();
+        for (bag, full) in [(&gated, &full), (&gated_shared, &full_shared)] {
+            for (rarity, bucket) in full {
+                let expected: Vec<RelicId> = bucket
+                    .iter()
+                    .copied()
+                    .filter(|r| !locked.contains(r))
+                    .collect();
+                assert_eq!(bag[rarity], expected, "{rarity:?}");
+            }
+        }
+        // RedSkull is Ironclad's only Common; IntimidatingHelmet a shared Rare.
+        assert_eq!(gated[&RelicRarity::Common].len(), 25);
+        assert!(!gated_shared[&RelicRarity::Rare].contains(&RelicId::IntimidatingHelmet));
+        assert_eq!(gated_shared[&RelicRarity::Rare].len(), 35 - 2);
     }
 
     /// Every character builds non-empty buckets with the character relic

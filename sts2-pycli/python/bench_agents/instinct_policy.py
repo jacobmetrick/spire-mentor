@@ -21,8 +21,11 @@ real one.
 from __future__ import annotations
 
 import functools
+import json
 import logging
+import os
 from collections import Counter
+from pathlib import Path
 from typing import Any
 
 import sts2_rs
@@ -262,14 +265,34 @@ def _fight_start_hp(
     }
 
 
+def _dump_miss(why: str, msg: dict[str, Any]) -> None:
+    """Append the screen Instinct could not answer to ``$STS2_INSTINCT_MISS_DUMP``.
+
+    One JSON line per miss (the reason and the advisor's message), so a
+    fallback seen in a bench run can be replayed as a test.
+    """
+    path = os.environ.get("STS2_INSTINCT_MISS_DUMP")
+    if not path:
+        return
+    with open(path, "a", encoding="utf-8") as f:
+        f.write(json.dumps({"why": why, "msg": msg}, default=str) + "\n")
+
+
 class InstinctPolicy:
     """Answers referee decisions with Instinct; None where it cannot."""
 
-    def __init__(self, character: str, ascension: int, game_version: str) -> None:
+    def __init__(
+        self,
+        character: str,
+        ascension: int,
+        game_version: str,
+        weights: Path | None = None,
+    ) -> None:
         self.character = character
         self.ascension = ascension
         self.game_version = game_version
-        self.adv = InstinctAdvisor()
+        # None: the committed net (`realgame_instinct.WEIGHTS_RELPATH`).
+        self.adv = InstinctAdvisor(weights)
         self.encounter: str | None = None
         self.fight_hp: dict[str, Any] | None = None
         # The player's HP on the last screen outside a fight (GH #1705).
@@ -395,6 +418,24 @@ class InstinctPolicy:
             self.event_button = str((pressed or {}).get("text_key") or "") or None
         return best
 
+    def fallback_answered(self, bridge_state: dict[str, Any], answer: dict[str, Any]) -> None:
+        """A screen Instinct missed was answered by the fallback.
+
+        An event page's answer goes into the advisor's event trail, as the
+        live advisor's ``human_action`` does for a player's click, so the
+        next page of the event is rebuilt on the option really pressed
+        (GH #1908); and its button names an event fight as Instinct's own
+        answer does.
+        """
+        if bridge_state.get("type") != "event" or "index" not in answer:
+            return
+        idx = int(answer["index"])
+        self.adv.on_human_action({"decision_type": "event", "choice": {"index": idx}})
+        pressed = next(
+            (o for o in bridge_state.get("options") or [] if o.get("index") == idx), None
+        )
+        self.event_button = str((pressed or {}).get("text_key") or "") or None
+
     def _view(
         self, bridge_state: dict[str, Any], state: dict[str, Any], bridge_map: dict[str, Any] | None
     ) -> dict[str, Any]:
@@ -459,6 +500,7 @@ class InstinctPolicy:
             advice = self.adv.advise(msg, advice_for or str(msg["type"]))
         except (InstinctUnavailable, ValueError) as exc:
             self._miss(str(exc))
+            _dump_miss(str(exc), msg)
             if msg.get("type") == "event":
                 opts = [o.get("text_key") for o in msg.get("options") or []]
                 logger.info("instinct event miss: %s", opts)
@@ -667,6 +709,10 @@ class InstinctPolicy:
             pick = self.adv.evaluate(msg, rm, ("COMBAT_TURN",))
         except (InstinctUnavailable, sts2_rs.GraftUnavailableError, ValueError) as exc:
             self._miss(str(exc))
+            _dump_miss(
+                str(exc),
+                {**msg, "_world_wire": wire, "_mirror": sts2_rs.state_to_dict(cs) if cs else None},
+            )
             return None
         classes = pick.decision.get("classes") or []
         order = sorted(range(len(pick.probs)), key=lambda c: -pick.probs[c])

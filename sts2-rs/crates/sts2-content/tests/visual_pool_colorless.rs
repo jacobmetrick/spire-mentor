@@ -111,3 +111,40 @@ fn event_cards_drawn_in_a_character_color_are_not_visual_pool_colorless() {
         );
     }
 }
+
+#[test]
+fn fool_tarot_tokens_are_visual_pool_colorless() {
+    // v0.113.1 adds the Fool's tarot cards to TokenCardPool
+    // (`TokenCardPool.cs:23-60` in v0.113.1 and v0.114.0; IsColorless at :16),
+    // and none overrides `VisualCardPool`. A Regent hand holding Joy and
+    // Luminesce gave HeirloomHammer two candidates in C# but one in Rust,
+    // so Rust cloned Luminesce where C# let the player pick Joy (GH #2084).
+    for id in [
+        CardId::Death,
+        CardId::Joy,
+        CardId::Judgement,
+        CardId::Justice,
+        CardId::StrengthCard,
+        CardId::Temperance,
+        CardId::TheChariot,
+        CardId::TheDevil,
+        CardId::TheFool,
+        CardId::TheLovers,
+        CardId::TheEmperor,
+        CardId::TheEmpress,
+        CardId::TheHangedMan,
+        CardId::TheHermit,
+        CardId::TheHierophant,
+        CardId::TheHighPriestess,
+        CardId::TheMagician,
+        CardId::TheMoon,
+        CardId::TheShot,
+        CardId::TheStar,
+        CardId::TheSun,
+        CardId::TheTower,
+        CardId::TheWorld,
+        CardId::WheelOfFortune,
+    ] {
+        assert!(is_visual_pool_colorless(id), "{id:?} is a Token card");
+    }
+}

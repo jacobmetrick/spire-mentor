@@ -32,6 +32,23 @@
     "can_play": false,
     "color": "green",
     "cost": 1,
+    "description": "Apply 5 Poison.",
+    "description_rich": "Apply 5 [gold]Poison[/gold].",
+    "id": "DEADLY_POISON",
+    "image": "https://assets.test/card_atlas/silent/deadly_poison.png",
+    "index": -1,
+    "name": "Deadly Poison",
+    "rarity": "Common",
+    "stats": {},
+    "target_type": "None",
+    "type": "Skill",
+    "upgraded": false
+   },
+   {
+    "base_cost": 1,
+    "can_play": false,
+    "color": "green",
+    "cost": 1,
     "description": "Gain 5 Block.",
     "description_rich": "Gain 5 [gold]Block[/gold].",
     "id": "DEFEND_SILENT",
@@ -48,53 +65,17 @@
    },
    {
     "base_cost": 1,
+    "calculated_value": 0,
     "can_play": false,
     "color": "green",
     "cost": 1,
-    "description": "Apply 5 Poison.",
-    "description_rich": "Apply 5 [gold]Poison[/gold].",
-    "id": "DEADLY_POISON",
-    "image": "https://assets.test/card_atlas/silent/deadly_poison.png",
-    "index": -1,
-    "name": "Deadly Poison",
-    "rarity": "Common",
-    "stats": {},
-    "target_type": "None",
-    "type": "Skill",
-    "upgraded": false
-   },
-   {
-    "base_cost": 1,
-    "calculated_value": 1,
-    "can_play": false,
-    "color": "green",
-    "cost": 1,
-    "description": "Deal 6 damage for each Attack already played this turn.\n(Hits 1 time)",
-    "description_rich": "Deal 6 damage for each Attack already played this turn.\n(Hits 1 time)",
+    "description": "Deal 6 damage for each Attack already played this turn.\n(Hits 0 times)",
+    "description_rich": "Deal 6 damage for each Attack already played this turn.\n(Hits 0 times)",
     "id": "FINISHER",
     "image": "https://assets.test/card_atlas/silent/finisher.png",
     "index": -1,
     "name": "Finisher",
     "rarity": "Uncommon",
-    "stats": {
-     "damage": 6
-    },
-    "target_type": "None",
-    "type": "Attack",
-    "upgraded": false
-   },
-   {
-    "base_cost": 1,
-    "can_play": false,
-    "color": "green",
-    "cost": 1,
-    "description": "Deal 6 damage.",
-    "description_rich": "Deal 6 damage.",
-    "id": "STRIKE_SILENT",
-    "image": "https://assets.test/card_atlas/silent/strike_silent.png",
-    "index": -1,
-    "name": "Strike",
-    "rarity": "Basic",
     "stats": {
      "damage": 6
     },
@@ -145,79 +126,79 @@
     "can_play": false,
     "color": "green",
     "cost": 1,
-    "description": "Gain 5 Block.",
-    "description_rich": "Gain 5 [gold]Block[/gold].",
-    "id": "DEFEND_SILENT",
-    "image": "https://assets.test/card_atlas/silent/defend_silent.png",
+    "description": "Deal 6 damage.",
+    "description_rich": "Deal 6 damage.",
+    "id": "STRIKE_SILENT",
+    "image": "https://assets.test/card_atlas/silent/strike_silent.png",
     "index": -1,
-    "name": "Defend",
+    "name": "Strike",
     "rarity": "Basic",
     "stats": {
-     "block": 5
-    },
-    "target_type": "None",
-    "type": "Skill",
-    "upgraded": false
-   },
-   {
-    "base_cost": 1,
-    "can_play": false,
-    "color": "green",
-    "cost": 1,
-    "description": "Gain 5 Block.",
-    "description_rich": "Gain 5 [gold]Block[/gold].",
-    "id": "DEFEND_SILENT",
-    "image": "https://assets.test/card_atlas/silent/defend_silent.png",
-    "index": -1,
-    "name": "Defend",
-    "rarity": "Basic",
-    "stats": {
-     "block": 5
-    },
-    "target_type": "None",
-    "type": "Skill",
-    "upgraded": false
-   },
-   {
-    "base_cost": 1,
-    "can_play": false,
-    "color": "green",
-    "cost": 1,
-    "description": "Gain 5 Block.",
-    "description_rich": "Gain 5 [gold]Block[/gold].",
-    "id": "DEFEND_SILENT",
-    "image": "https://assets.test/card_atlas/silent/defend_silent.png",
-    "index": -1,
-    "name": "Defend",
-    "rarity": "Basic",
-    "stats": {
-     "block": 5
-    },
-    "target_type": "None",
-    "type": "Skill",
-    "upgraded": false
-   },
-   {
-    "base_cost": 0,
-    "can_play": false,
-    "color": "green",
-    "cost": 0,
-    "description": "Deal 3 damage.\nApply 1 Weak.",
-    "description_rich": "Deal 3 damage.\nApply 1 [gold]Weak[/gold].",
-    "id": "NEUTRALIZE",
-    "image": "https://assets.test/card_atlas/silent/neutralize.png",
-    "index": -1,
-    "name": "Neutralize",
-    "rarity": "Basic",
-    "stats": {
-     "damage": 3
+     "damage": 6
     },
     "target_type": "None",
     "type": "Attack",
     "upgraded": false
+   },
+   {
+    "base_cost": 1,
+    "can_play": false,
+    "color": "green",
+    "cost": 1,
+    "description": "Gain 5 Block.",
+    "description_rich": "Gain 5 [gold]Block[/gold].",
+    "id": "DEFEND_SILENT",
+    "image": "https://assets.test/card_atlas/silent/defend_silent.png",
+    "index": -1,
+    "name": "Defend",
+    "rarity": "Basic",
+    "stats": {
+     "block": 5
+    },
+    "target_type": "None",
+    "type": "Skill",
+    "upgraded": false
+   },
+   {
+    "base_cost": 1,
+    "can_play": false,
+    "color": "green",
+    "cost": 1,
+    "description": "Gain 5 Block.",
+    "description_rich": "Gain 5 [gold]Block[/gold].",
+    "id": "DEFEND_SILENT",
+    "image": "https://assets.test/card_atlas/silent/defend_silent.png",
+    "index": -1,
+    "name": "Defend",
+    "rarity": "Basic",
+    "stats": {
+     "block": 5
+    },
+    "target_type": "None",
+    "type": "Skill",
+    "upgraded": false
+   },
+   {
+    "base_cost": 1,
+    "can_play": false,
+    "color": "green",
+    "cost": 1,
+    "description": "Gain 5 Block.",
+    "description_rich": "Gain 5 [gold]Block[/gold].",
+    "id": "DEFEND_SILENT",
+    "image": "https://assets.test/card_atlas/silent/defend_silent.png",
+    "index": -1,
+    "name": "Defend",
+    "rarity": "Basic",
+    "stats": {
+     "block": 5
+    },
+    "target_type": "None",
+    "type": "Skill",
+    "upgraded": false
    }
   ],
-  "discard_pile_count": 10,
+  "discard_pile_count": 9,
   "draw_pile": [
    {
     "base_cost": 3,
@@ -258,27 +239,13 @@
   "enemies": [
    {
     "block": 0,
-    "hp": 67,
+    "hp": 64,
     "image": "https://assets.test/monsters/living_shield.png",
     "index": 0,
     "intents": [
      {
-      "base_damage": 14,
-      "damage": 10,
+      "damage": 14,
       "intent_image": "https://assets.test/intent_atlas/attack/intent_attack_3.png",
-      "modifiers": [
-       {
-        "image": "https://assets.test/power_atlas/weak_power.png",
-        "kind": "power",
-        "mul": [
-         3,
-         4
-        ],
-        "name": "WEAK",
-        "side": "enemy",
-        "title": "Weak"
-       }
-      ],
       "type": "Attack"
      }
     ],
@@ -302,14 +269,6 @@
       "image": "https://assets.test/power_atlas/poison_power.png",
       "image_big": "https://assets.test/power_big/poison_power.png",
       "name": "Poison"
-     },
-     {
-      "amount": 1,
-      "display_amount": 1,
-      "id": "WEAK",
-      "image": "https://assets.test/power_atlas/weak_power.png",
-      "image_big": "https://assets.test/power_big/weak_power.png",
-      "name": "Weak"
      }
     ],
     "rig": "https://assets.test/monster_rigs/skulking_colony/skulking_colony",
@@ -328,22 +287,22 @@
   "floor": 8,
   "hand": [
    {
-    "base_cost": 1,
+    "base_cost": 0,
     "can_play": true,
     "color": "green",
-    "cost": 1,
+    "cost": 0,
     "damage_preview": {
-     "0": 6
+     "0": 3
     },
-    "description": "Deal 6 damage.",
-    "description_rich": "Deal 6 damage.",
-    "id": "STRIKE_SILENT",
-    "image": "https://assets.test/card_atlas/silent/strike_silent.png",
+    "description": "Deal 3 damage.\nApply 1 Weak.",
+    "description_rich": "Deal 3 damage.\nApply 1 [gold]Weak[/gold].",
+    "id": "NEUTRALIZE",
+    "image": "https://assets.test/card_atlas/silent/neutralize.png",
     "index": 0,
-    "name": "Strike",
+    "name": "Neutralize",
     "rarity": "Basic",
     "stats": {
-     "damage": 6
+     "damage": 3
     },
     "target_type": "AnyEnemy",
     "type": "Attack",
@@ -376,11 +335,33 @@
     "can_play": true,
     "color": "green",
     "cost": 1,
+    "damage_preview": {
+     "0": 6
+    },
+    "description": "Deal 6 damage.",
+    "description_rich": "Deal 6 damage.",
+    "id": "STRIKE_SILENT",
+    "image": "https://assets.test/card_atlas/silent/strike_silent.png",
+    "index": 2,
+    "name": "Strike",
+    "rarity": "Basic",
+    "stats": {
+     "damage": 6
+    },
+    "target_type": "AnyEnemy",
+    "type": "Attack",
+    "upgraded": false
+   },
+   {
+    "base_cost": 1,
+    "can_play": true,
+    "color": "green",
+    "cost": 1,
     "description": "Gain 5 Block.",
     "description_rich": "Gain 5 [gold]Block[/gold].",
     "id": "DEFEND_SILENT",
     "image": "https://assets.test/card_atlas/silent/defend_silent.png",
-    "index": 2,
+    "index": 3,
     "name": "Defend",
     "rarity": "Basic",
     "stats": {
@@ -396,21 +377,21 @@
     "color": "green",
     "cost": 1,
     "damage_preview": {
-     "0": 9
+     "0": 6
     },
-    "description": "Deal 9 damage.",
-    "description_rich": "Deal 9 damage.",
+    "description": "Deal 6 damage.",
+    "description_rich": "Deal 6 damage.",
     "id": "STRIKE_SILENT",
     "image": "https://assets.test/card_atlas/silent/strike_silent.png",
-    "index": 3,
+    "index": 4,
     "name": "Strike",
     "rarity": "Basic",
     "stats": {
-     "damage": 9
+     "damage": 6
     },
     "target_type": "AnyEnemy",
     "type": "Attack",
-    "upgraded": true
+    "upgraded": false
    }
   ],
   "max_energy": 3,
@@ -421,15 +402,15 @@
     {
      "color": "green",
      "cost": 1,
-     "description": "Deal 9 damage.",
-     "description_rich": "Deal 9 damage.",
+     "description": "Deal 6 damage.",
+     "description_rich": "Deal 6 damage.",
      "id": "STRIKE_SILENT",
      "image": "https://assets.test/card_atlas/silent/strike_silent.png",
      "index": 0,
      "name": "Strike",
      "rarity": "Basic",
      "type": "Attack",
-     "upgraded": true
+     "upgraded": false
     },
     {
      "color": "green",
@@ -628,7 +609,7 @@
     }
    ],
    "gold": 67,
-   "hp": 35,
+   "hp": 52,
    "image": "https://assets.test/character_sprites/silent.png",
    "max_hp": 70,
    "name": "Silent",

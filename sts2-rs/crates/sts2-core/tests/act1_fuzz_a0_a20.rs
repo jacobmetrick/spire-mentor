@@ -195,7 +195,6 @@ fn build_player(deck: &[CardSpec]) -> (PlayerCombatState, Vec<Card>) {
         powered_hits_this_turn: 0,
         powered_hits_by_target_this_turn: smallvec::SmallVec::new(),
         powered_hits_at_card_play_start: 0,
-        attack_command_suppressed_this_play: false,
         vigor_latch_card: None,
         fool: None,
         generated_cards_this_combat: 0,

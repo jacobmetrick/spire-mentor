@@ -549,6 +549,13 @@ pub(crate) fn fight_colorless_ids(state: &CombatState) -> SmallVec<[CardId; 72]>
         if state.game_mode.is_blitz() {
             ids.retain(|id| !sts2_core::blitz::card_not_allowed(*id));
         }
+        // C# reads `ColorlessCardPool.GetUnlockedCards`, whose
+        // `FilterThroughEpochs` drops the unrevealed Colorless epochs'
+        // cards (`ColorlessCardPool.cs`), as the co-op pool above does
+        // (GH #2062).
+        if crate::unlocks::any_locked() {
+            ids.retain(|id| !crate::unlocks::is_card_locked(*id));
+        }
         ids
     }
 }
@@ -1260,7 +1267,8 @@ pub(crate) fn card_can_be_generated_in_combat_in(
 /// [decompiled C# omitted — see the cited path]
 /// `CharacterCardPools` enumerates `ModelDb.AllCharacters` in declared
 /// order — **Ironclad, Silent, Regent, Necrobinder, Defect**
-/// (ModelDb.cs:88-95) — minus the owner's pool; each pool contributes
+/// (ModelDb.cs:88-95), then The Fool from v0.113.0, in solo and co-op
+/// alike — minus the owner's pool; each pool contributes
 /// its cards in `GenerateAllCards` (alphabetical) order, which the
 /// `*_SPECS` slices mirror. Eligibility is C# `FilterForCombat`
 /// (CardFactory.cs:121-124): `Type == Attack`, rarity ∉
@@ -1278,13 +1286,28 @@ pub(crate) fn distinct_cross_character_attack_ids(
     state: &mut CombatState,
     count: usize,
 ) -> SmallVec<[CardId; 4]> {
+    if count == 0 {
+        return SmallVec::new();
+    }
+    let mut pool = cross_character_attack_pool(state);
+    if pool.is_empty() {
+        return SmallVec::new();
+    }
+    state
+        .run_rng
+        .combat_card_generation
+        .shuffle_for(state.game_version, pool.as_mut_slice());
+    pool.into_iter().take(count).collect()
+}
+
+/// Splash's candidate list before the shuffle: the Attacks of every other
+/// character's combat-generatable pool, in `ModelDb.AllCharacters` order
+/// (see [`distinct_cross_character_attack_ids`]).
+pub(crate) fn cross_character_attack_pool(state: &CombatState) -> SmallVec<[CardId; 128]> {
     use crate::cards::spec_index::{DEFECT_SPECS, NECROBINDER_SPECS, REGENT_SPECS, SILENT_SPECS};
     use crate::cards::types::CardRarity;
     use sts2_core::potions::CharacterId;
 
-    if count == 0 {
-        return SmallVec::new();
-    }
     let version = state.game_version;
     let eligible = |s: &CardSpec| -> bool {
         s.card_type == sts2_core::cards::CardType::Attack
@@ -1300,16 +1323,18 @@ pub(crate) fn distinct_cross_character_attack_ids(
     let mut pool: SmallVec<[CardId; 128]> = SmallVec::new();
     if coop {
         // Co-op (GH #991): the other characters' co-op pools, in the same
-        // `ModelDb.AllCharacters` order.
+        // `ModelDb.AllCharacters` order, The Fool last from v0.113.0.
         use crate::cards::pool_order::{coop_combat_pool, Pool};
+        let has_fool = state.game_version >= sts2_core::GameVersion::V0_113_0;
         for ch in [
             CharacterId::Ironclad,
             CharacterId::Silent,
             CharacterId::Regent,
             CharacterId::Necrobinder,
             CharacterId::Defect,
+            CharacterId::Fool,
         ] {
-            if Some(ch) == own {
+            if Some(ch) == own || (ch == CharacterId::Fool && !has_fool) {
                 continue;
             }
             pool.extend(
@@ -1356,14 +1381,13 @@ pub(crate) fn distinct_cross_character_attack_ids(
             }
         }
     }
-    if pool.is_empty() {
-        return SmallVec::new();
+    // Each pool comes from `GetUnlockedCards`, so the cards of an unrevealed
+    // epoch never join (Splash.cs:28, `FilterThroughEpochs`); the co-op
+    // pools above are filtered already (GH #2062).
+    if !coop && crate::unlocks::any_locked() {
+        pool.retain(|id| !crate::unlocks::is_card_locked(*id));
     }
-    state
-        .run_rng
-        .combat_card_generation
-        .shuffle_for(state.game_version, pool.as_mut_slice());
-    pool.into_iter().take(count).collect()
+    pool
 }
 
 /// Pick up to `count` **distinct** colorless-modifier [`CardId`]s off

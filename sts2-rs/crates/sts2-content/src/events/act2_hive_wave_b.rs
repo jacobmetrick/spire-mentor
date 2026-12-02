@@ -1026,9 +1026,35 @@ fn the_future_of_potions_trade(state: &mut RunState, slot: usize) -> EventOutcom
     let card_type = future_of_potions_card_types(state)[slot];
     state.remove_potion_from_belt(slot);
 
-    // C# uniform odds: three DISTINCT picks from the filtered pool, on the
-    // rewards stream (`CardReward` rolls there). `NoRarityModification` means
-    // no rarity roll precedes each pick, so it is one draw per card.
+    let roll = sts2_core::runstate::EventCardRoll::FutureOfPotions {
+        rarity: crate::cards::spec_index::card_to_reward_rarity(rarity),
+        card_type,
+    };
+    let reward = crate::run_callbacks::roll_event_card_reward(state, roll);
+    if reward.options.is_empty() {
+        return EventOutcome::finished("The machine had nothing to give.");
+    }
+    let count = reward.options.len();
+    state
+        .pending_rewards
+        .push(sts2_core::runstate::Reward::Card(reward));
+    EventOutcome::finished(format!(
+        "Fed the machine a potion for {count} upgraded cards to choose from."
+    ))
+}
+
+/// Populate The Future of Potions' `CardReward` (`TheFutureOfPotions.cs:
+/// 128-131`), its first offer and a Driftwood reroll alike (GH #2061).
+/// Uniform odds: three DISTINCT picks from the filtered pool, on the rewards
+/// stream (`CardReward` rolls there). `NoRarityModification` means no rarity
+/// roll precedes each pick, so it is one draw per card. The slate runs the
+/// card-reward hooks, then `AfterGenerated` upgrades every card; a reroll
+/// `Populate`s again, so it fires again (`CardReward.cs:165-171`).
+pub(crate) fn roll_future_of_potions_slate(
+    state: &mut RunState,
+    rarity: CardRarity,
+    card_type: CardType,
+) -> Vec<sts2_core::cards::Card> {
     let mut pool = future_of_potions_pool(state, rarity, card_type);
     let mut options: Vec<CardId> = Vec::with_capacity(3);
     for _ in 0..3 {
@@ -1040,9 +1066,8 @@ fn the_future_of_potions_trade(state: &mut RunState, slot: usize) -> EventOutcom
         options.push(pool.remove(idx));
     }
     if options.is_empty() {
-        return EventOutcome::finished("The machine had nothing to give.");
+        return Vec::new();
     }
-    let count = options.len();
     let version = state.game_version;
     let cards: Vec<sts2_core::cards::Card> = options
         .into_iter()
@@ -1054,14 +1079,7 @@ fn the_future_of_potions_trade(state: &mut RunState, slot: usize) -> EventOutcom
             card.upgrade_for(version);
         }
     }
-    state
-        .pending_rewards
-        .push(sts2_core::runstate::Reward::Card(
-            sts2_core::runstate::CardReward::from_cards(&cards),
-        ));
-    EventOutcome::finished(format!(
-        "Fed the machine a potion for {count} upgraded cards to choose from."
-    ))
+    cards
 }
 
 /// `{Potion}` / `{Rarity}` / `{Type}` for one slot.

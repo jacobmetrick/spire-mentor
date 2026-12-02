@@ -262,6 +262,23 @@ fn new_world(subject: Subject) -> World {
         game_version: crate::GameVersion::V0_111_0,
         ..CombatState::default()
     };
+    // A living player and enemy: C# runs no `AfterCardDrawn` listener (Snecko's
+    // roll) once the combat is ending (Hook.cs:101).
+    state.player.current_hp = 80;
+    let enemy = std::num::NonZeroU32::new(500).expect("nz");
+    state.creatures.push(crate::Creature {
+        id: enemy,
+        current_hp: 30,
+        max_hp: 30,
+        block: 0,
+        powers: smallvec::SmallVec::new(),
+        species: Some(crate::MonsterKind::Nibbit),
+        intent: None,
+        intent_history: crate::IntentHistory::default(),
+        monster_id: crate::MonsterId("Nibbit"),
+        ai: None,
+    });
+    state.enemy_uids.push(crate::CreatureUid(enemy));
     let card = Card {
         uid: uid(),
         card_id: subject.id,

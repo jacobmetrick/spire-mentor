@@ -15,16 +15,20 @@ the referee's observation (``bench_agents.referee_game``).
 from __future__ import annotations
 
 import argparse
+import gzip
 import json
 import logging
 import os
 import random
+import re
+import shutil
 import sys
 from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from game_modes import apply_game_modes
 from headless_eval import play_one_headless_session
 from realgame_mcts import DEFAULT_SIMS_BOSS, DEFAULT_SIMS_REGULAR
 from realgame_ppo import PpoPolicyCache
@@ -36,6 +40,34 @@ from bench_agents.keyed_game import KeyedLocalGame
 from bench_agents.referee_game import RefereeGame
 
 
+def _start_row_dump(root: str | None, i: int) -> Path | None:
+    """Point the Rust row dump at a fresh file for episode ``i`` of this process."""
+    if root is None:
+        return None
+    part = Path(root) / f"part.{os.getpid()}.{i}.jsonl"
+    part.parent.mkdir(parents=True, exist_ok=True)
+    part.write_text("", encoding="utf-8")
+    os.environ["STS2_E2E_ROW_DUMP"] = str(part)
+    return part
+
+
+def _finish_row_dump(part: Path | None, root: str | None, row: dict[str, Any]) -> None:
+    """Gzip the episode's rows under ``<root>/<arm>/<episode_id>.jsonl.gz``."""
+    if part is None or root is None:
+        return
+    os.environ.pop("STS2_E2E_ROW_DUMP", None)
+    # The referee chooses the episode id; keep it to one plain file name.
+    name = (
+        re.sub(r"[^A-Za-z0-9_.-]", "_", str(row["episode_id"] or f"seed-{row['seed']}")).lstrip(".")
+        or "episode"
+    )
+    out = Path(root) / row["arm"] / f"{name}.jsonl.gz"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with part.open("rb") as src, gzip.open(out, "wb") as dst:
+        shutil.copyfileobj(src, dst)
+    part.unlink()
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--url", default="http://127.0.0.1:8640")
@@ -43,6 +75,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--character", default="Ironclad")
     ap.add_argument("--ascension", type=int, default=0)
     ap.add_argument("--episodes", type=int, default=1)
+    ap.add_argument(
+        "--row-dump-dir",
+        default=None,
+        help="dump every policy row the net is fed (STS2_E2E_ROW_DUMP) to "
+        "<dir>/<arm>/<episode_id>.jsonl.gz, one file per episode",
+    )
     ap.add_argument("--sims-regular", type=int, default=DEFAULT_SIMS_REGULAR)
     ap.add_argument("--sims-boss", type=int, default=DEFAULT_SIMS_BOSS)
     ap.add_argument("--model", default=None)
@@ -63,6 +101,11 @@ def main(argv: list[str] | None = None) -> int:
     )
     ap.add_argument("--paired-agent", default=None, help="the referee arm's agent id")
     ap.add_argument("--instinct", action="store_true", help="play Instinct, not the search")
+    ap.add_argument(
+        "--instinct-weights",
+        type=Path,
+        help="an Instinct net (.e2ew) other than the committed one, e.g. a later milestone",
+    )
     args = ap.parse_args(argv)
     if args.paired_season_key and not (args.local and args.paired_agent):
         ap.error("--paired-season-key needs --local and --paired-agent")
@@ -71,9 +114,10 @@ def main(argv: list[str] | None = None) -> int:
     # random roll it predicts differently is expected, not a bug. OBSERVE
     # re-seeds the fight from the observation instead of aborting the run.
     os.environ.setdefault("STS2_MIRROR_OBSERVE", "1")
-    # The plain host would play the Crystal Sphere itself, by its own lattice;
-    # interactive, the digger plays it in both arms.
-    os.environ.setdefault("STS2_CRYSTAL_SPHERE_INTERACTIVE", "1")
+    # Every arm plays the game's decisions: a keyed host has the game modes on
+    # regardless, an unkeyed --local one gets them here, and the mirror reads
+    # the turn-start one (GH #1998).
+    apply_game_modes()
 
     mcts_cfg = RecommendConfig(
         character=args.character, hidden_info="beliefdraw", c_puct=2.5, draw_widening_c=2.0
@@ -81,7 +125,11 @@ def main(argv: list[str] | None = None) -> int:
     ppo = PpoPolicyCache(args.model)
     bench = None if args.local else SpireBench(args.url, args.token)
     version = os.environ.get("STS2_GAME_VERSION", "v0.111.0")
-    instinct = InstinctPolicy(args.character, args.ascension, version) if args.instinct else None
+    instinct = (
+        InstinctPolicy(args.character, args.ascension, version, weights=args.instinct_weights)
+        if args.instinct
+        else None
+    )
     for i in range(args.episodes):
         seed = args.seed_base + i
         if bench is not None:
@@ -94,6 +142,7 @@ def main(argv: list[str] | None = None) -> int:
             game = None
         if instinct is not None:
             instinct.new_run()
+        part = _start_row_dump(args.row_dump_dir, i)
         outcome = play_one_headless_session(
             random.Random(seed),
             run_index=i,
@@ -127,6 +176,7 @@ def main(argv: list[str] | None = None) -> int:
             "seconds": round(outcome.duration_s, 1),
             "instinct_misses": dict(instinct.unavailable) if instinct is not None else None,
         }
+        _finish_row_dump(part, args.row_dump_dir, row)
         print(json.dumps(row), flush=True)
         if args.out:
             with open(args.out, "a", encoding="utf-8") as fh:

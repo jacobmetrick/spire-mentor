@@ -7,7 +7,7 @@
   "won": false
  },
  "decision": "event_choice",
- "node_id": 25,
+ "node_id": 24,
  "note": "inconclusive — a continuation didn't finish; one agent-played continuation per line (same-seeded combat search) — a paired spot check, not a probability",
  "played": {
   "error": "verify arm hit the 12-step cap without ending",

@@ -232,6 +232,10 @@ pub fn is_v0113(version: GameVersion) -> bool {
 /// v0.111.0 (`s` is already the v0.111.0 spec), `None` for an unchanged card.
 fn v0113_spec(mut s: CardSpec) -> Option<CardSpec> {
     match s.id {
+        // v0.113.0: loses Exhaust (v0.111.0 Enlightenment.cs:10
+        // `CanonicalKeywords => [Exhaust]`; no CanonicalKeywords in the
+        // v0.113.1 or v0.114.0 decomp).
+        CardId::Enlightenment => s.keywords = s.keywords.without(CardKeywords::EXHAUST),
         // v0.113.0: DamageVar 12 -> 10 (decomp Salvo.cs:18).
         CardId::Salvo => s.base_damage = 10,
         // v0.113.0: DamageVar 13 -> 11 (decomp MinionDiveBomb.cs:17).
@@ -682,6 +686,7 @@ const V0113_POD_CARDS: &[CardId] = &[
     CardId::MinionDiveBomb,
     CardId::MementoMori,
     CardId::ExpectAFight,
+    CardId::Enlightenment,
 ];
 
 /// Whether `card_id` changed at the POD level in v0.111.0 — uncached; see

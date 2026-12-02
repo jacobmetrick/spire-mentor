@@ -135,7 +135,9 @@ export default function TopBar(p: TopBarProps) {
       ? [{ id: "simlab", label: t("🧪 SimLab ↗"), href: "/simlab.html",
           title: t("SimLab — batch combat statistics (opens in a new tab so your run isn't disturbed)") },
         { id: "seedcheck", label: t("🎲 Seed check ↗"), href: "/seedcheck.html",
-          title: t("Seed check — can Instinct win a posted seed? (Ironclad A10, v0.111.0; opens in a new tab)") }]
+          title: t("Seed check — can Instinct win a posted seed? (Ironclad A10, v0.111.0; opens in a new tab)") },
+        { id: "pathing", label: t("🗺️ Pathing trainer ↗"), href: "/pathing.html",
+          title: t("Pathing trainer — pick or draw the best act-1 plan, scored by Instinct at three skill levels (opens in a new tab)") }]
       : []),
     { id: "synergies", label: t("⚡ Synergies ↗"), href: catalogHref(p.tools.gameVersion),
       title: t("Card Synergy Catalog — pair synergies per character (opens in a new tab so your run isn't disturbed)") },
@@ -204,6 +206,7 @@ export default function TopBar(p: TopBarProps) {
     }
     if (p.tools.simlabLink) out.push({ id: "simlab", group: t("Tools"), label: t("🧪 SimLab ↗"), run: () => window.open("/simlab.html", "_blank", "noopener") });
     if (p.tools.simlabLink) out.push({ id: "seedcheck", group: t("Tools"), label: t("🎲 Seed check ↗"), run: () => window.open("/seedcheck.html", "_blank", "noopener") });
+    if (p.tools.simlabLink) out.push({ id: "pathing", group: t("Tools"), label: t("🗺️ Pathing trainer ↗"), run: () => window.open("/pathing.html", "_blank", "noopener") });
     out.push({ id: "synergies", group: t("Tools"), label: t("⚡ Synergies ↗"), run: () => window.open(catalogHref(p.tools.gameVersion), "_blank", "noopener") });
     out.push({ id: "engine-numbers", group: t("Tools"), label: t("🔢 engine numbers"), checked: p.tools.engineNumbers.on,
       run: p.tools.engineNumbers.toggle });

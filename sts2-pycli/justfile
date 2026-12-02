@@ -51,9 +51,10 @@ install-dev:
     uv sync --dev
 
 # Install pre-commit hooks (via prek)
+# (scripts/install-git-hooks.sh: prek from `uv tool`, not this venv, so the
+# hook survives the worktree it was installed from)
 install-hooks:
-    @echo "🪝 Installing pre-commit hooks..."
-    uv run prek install
+    @bash ../scripts/install-git-hooks.sh
 
 ## Code Quality
 
@@ -87,7 +88,9 @@ typecheck:
     @echo "🔍 Type-checking..."
     uv run --frozen ty check
 
-# Check for dependency issues with deptry
+# Check for dependency issues with deptry. In no gate since 2026-11-28 (the
+# owner's call): it failed PRs on script-local sibling imports in experiments/
+# more often than on a real missing dependency. Run it by hand.
 deptry:
     @echo "🔍 Checking dependencies..."
     uv run --frozen deptry .
@@ -210,7 +213,6 @@ gate:
     @just format-check
     @just lint
     @just typecheck
-    @just deptry
     @just check-champions
     @just test-gate
 
@@ -241,6 +243,12 @@ gate-heavy:
 test-training: build-cs
     @echo "🏋 Running training tests ({{default_build}})..."
     {{torch_env}} ../scripts/heavy-suite.sh uv run --frozen pytest -m training -q --game-version {{default_build}}
+
+# Run ONLY the speed benchmarks (`perf` marker). The per-PR gate leaves them
+# out: a loaded box fails them whatever the PR. `gate-full` runs them, alone.
+test-perf: build-cs
+    @echo "⏱ Running perf tests ({{default_build}})..."
+    {{torch_env}} ../scripts/heavy-suite.sh uv run --frozen pytest -m perf -q -n 0 --game-version {{default_build}}
 
 # Build the C# headless runner for the gated game builds only
 build-cs-gate:
@@ -616,16 +624,15 @@ clean:
     rm -rf src/Sts2Headless/bin src/Sts2Headless/obj
     rm -rf src/GodotStubs/bin src/GodotStubs/obj
 
-# Format-check + lint + typecheck + deptry + tests
+# Format-check + lint + typecheck + tests
 check:
     @just format-check
     @just lint
     @just typecheck
-    @just deptry
     @just check-champions
     @just test
 
-# Format-check + lint + typecheck + deptry + tests (full CI pipeline)
+# Format-check + lint + typecheck + tests (full CI pipeline)
 #
 # Deliberately `format-check`, not `format`: a pipeline that reformats the tree
 # as a side effect of being run is not a gate, and it hands you a dirty working
@@ -634,7 +641,6 @@ ci:
     @just format-check
     @just lint
     @just typecheck
-    @just deptry
     @just check-champions
     @just test
 
@@ -752,8 +758,10 @@ workbench-golden-check:
     trap 'rm -rf "$tmp"' EXIT
     PYTHONPATH=python {{venv_python}} scripts/dump_workbench_golden.py --out "$tmp" > "$tmp.log" \
         || { cat "$tmp.log"; echo "ERROR: golden dump failed" >&2; exit 1; }
-    # simlab_sweep.json / state_import_combat.json come from their own dump scripts.
-    if ! diff -r -q -x README.md -x simlab_sweep.json -x state_import_combat.json "$tmp" ../sts2-rs/crates/sts2-workbench/tests/golden; then
+    # Byte-exact except README.md, the two files other dump scripts write and
+    # meta.json's engine.src_hash (the recording build's identity, which moves
+    # with every engine edit and replays nowhere; GH #1611).
+    if ! PYTHONPATH=python {{venv_python}} scripts/dump_workbench_golden.py --compare "$tmp" ../sts2-rs/crates/sts2-workbench/tests/golden; then
         echo "ERROR: sts2-rs/crates/sts2-workbench/tests/golden drifted — run: just workbench-golden-dump" >&2
         exit 1
     fi

@@ -187,22 +187,29 @@ fn havoc_power_card_leaves_combat_without_exhausting() {
 
 /// `Hook.AfterCardPlayed` walks `combatState.IterateHookListeners()` directly,
 /// NOT the `IterateCombatHookListeners` that goes quiet once the combat
-/// `IsOverOrEnding` (Hook.cs:422-438, both builds), and `OnPlayWrapper` calls
-/// it while `IsInProgress` (still true while ending). So Rage gains block from
-/// the play that killed the last enemy, and in v0.107.1 (no loop stop) from
-/// both Hidden Gem replays after it: 9. v0.111.0 breaks before the first
-/// replay (CardModel.cs:1896-1901): 3.
+/// `IsOverOrEnding` (Hook.cs:422-438, both builds), so Rage's listener still
+/// runs for the play that killed the last enemy (and, in v0.107.1, which has
+/// no loop stop, for both Hidden Gem replays after it). But its
+/// `CreatureCmd.GainBlock` returns 0 once the combat is ending (v0.107.1
+/// CreatureCmd.cs:637-640, v0.111.0 :670-673), so no block lands (GH #2076).
+/// With a second enemy alive the combat goes on: 3 per play, three plays.
 #[test]
-fn rage_counts_a_lethal_replayed_strike_per_play() {
-    for (version, block) in [(V107, 9), (V111, 3)] {
+fn rage_gains_no_block_once_a_lethal_strike_ends_the_combat() {
+    for (version, bystander, block) in [(V107, false, 0), (V111, false, 0), (V111, true, 9)] {
         let mut state = fresh(version, CharacterId::Ironclad, 1);
+        if bystander {
+            let _ = state.spawn_enemy(sts2_core::MonsterKind::Nibbit);
+        }
         add_player_power(&mut state, 9002, sts2_core::PowerKind::Rage, 3);
         let strike = push_hand(&mut state, CardId::StrikeIronclad, false);
         let uid = state.player.hand[usize::from(strike)];
         card_mut(&mut state, uid).base_replay_count = 2;
         let _ = sts2_core::combat_loop::play_card(&mut state, strike, Some(0));
         assert_eq!(state.creatures[0].current_hp, 0, "{version:?}");
-        assert_eq!(state.player.block, block, "{version:?}");
+        assert_eq!(
+            state.player.block, block,
+            "{version:?} bystander={bystander}"
+        );
     }
 }
 
@@ -631,4 +638,37 @@ fn setup_pause_is_cancelled_when_the_early_side_turn_start_ends_combat_v0107() {
         .find(|r| r.kind == sts2_core::RelicKind::Pendulum)
         .expect("pendulum");
     assert_eq!(pendulum.counter, 1, "Pendulum never ticks");
+}
+
+// ── Enemy-side play counts (GH #2080) ─────────────────────────────────────
+
+/// C# `CombatHistoryEntry.HappenedThisTurn` also matches `CurrentSide`
+/// (CombatHistoryEntry.cs:72, every build), so `LethalityPower`'s count of
+/// Attack plays started this turn (LethalityPower.cs:40) restarts on the
+/// enemy side: the first Attack auto-played there (Hellraiser off a Centennial
+/// Puzzle draw) gets the bonus again after a player-turn Strike already had
+/// it. Confirmed on the v0.114.0 oracle: Lethality + Hellraiser + Centennial
+/// Puzzle vs Mawler ends the enemy turn at 9 HP in C#, 12 in the pre-fix Rust
+/// (`logs/2026-11-30-port-audit/repro/r2_enemy_turn_play_counts.py`).
+#[test]
+fn lethality_boosts_the_first_enemy_side_attack_again() {
+    for version in [V111, GameVersion::V0_114_0] {
+        let mut state = fresh(version, CharacterId::Ironclad, 100);
+        add_player_power(&mut state, 9001, sts2_core::PowerKind::Lethality, 50);
+        let strike = push_hand(&mut state, CardId::StrikeIronclad, false);
+        let _ = sts2_core::combat_loop::play_card(&mut state, strike, Some(0));
+        assert_eq!(state.creatures[0].current_hp, 91, "{version:?}: 6 * 1.5");
+        state.player.hand.clear();
+        let second = new_card(&mut state, CardId::StrikeIronclad, false);
+        state.player.draw.push(second);
+        state.phase = CombatPhase::EnemyTurnStart;
+        let _ = sts2_core::combat_loop::enemy_turn_start(&mut state);
+        assert!(sts2_core::combat_loop::auto_play_card_from_draw_top(
+            &mut state, false
+        ));
+        assert_eq!(
+            state.creatures[0].current_hp, 82,
+            "{version:?}: the enemy side's first Attack is boosted"
+        );
+    }
 }

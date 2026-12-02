@@ -205,6 +205,8 @@ def play_one_session(
         mcts_cfg or RecommendConfig(),
         policy=policy_from_env(),
         label=f"live-{character}-{seed}",
+        # The game opens every turn-start pick as a screen (GH #1998).
+        turn_start_picks=True,
     )
 
     try:

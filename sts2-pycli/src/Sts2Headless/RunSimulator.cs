@@ -441,6 +441,7 @@ public class RunSimulator
     {
         ReleaseCardReward(_pendingCardReward);
         _pendingCardReward = null;
+        _openCardRewardEntry = null;
         foreach (var r in _queuedCardRewards) ReleaseCardReward(r);
         _queuedCardRewards.Clear();
     }
@@ -502,6 +503,11 @@ public class RunSimulator
     // room entry. Null when no reward screen is open.
     private sealed record RewardEntry(int Index, Reward? Reward, RelicModel? ChestRelic);
     private List<RewardEntry>? _rewardScreen;
+    // GH #2089: the reward-screen entry whose card reward is open. Skipping
+    // that card reward puts the entry back on the screen, as in the game: the
+    // Skip button is EndSelectionAndDoNotCompleteReward, so CardReward.OnSelect
+    // returns false and NRewardButton.GetReward re-enables the button.
+    private RewardEntry? _openCardRewardEntry;
     // GH #1296: a reward screen an event, relic or rest site opened
     // (RewardsCmd.OfferCustom → RewardsSet.Offer → testSelector). The selector
     // awaits `Choice` while the client takes or skips; the game task that
@@ -2092,6 +2098,22 @@ public class RunSimulator
                     : (player.Character?.Id.Entry == "NECROBINDER"
                         ? new Dictionary<string, object?> { ["alive"] = false }
                         : null),
+#if GAME_V0113
+                // v0.113.0 Wuppy pet (GH #1522, parity surface): it soaks
+                // every powered attack on its owner, so its HP is the state a
+                // Wuppy run turns on. A dead one stays in the fight
+                // (WuppysLoyaltyPower), so it is sent with its max HP; no
+                // Wuppy, no key value. The engine's twin is `player.wuppy`.
+                ["wuppy"] = pcs?.GetPet<MegaCrit.Sts2.Core.Models.Monsters.Wuppy>() is { } wuppyPet
+                    ? new Dictionary<string, object?>
+                    {
+                        ["hp"] = wuppyPet.CurrentHp,
+                        ["max_hp"] = wuppyPet.MaxHp,
+                        ["block"] = wuppyPet.Block,
+                        ["alive"] = wuppyPet.IsAlive,
+                    }
+                    : null,
+#endif
             };
 #if GAME_V0113
             AppendDreadCombatState(state, combatState);
@@ -2875,7 +2897,7 @@ public class RunSimulator
         // by a start-of-turn power. Tools of the Trade's AfterPlayerTurnStart draws
         // +1 and opens a FromHandForDiscard choice at the *next* turn's start, which
         // PlayerCmd.EndTurn drives into before the play phase opens. That pauses the
-        // turn-start sequence (a WaitUntilQueue TCS) with IsPlayPhase still false and
+        // turn-start sequence (an awaited TCS) with IsPlayPhase still false and
         // the player alive — exactly the "stuck" shape below. The old code then
         // cancelled and re-ran PlayerCmd.EndTurn, which executed the enemy turn a
         // SECOND time, double-applying enemy damage (e.g. the seed-82 SlitheringStrangler
@@ -2893,7 +2915,7 @@ public class RunSimulator
             // makes the executor LOOK idle mid-turn with no pending
             // selection), and the cancel+retry then double-ran the enemy
             // turn — the trace-corruption class behind ~20 sweep seeds
-            // (famD/famF triage 2026-06-09). A real WaitUntilQueue deadlock
+            // (famD/famF triage 2026-06-09). A real end-of-turn deadlock
             // stays deadlocked forever, so waiting 10x longer costs only
             // latency on the (rare) genuine-deadlock path.
             const int idleStreakRequired = 500;
@@ -2910,7 +2932,7 @@ public class RunSimulator
                 Thread.Sleep(1);
             }
 
-            // If STILL stuck, the WaitUntilQueue TCS is likely deadlocked.
+            // If STILL stuck, the end-of-turn sequence is likely deadlocked.
             // Cancel the ActionExecutor to break out, then re-trigger EndTurn.
             if (CombatManager.Instance.IsInProgress && !IsPlayPhase()
                 && !player.Creature.IsDead && !_cardSelector.HasPending)
@@ -3113,7 +3135,21 @@ public class RunSimulator
             DrainRestSiteTaskIfDue();
             return DetectDecisionPoint();
         }
-        if (_pendingCardReward != null)
+        if (_pendingCardReward != null && _rewardScreen != null
+            && _openCardRewardEntry is { } opened && opened.Reward == _pendingCardReward)
+        {
+            // GH #2089: back on the reward screen, under its first index. The
+            // game's OnSelect drops the RelicObtained handler on every exit
+            // (CardReward.cs:293) and writes no history for a skip; leaving the
+            // screen later runs OnSkipped (DoProceedFromRewards).
+            Log("Skipping card reward: it stays on the reward screen");
+            ReleaseCardReward(_pendingCardReward);
+            int at = _rewardScreen.FindIndex(e => e.Index > opened.Index);
+            _rewardScreen.Insert(at < 0 ? _rewardScreen.Count : at, opened);
+            _openCardRewardEntry = null;
+            _pendingCardReward = _queuedCardRewards.Count > 0 ? _queuedCardRewards.Dequeue() : null;
+        }
+        else if (_pendingCardReward != null)
         {
             Log("Skipping card reward");
             _pendingCardReward.OnSkipped();
@@ -6291,6 +6327,7 @@ public class RunSimulator
             case CardReward cardReward:
                 Log("take_reward: opening a card reward");
                 _pendingCardReward = cardReward;
+                _openCardRewardEntry = entry;
                 break;
             case CardRemovalReward removal:
                 Log("take_reward: opening a card removal");
@@ -6356,8 +6393,15 @@ public class RunSimulator
             if (command == "take")
             {
                 Log($"take_reward (event screen): {entry.Reward!.GetType().Name}");
-                await sync.SelectLocalReward(entry.Reward!);
+                bool completed = await sync.SelectLocalReward(entry.Reward!);
                 NotePotionRewardOutcome(entry.Reward!);
+                // GH #2089: a card reward skipped on its own screen stays on
+                // this one (OnSelect returned false), under its first index.
+                if (!completed && entry.Reward is CardReward)
+                {
+                    int at = entries.FindIndex(e => e.Index > entry.Index);
+                    entries.Insert(at < 0 ? entries.Count : at, entry);
+                }
             }
             else Log($"skip_reward (event screen): {entry.Reward?.GetType().Name}");
         }
@@ -7394,6 +7438,18 @@ public class RunSimulator
             SaveManager.Instance.PrefsSave.FastMode = MegaCrit.Sts2.Core.Settings.FastModeType.Instant;
         }
         catch (Exception ex) { Console.Error.WriteLine($"[WARN] InitPrefsDataForTest: {ex.Message}"); }
+
+        // Diagnostic: STS2_GAME_LOG_LEVEL=Debug or VeryDebug prints the game's own debug
+        // log (the action queue, the end-of-turn wait) on stderr. Off by default.
+        var gameLogLevel = Environment.GetEnvironmentVariable("STS2_GAME_LOG_LEVEL");
+        if (!string.IsNullOrEmpty(gameLogLevel)
+            && Enum.TryParse<MegaCrit.Sts2.Core.Logging.LogLevel>(gameLogLevel, true, out var lvl))
+        {
+            MegaCrit.Sts2.Core.Logging.Logger.GlobalLogLevel = lvl;
+            foreach (var key in MegaCrit.Sts2.Core.Logging.Logger.logLevelTypeMap.Keys.ToList())
+                MegaCrit.Sts2.Core.Logging.Logger.logLevelTypeMap[key] = lvl;
+            Console.Error.WriteLine($"[SIM] game log level -> {lvl}");
+        }
 
         // Install the Task.Yield patch but keep SuppressYield=false by default.
         // SuppressYield is toggled to true only during EndTurn to prevent boss fight deadlocks.
@@ -9532,6 +9588,15 @@ public class RunSimulator
         /// </summary>
         public static bool? Cancelable;
         /// <summary>
+        /// `CardSelectorPrefs.RequireManualConfirmation` (GH #2086). The game
+        /// returns a lone candidate itself only when this is false
+        /// (CardSelectCmd.cs:776); with it set, the one card still goes to the
+        /// screen for the player to confirm (a CardRemovalReward via
+        /// RewardSynchronizer.DoUnsyncedCardRemoval). The selector's own
+        /// lone-option shortcut must honour it the same way.
+        /// </summary>
+        public static bool RequireManualConfirmation;
+        /// <summary>
         /// The entry point's `PlayerChoiceContext` + chooser. Without a
         /// Selector the game brackets every context-taking selection with
         /// `SignalPlayerChoiceBegun` / `SignalPlayerChoiceEnded`
@@ -9545,6 +9610,18 @@ public class RunSimulator
         public static PlayerChoiceContext? ChoiceContext;
         public static Player? ChoicePlayer;
         public static PlayerChoiceOptions ChoiceOptions;
+        /// <summary>
+        /// Rebuilds a hand selection's options from the live hand (GH #2098).
+        /// Without a Selector the game builds them AFTER
+        /// `SignalPlayerChoiceBegun` (v0.111.0 CardSelectCmd.cs:833-839
+        /// FromHand, :925-930 FromHandForUpgrade); with one it builds them
+        /// before and skips the signal. A turn-start pick pauses setup at that
+        /// signal and `StartTurn` runs `AfterSideTurnStart` meanwhile, so the
+        /// cards Big Hat and Crossbow add there are on Gambling Chip's (and
+        /// Toasty Mittens') screen in the game. Null for every other entry
+        /// point, whose options the caller passes in.
+        /// </summary>
+        public static Func<List<CardModel>>? LiveHandOptions;
 
         public static (string? source, string? promptKey, string? sourceModel, bool? cancelable)
             Consume()
@@ -9568,10 +9645,39 @@ public class RunSimulator
             return v;
         }
 
+        public static Func<List<CardModel>>? ConsumeLiveHandOptions()
+        {
+            var v = LiveHandOptions;
+            LiveHandOptions = null;
+            return v;
+        }
+
+        // The list each hand entry point builds once its signal returns:
+        // FromHand's `Where(filter ?? all)` (FromHandForDiscard passes its
+        // filter through), FromHandForUpgrade's `IsUpgradable`.
+        private static Func<List<CardModel>>? HandOptionsBuilder(
+            object?[]? args, string entryPoint, Player? player)
+        {
+            if (player == null) return null;
+            var hand = MegaCrit.Sts2.Core.Entities.Cards.PileType.Hand;
+            switch (entryPoint)
+            {
+                case "FromHand":
+                case "FromHandForDiscard":
+                    Func<CardModel, bool>? filter = args?.OfType<Func<CardModel, bool>>().FirstOrDefault();
+                    return () => hand.GetPile(player).Cards.Where(c => filter == null || filter(c)).ToList();
+                case "FromHandForUpgrade":
+                    return () => hand.GetPile(player).Cards.Where(c => c.IsUpgradable).ToList();
+                default:
+                    return null;
+            }
+        }
+
         private static void CaptureChoice(object?[]? args, System.Reflection.MethodBase m)
         {
             ChoiceContext = args?.OfType<PlayerChoiceContext>().FirstOrDefault();
             ChoicePlayer = args?.OfType<Player>().FirstOrDefault();
+            LiveHandOptions = HandOptionsBuilder(args, m.Name, ChoicePlayer);
             // The hand selections signal CancelPlayCardActions: FromHand (and
             // FromHandForDiscard through it) at CardSelectCmd.cs:837,
             // FromHandForUpgrade at :928. Every other entry point None.
@@ -9619,6 +9725,7 @@ public class RunSimulator
                 PromptKey = prefs.Prompt.LocEntryKey;
                 SourceModel = ModelEntryFrom(__args);
                 Cancelable = prefs.Cancelable;
+                RequireManualConfirmation = prefs.RequireManualConfirmation;
                 EnchantAmount = __originalMethod.Name == "FromDeckForEnchantment"
                     ? __args?.OfType<int>().Cast<int?>().FirstOrDefault()
                     : null;
@@ -9642,6 +9749,7 @@ public class RunSimulator
                 Cancelable = __originalMethod.Name == "FromChooseACardScreen"
                     ? (__args?.OfType<bool>().Cast<bool?>().FirstOrDefault() ?? false)
                     : false;
+                RequireManualConfirmation = false;
                 CaptureChoice(__args, __originalMethod);
             }
             catch (Exception hostFault) { HostFaults.Swallowed(hostFault); }
@@ -9691,7 +9799,10 @@ public class RunSimulator
                 HeadlessCardSelectContext.Consume();
             PendingEnchantAmount = HeadlessCardSelectContext.EnchantAmount;
             HeadlessCardSelectContext.EnchantAmount = null;
+            bool requireManualConfirmation = HeadlessCardSelectContext.RequireManualConfirmation;
+            HeadlessCardSelectContext.RequireManualConfirmation = false;
             var (choiceCtx, choicePlayer, choiceOpts) = HeadlessCardSelectContext.ConsumeChoice();
+            var liveHandOptions = HeadlessCardSelectContext.ConsumeLiveHandOptions();
             var optList = options.ToList();
             // Pile tracer (STS2_TRACE_PILES): emit the option list IN PRESENTATION
             // ORDER — for a Draw-pile select `CardSelectCmd.FromCombatPile` has
@@ -9716,12 +9827,16 @@ public class RunSimulator
             if (ctxSource == "FromChooseACardScreen" && ctxCancelable == false && minSelect < 1 && maxSelect >= 1)
                 minSelect = 1;
 
-            // If only one option and minSelect requires it, auto-select
-            if (optList.Count == 1 && minSelect >= 1)
+            // If only one option and minSelect requires it, auto-select, unless
+            // the game asks for manual confirmation: it then shows the lone
+            // card on its screen (CardSelectCmd.cs:776), so wait for the pick
+            // like any other select (GH #2086).
+            if (optList.Count == 1 && minSelect >= 1 && !requireManualConfirmation)
                 return Task.FromResult<IEnumerable<CardModel>>(optList);
 
             if (choiceCtx != null && choicePlayer != null)
-                return SignalledSelection(choiceCtx, choicePlayer, choiceOpts, optList, minSelect, maxSelect,
+                return SignalledSelection(choiceCtx, choicePlayer, choiceOpts, optList, liveHandOptions,
+                    minSelect, maxSelect, requireManualConfirmation,
                     ctxPromptKey, ctxSource, ctxSourceModel, ctxCancelable);
             return OpenPending(optList, minSelect, maxSelect, ctxPromptKey, ctxSource, ctxSourceModel, ctxCancelable);
         }
@@ -9730,11 +9845,17 @@ public class RunSimulator
         // (CardSelectCmd.cs:398-402, :436-439). The selection opens only once
         // `SignalPlayerChoiceBegun` returns, i.e. once the paused hook action
         // starts executing, exactly when the game would show its screen.
+        //
+        // A hand selection then takes its options from the hand as it is
+        // now, as the game builds them after the signal (GH #2098), and
+        // applies the game's own shortcuts to that list: nothing to pick, or
+        // no more cards than it must take (CardSelectCmd.cs:840-847).
         private async Task<IEnumerable<CardModel>> SignalledSelection(
             PlayerChoiceContext ctx,
             Player player,
             PlayerChoiceOptions opts,
-            List<CardModel> optList, int minSelect, int maxSelect,
+            List<CardModel> optList, Func<List<CardModel>>? liveHandOptions,
+            int minSelect, int maxSelect, bool requireManualConfirmation,
             string? promptKey, string? source, string? sourceModel, bool? cancelable)
         {
 #if GAME_V0111
@@ -9742,7 +9863,12 @@ public class RunSimulator
 #else
             await ctx.SignalPlayerChoiceBegun(opts);
 #endif
-            var result = await OpenPending(optList, minSelect, maxSelect, promptKey, source, sourceModel, cancelable);
+            if (liveHandOptions != null)
+                optList = liveHandOptions();
+            IEnumerable<CardModel> result =
+                optList.Count == 0 || (!requireManualConfirmation && optList.Count <= minSelect)
+                    ? optList
+                    : await OpenPending(optList, minSelect, maxSelect, promptKey, source, sourceModel, cancelable);
             await ctx.SignalPlayerChoiceEnded();
             return result;
         }

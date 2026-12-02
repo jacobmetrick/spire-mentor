@@ -268,3 +268,43 @@ fn a_stale_power_seat_does_not_hide_a_guardeds_tank() {
     sts2_core::coop::drop_guarded_of(&mut state, 0);
     assert_eq!(mate_power(&state, PowerKind::Guarded), 0);
 }
+
+/// Our three plays with Normality in hand, then the teammate's Footwork:
+/// Normality blocks our clone. Returns our Imitation Learning after.
+fn imitation_after_blocked_clone(version: sts2_core::GameVersion) -> Vec<i32> {
+    let mut state = fight();
+    state.game_version = version;
+    let normality = mint(&mut state, CardId::Normality, false);
+    state.player.hand.push(normality);
+    play(&mut state, CardId::ImitationLearningCard, false);
+    play(&mut state, CardId::Inflame, false);
+    play(&mut state, CardId::Inflame, false);
+    assert_eq!(our_imitation(&state), vec![2]);
+    mate_plays(&mut state, CardId::Footwork, None);
+    assert_eq!(mate_power(&state, PowerKind::Dexterity), 2);
+    assert_eq!(
+        state.player_power_amount(PowerKind::Dexterity),
+        0,
+        "Normality refused our clone"
+    );
+    our_imitation(&state)
+}
+
+/// GH #2067: from v0.113 `ImitationLearningPower.AfterCardPlayed` decrements
+/// only when `Hook.ShouldPlay` lets the clone play (v0.114.0
+/// `ImitationLearningPower.cs:93`); v0.111.0 always decrements.
+#[test]
+fn a_blocked_clone_keeps_the_charge_from_v0113() {
+    assert_eq!(
+        imitation_after_blocked_clone(sts2_core::GameVersion::V0_114_0),
+        vec![2]
+    );
+    assert_eq!(
+        imitation_after_blocked_clone(sts2_core::GameVersion::V0_113_0),
+        vec![2]
+    );
+    assert_eq!(
+        imitation_after_blocked_clone(sts2_core::GameVersion::V0_111_0),
+        vec![1]
+    );
+}

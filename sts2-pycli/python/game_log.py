@@ -46,10 +46,15 @@ def cleanup_old_logs(max_age_days=LOG_RETENTION_DAYS):
     for fname in os.listdir(LOG_DIR):
         if not fname.endswith(".jsonl"):
             continue
-        fpath = os.path.join(LOG_DIR, fname)
-        if pathlib.Path(fpath).stat().st_mtime < cutoff:
-            os.remove(fpath)
-            removed += 1
+        fpath = pathlib.Path(LOG_DIR, fname)
+        # Parallel runs (the regression's 5 x 5) sweep the same directory: a
+        # file listed here may be gone by the time it is read or removed.
+        try:
+            if fpath.stat().st_mtime < cutoff:
+                fpath.unlink()
+                removed += 1
+        except FileNotFoundError:
+            continue
     if removed:
         print(f"  [log] Cleaned up {removed} old log file(s)")
 
@@ -88,12 +93,15 @@ class GameLogger:
         # utf-8 explicitly: Windows' default cp1252 cannot encode the arrows in
         # action labels ("Play Strike → Cultist"), which silently broke every
         # log_advice/log_action write in the live-advisor lane (2026-08-21).
+        # newline="\n": LF on every host, so a log's bytes (and the size the
+        # workbench's /api/runs/stat reports, which the goldens record) do not
+        # depend on the OS that wrote it (GH #1611).
         stem = f"{ts}_{character}_{safe_seed}"
         for n in itertools.count(1):
             suffix = "" if n == 1 else f"_{n}"
             self._path = os.path.join(out_dir, f"{stem}{suffix}.jsonl")
             try:
-                self._file = open(self._path, "x", encoding="utf-8")
+                self._file = open(self._path, "x", encoding="utf-8", newline="\n")
                 break
             except FileExistsError:
                 continue
@@ -272,7 +280,7 @@ class GameLogger:
         """
         if not self.enabled or self._file or not self.path:
             return False
-        self._file = open(self.path, "a", encoding="utf-8")
+        self._file = open(self.path, "a", encoding="utf-8", newline="\n")
         return True
 
     @property

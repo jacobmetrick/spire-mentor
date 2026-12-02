@@ -30,12 +30,43 @@ use sts2_core::card_effects::spawn_card_into_hand;
 /// pool that already drops DemonicShield + Tank as MultiplayerOnly) before
 /// applying the cost==0 filter.
 pub(crate) fn play_jackpot(state: &mut CombatState, target: Option<CreatureUid>) -> EffectResult {
+    let t = target.expect("Jackpot: Enemy-targeted");
+    let _ = deal_damage_player_to_enemy(state, t, current_damage(state));
+
+    let pool = jackpot_pool(state);
+    if pool.is_empty() {
+        return EffectResult::Resolved;
+    }
+    // Jackpot attacks before it generates: after a killing blow on the last
+    // enemy `CardCmd.Upgrade` is a no-op (`CombatManager.IsEnding`,
+    // CardCmd.cs:267-270), so the cards stay unupgraded (GH #1150).
+    let upgraded = current_upgraded(state) && !sts2_core::combat_loop::combat_is_ending(state);
+    for _ in 0..3 {
+        let spec = pool[state
+            .run_rng
+            .combat_card_generation
+            .next_int_exclusive(0, pool.len() as i32) as usize];
+        let mut card = card_from_spec(&spec);
+        if upgraded {
+            // The build's `OnUpgrade`, not v0.107.1's table.
+            let _ = card.upgrade_for(state.game_version);
+        }
+        // `spawn_card_into_hand` handles UID allocation, arena insertion,
+        // `generated_cards_this_combat` increment, hand/discard placement, and
+        // fires both relic + monster-power `after_card_entered_combat` dispatch
+        // buses. This matches C# `CardPileCmd.AddGeneratedCardToCombat` → fires
+        // `Hook.AfterCardEnteredCombat` on all listeners (e.g. Regalite gains 2 block).
+        let _ = spawn_card_into_hand(state, card);
+    }
+    EffectResult::Resolved
+}
+
+/// Jackpot's candidate pool: the owner's combat-generatable character pool
+/// at canonical cost 0, in C# pool order.
+pub(crate) fn jackpot_pool(state: &CombatState) -> SmallVec<[CardSpec; 64]> {
     use sts2_core::potions::CharacterId;
 
     use crate::cards::spec_index::DEFECT_SPECS;
-
-    let t = target.expect("Jackpot: Enemy-targeted");
-    let _ = deal_damage_player_to_enemy(state, t, current_damage(state));
 
     // C# `Jackpot.OnPlay`:
     //   `Owner.Character.CardPool.GetUnlockedCards(...).Where(cost==0 && !CostsX)`
@@ -111,7 +142,7 @@ pub(crate) fn play_jackpot(state: &mut CombatState, target: Option<CreatureUid>)
             .copied()
             .filter(|s| s.cost == 0)
             .collect(),
-        _ => return EffectResult::Resolved,
+        _ => return SmallVec::new(),
     };
     // v0.111.0 (GH #793): Sidestep holds Scare's Silent slot (decomp
     // SilentCardPool.cs:68; both cost 0), every spec takes the build's values
@@ -130,31 +161,16 @@ pub(crate) fn play_jackpot(state: &mut CombatState, target: Option<CreatureUid>)
             })
             .collect();
     }
-    if pool.is_empty() {
-        return EffectResult::Resolved;
+    // C# takes the pool from `CardPool.GetUnlockedCards` (Jackpot.cs:33),
+    // whose `FilterThroughEpochs` drops the cards of every unrevealed epoch
+    // (`IroncladCardPool.cs:121`, `SilentCardPool.cs:122`,
+    // `DefectCardPool.cs:122`). The Regent, Necrobinder, Fool and co-op pools
+    // are filtered already; the Ironclad, Silent and Defect ones are not
+    // (GH #2062).
+    if crate::unlocks::any_locked() {
+        pool.retain(|s| !crate::unlocks::is_card_locked(s.id));
     }
-    // Jackpot attacks before it generates: after a killing blow on the last
-    // enemy `CardCmd.Upgrade` is a no-op (`CombatManager.IsEnding`,
-    // CardCmd.cs:267-270), so the cards stay unupgraded (GH #1150).
-    let upgraded = current_upgraded(state) && !sts2_core::combat_loop::combat_is_ending(state);
-    for _ in 0..3 {
-        let spec = pool[state
-            .run_rng
-            .combat_card_generation
-            .next_int_exclusive(0, pool.len() as i32) as usize];
-        let mut card = card_from_spec(&spec);
-        if upgraded {
-            card.upgraded = true;
-            crate::cards::spec_index::apply_spec_upgrade(&mut card);
-        }
-        // `spawn_card_into_hand` handles UID allocation, arena insertion,
-        // `generated_cards_this_combat` increment, hand/discard placement, and
-        // fires both relic + monster-power `after_card_entered_combat` dispatch
-        // buses. This matches C# `CardPileCmd.AddGeneratedCardToCombat` → fires
-        // `Hook.AfterCardEnteredCombat` on all listeners (e.g. Regalite gains 2 block).
-        let _ = spawn_card_into_hand(state, card);
-    }
-    EffectResult::Resolved
+    pool
 }
 
 #[must_use]

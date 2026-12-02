@@ -49,3 +49,16 @@ def test_log_action_serializes_bytes(tmp_path):
     actions = [e for e in lines if e.get("type") == "action"]
     assert len(actions) == 1
     assert actions[0]["data"]["args"]["selection"] == [1]
+
+
+def test_log_is_lf_on_every_host(tmp_path):
+    """GH #1611: Windows text mode wrote CRLF, so a log's size (which the
+    workbench goldens record via /api/runs/stat) depended on the host."""
+    logger = GameLogger("Ironclad", "run_1", enabled=True, log_dir=str(tmp_path))
+    logger.log_state({"decision": "map_select"})
+    logger.close()
+    assert logger.reopen()
+    logger.log_state({"decision": "game_over"})
+    logger.close()
+    data = Path(logger.path).read_bytes()
+    assert data.count(b"\n") == 3 and b"\r" not in data

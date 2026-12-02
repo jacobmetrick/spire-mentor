@@ -307,3 +307,54 @@ fn globe_head_galvanic_scales_at_a9_v0111() {
     let a9 = solo_combat(MonsterKind::GlobeHead, 158, GameVersion::V0_111_0, 9);
     assert_eq!(enemy_power(&a9, PowerKind::Galvanic), 8);
 }
+
+// ── GasBomb ──────────────────────────────────────────────────────────────
+
+/// Energy Gremlin Horn grants while a 2-HP GasBomb EXPLODEs into the
+/// player's Thorns 3 (beside a Living Fog that keeps the combat going).
+fn gas_bomb_thorns_horn_energy(version: GameVersion) -> i32 {
+    sts2_content::relics::dispatch::ensure_installed();
+    let rs = run_state(version, 0);
+    let mut state = enter_combat_from_roster(
+        &rs,
+        &[
+            (MonsterKind::GasBomb, MonsterSpawnArgs::None, 8),
+            (MonsterKind::LivingFog, MonsterSpawnArgs::None, 80),
+        ],
+        RoomType::Monster,
+    );
+    let bomb = state.enemy_uids[0];
+    let c = state.creatures.iter_mut().find(|c| c.id == bomb.0).unwrap();
+    assert_eq!(c.species, Some(MonsterKind::GasBomb));
+    c.current_hp = 2;
+    let player = state.player.creature_uid.expect("player creature");
+    sts2_core::card_effects::apply_power_to_creature(&mut state, player, PowerKind::Thorns, 3);
+    state.relics.push(sts2_core::Relic {
+        id: std::num::NonZeroU32::new(900).expect("nz"),
+        kind: sts2_core::RelicKind::GremlinHorn,
+        counter: 0,
+        is_wax: false,
+        is_melted: false,
+    });
+    state.phase = sts2_core::CombatPhase::EnemyTurnExec;
+    state.side = sts2_core::Side::Enemy;
+    let before = state.player.energy;
+    let _ = sts2_core::combat_loop::enemy_turn_exec(&mut state);
+    let c = state.creatures.iter().find(|c| c.id == bomb.0).unwrap();
+    assert_eq!(c.current_hp, 0, "{version:?}: the bomb died");
+    state.player.energy - before
+}
+
+/// GH #2070: before v0.113.0, `GasBomb.ExplodeMove` ends in an unconditional
+/// `CreatureCmd.Kill` (v0.111.0 GasBomb.cs:74), and
+/// `KillWithoutCheckingWinCondition` (CreatureCmd.cs:515-560) has no `IsDead`
+/// guard, so a bomb Thorns already killed dies a second time: BeforeDeath /
+/// AfterDeath run again and Gremlin Horn grants its energy twice. v0.113.1
+/// guards the Kill with `if (!base.Creature.IsDead)` (GasBomb.cs:74-77).
+#[test]
+fn gas_bomb_killed_by_thorns_dies_twice_before_v0113() {
+    assert_eq!(gas_bomb_thorns_horn_energy(GameVersion::V0_107_1), 2);
+    assert_eq!(gas_bomb_thorns_horn_energy(GameVersion::V0_111_0), 2);
+    assert_eq!(gas_bomb_thorns_horn_energy(GameVersion::V0_113_0), 1);
+    assert_eq!(gas_bomb_thorns_horn_energy(GameVersion::V0_114_0), 1);
+}

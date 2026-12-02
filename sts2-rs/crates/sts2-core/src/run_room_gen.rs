@@ -266,7 +266,7 @@ struct GenEnc {
     tags: &'static [Tag],
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum RoomKind {
     Monster,
     Elite,
@@ -955,6 +955,170 @@ impl crate::runstate::RunState {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Every act's tables, in every build the engine plays, are the decomp's
+    /// (`Models.Acts/<Act>.cs`, `ModelDb.AllSharedEvents`/`AllSharedAncients`):
+    /// `GenerateAllEncounters` in C# order with each row's room and weak
+    /// flag (from the class suffix), `AllEvents` for the build, `AllAncients`,
+    /// `NumberOfWeakEncounters` and `BaseNumberOfRooms`. The up-front RNG
+    /// shuffles these lists, so a wrong order moves every draw after it.
+    /// Reads the sibling `sts2-wiki` decomp (or `STS2_DECOMP_ROOT`) and skips a
+    /// build whose tree is absent.
+    #[test]
+    fn act_tables_match_the_decomp_in_every_build() {
+        use crate::GameVersion;
+
+        /// The `Kind<Class>` names in the collection `name` declares.
+        fn listed(src: &str, name: &str, kind: &str) -> Vec<String> {
+            let at = src
+                .find(&format!(" {name} =>"))
+                .or_else(|| src.find(&format!(" {name}()")))
+                .unwrap_or_else(|| panic!("no {name}"));
+            let body = &src[at..];
+            // A one-element list has no `{...}`; an array literal ends at `}`.
+            let end = match (body.find('{'), body.find(';')) {
+                (Some(b), Some(semi)) if b < semi => b + body[b..].find('}').expect("}"),
+                (_, Some(semi)) => semi,
+                _ => body.len(),
+            };
+            let pat = format!("{kind}<");
+            body[..end]
+                .match_indices(&pat)
+                .map(|(i, _)| {
+                    let rest = &body[i + pat.len()..];
+                    rest[..rest.find('>').expect(">")].to_owned()
+                })
+                .collect()
+        }
+        fn int_prop(src: &str, name: &str) -> usize {
+            let at = src
+                .find(&format!(" {name} => "))
+                .unwrap_or_else(|| panic!("no {name}"));
+            let rest = &src[at + name.len() + 5..];
+            rest[..rest.find(';').expect(";")]
+                .trim()
+                .parse()
+                .expect("int")
+        }
+        fn upper_snake(class: &str) -> String {
+            let mut out = String::new();
+            let mut prev_lower = false;
+            for ch in class.chars() {
+                if ch.is_uppercase() && prev_lower {
+                    out.push('_');
+                }
+                prev_lower = ch.is_lowercase() || ch.is_ascii_digit();
+                out.extend(ch.to_uppercase());
+            }
+            out
+        }
+
+        let root = std::env::var_os("STS2_DECOMP_ROOT").map_or_else(
+            || {
+                std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                    .join("../../../sts2-wiki/decompiled")
+            },
+            std::path::PathBuf::from,
+        );
+        let builds = [
+            ("v0.107.1", GameVersion::V0_107_1),
+            ("v0.111.0", GameVersion::V0_111_0),
+            ("v0.113.1", GameVersion::V0_113_0),
+            ("v0.114.0", GameVersion::V0_114_0),
+        ];
+        let acts: [(&str, &ActGenData); 4] = [
+            ("Overgrowth", &ACT1_OVERGROWTH_DATA),
+            ("Underdocks", &ACT1_UNDERDOCKS_DATA),
+            ("Hive", &ACT2_DATA),
+            ("Glory", &ACT3_DATA),
+        ];
+        let mut checked = 0;
+        for (dir, version) in builds {
+            let acts_dir = root.join(dir).join("MegaCrit.Sts2.Core.Models.Acts");
+            if !acts_dir.is_dir() {
+                eprintln!(
+                    "skipping {dir}: no decompiled acts at {}",
+                    acts_dir.display()
+                );
+                continue;
+            }
+            checked += 1;
+            for (class, data) in acts {
+                let src = std::fs::read_to_string(acts_dir.join(format!("{class}.cs")))
+                    .expect("act source");
+                let decomp: Vec<(String, RoomKind, bool)> =
+                    listed(&src, "GenerateAllEncounters", "Encounter")
+                        .iter()
+                        .map(|c| {
+                            let room = if c.ends_with("Boss") {
+                                RoomKind::Boss
+                            } else if c.ends_with("Elite") {
+                                RoomKind::Elite
+                            } else {
+                                RoomKind::Monster
+                            };
+                            (upper_snake(c), room, c.ends_with("Weak"))
+                        })
+                        .collect();
+                let ours: Vec<(String, RoomKind, bool)> = data
+                    .encounters
+                    .iter()
+                    .map(|e| (e.id.to_owned(), e.room, e.weak))
+                    .collect();
+                assert!(
+                    ours == decomp,
+                    "{dir} {class} encounters:\n ours {ours:?}\n decomp {decomp:?}"
+                );
+
+                let (own, shared) = event_pools_for(data, version);
+                assert_eq!(
+                    own,
+                    listed(&src, "AllEvents", "Event"),
+                    "{dir} {class} AllEvents"
+                );
+                let db = std::fs::read_to_string(
+                    root.join(dir).join("MegaCrit.Sts2.Core.Models/ModelDb.cs"),
+                )
+                .expect("ModelDb.cs");
+                assert_eq!(
+                    shared,
+                    listed(&db, "AllSharedEvents", "Event"),
+                    "{dir} shared events"
+                );
+                assert_eq!(
+                    vec![SHARED_ANCIENT.entry().to_owned()],
+                    listed(&db, "AllSharedAncients", "AncientEvent")
+                        .iter()
+                        .map(|c| upper_snake(c))
+                        .collect::<Vec<_>>(),
+                    "{dir} shared ancients"
+                );
+                let ancients: Vec<String> = data
+                    .own_ancients
+                    .iter()
+                    .map(|a| a.entry().to_owned())
+                    .collect();
+                let decomp_ancients: Vec<String> = listed(&src, "AllAncients", "AncientEvent")
+                    .iter()
+                    .map(|c| upper_snake(c))
+                    .collect();
+                assert_eq!(ancients, decomp_ancients, "{dir} {class} AllAncients");
+                assert_eq!(
+                    data.num_weak,
+                    int_prop(&src, "NumberOfWeakEncounters"),
+                    "{dir} {class}"
+                );
+                assert_eq!(
+                    data.base_rooms,
+                    int_prop(&src, "BaseNumberOfRooms"),
+                    "{dir} {class}"
+                );
+            }
+        }
+        if checked == 0 {
+            eprintln!("skipping: no decompiled acts (set STS2_DECOMP_ROOT)");
+        }
+    }
 
     /// Per-version event pools keyed on an explicit per-act field (PR #1319
     /// review): v0.113.0 Underdocks 12 own (+Waterfall, Wuppy), Glory 9 own

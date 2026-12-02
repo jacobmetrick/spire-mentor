@@ -380,6 +380,31 @@ internal static class SimCombatLog
     }
 
     /// <summary>
+    /// The card plays of <paramref name="creature"/>'s player that finished
+    /// this combat: C# `GoldAxe`'s multiplier (`CardPlaysFinished`), which
+    /// Thrash folds too. Whispering Earring's turn-1 auto-plays finish before
+    /// the first screen, so a rebuilt fight otherwise misses them. On the
+    /// board as `card_plays_finished_this_combat`, the host's key. 0 on any
+    /// error.
+    /// </summary>
+    internal static int CardPlaysFinishedThisCombat(Creature? creature)
+    {
+        try
+        {
+            if (creature == null || CombatManager.Instance?.DebugOnlyGetState() == null)
+            {
+                return 0;
+            }
+            return CombatManager.Instance.History.CardPlaysFinished
+                .Count(f => f.CardPlay?.Card?.Owner?.Creature == creature);
+        }
+        catch (Exception)
+        {
+            return 0;
+        }
+    }
+
+    /// <summary>
     /// The powered hits <paramref name="dealer"/> landed on each enemy this
     /// turn, as `[{enemy, hits}]` by the enemy's place in
     /// <paramref name="enemies"/>: what a teammate's C# `GangUp` counts. On the

@@ -8,7 +8,10 @@ way, and compares the SHA-256 (and the full body where one is stored).
 
 Produced by `sts2-pycli/scripts/dump_workbench_golden.py`
 (`just workbench-golden-dump` from `sts2-pycli/`; `just workbench-golden-check`
-re-dumps into a temp dir and `diff -r`s against this directory). The scenario
+re-dumps into a temp dir and compares it byte for byte with this directory,
+skipping this README, the two files other dump scripts write, and
+`meta.json`'s `engine.src_hash`: the recording engine's build identity, which
+moves with every engine edit and with a checkout's line endings). The scenario
 definitions live in `sts2-pycli/tests/workbench/golden/scenarios/*.json`.
 **Do not hand-edit anything here** — regenerate.
 

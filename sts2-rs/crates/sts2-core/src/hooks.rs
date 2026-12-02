@@ -1592,6 +1592,18 @@ fn gain_block_creature(
     amount: i32,
     props: ValueProps,
 ) {
+    // C# `CreatureCmd.GainBlock` returns 0 before any hook once the combat
+    // `IsOverOrEnding` or the creature `IsDead` (v0.114.0 CreatureCmd.cs:
+    // 874-881, v0.111.0 :668-677): a monster a Thorns / Flame Barrier reflect
+    // killed during its own move gains no block from the move's tail (GH #2047).
+    if state.is_over || crate::combat_loop::enemy_side_is_ending(state) {
+        return;
+    }
+    if let CreatureRef::Enemy(uid) = target {
+        if crate::creature_by_id(&state.creatures, uid.0).is_none_or(|c| c.current_hp <= 0) {
+            return;
+        }
+    }
     let ctx = BlockCtx {
         target,
         props,
@@ -2112,7 +2124,7 @@ pub fn apply_effect(state: &mut CombatState, effect: Effect) {
             auto_play_random_attacks_from_hand(state, u32::try_from(count.max(0)).unwrap_or(0));
         }
         Effect::CloneCardToHand { card_uid, count } => {
-            clone_card_to_hand(state, card_uid, count, false);
+            clone_card_to_hand(state, card_uid, count, false, false);
         }
         Effect::ForceMonsterMove { target, state_id } => {
             // Bead `sts2-rs-ybtmu` (Group A): immediate move override
@@ -2279,13 +2291,16 @@ pub(crate) fn auto_play_random_attacks_from_hand(state: &mut CombatState, count:
 /// v0.113.0 `SimpletonPower.AfterAutoPostPlayPhaseEntered`: `count`
 /// iterations, each re-reading the hand. A play that parks a select suspends
 /// the batch with the remainder, like the Stampede batch above.
-pub(crate) fn auto_play_simpleton_from_hand(state: &mut CombatState, count: u32) {
-    for n in 0..count {
+pub(crate) fn auto_play_simpleton_from_hand(state: &mut CombatState, played: u32) {
+    // `for (int i = 0; i < base.Amount; i++)` re-reads `Amount` every pass:
+    // an auto-played Simpleton card raises it and the batch goes on.
+    let mut i = played;
+    while i64::from(i) < i64::from(state.player_power_amount(crate::PowerKind::Simpleton)) {
         auto_play_cheapest_from_hand(state);
+        i += 1;
         if state.pending_autoplay_resume.is_some() {
-            state.pending_end_turn_resume = Some(crate::EndTurnResume::AutoPostPlaySimpleton {
-                remaining: count - n - 1,
-            });
+            state.pending_end_turn_resume =
+                Some(crate::EndTurnResume::AutoPostPlaySimpleton { played: i });
             return;
         }
     }
@@ -2486,7 +2501,7 @@ fn juggling_before_card_played_v0111_body(
     }
     if let Some(amount) = clone_amount {
         crate::event_log::flash_player_power(state, PowerKind::Juggling);
-        clone_card_to_hand(state, card_uid, amount, false);
+        clone_card_to_hand(state, card_uid, amount, false, false);
     }
 }
 
@@ -2512,7 +2527,7 @@ pub fn juggling_after_card_played_v0113(state: &mut CombatState, card_uid: CardU
         .map(|power| power.amount);
     if let Some(amount) = clone_amount {
         crate::event_log::flash_player_power(state, PowerKind::Juggling);
-        clone_card_to_hand(state, card_uid, amount, false);
+        clone_card_to_hand(state, card_uid, amount, false, true);
     }
 }
 
@@ -2564,19 +2579,30 @@ pub fn pale_blue_dot_after_card_played_v0111(state: &mut CombatState) {
 /// `CardCmd.ClearAffliction`-ed clone, so the next-turn copies are
 /// affliction-free; Juggling / `Effect::CloneCardToHand` pass `false`
 /// (plain clones).
+///
+/// `before_enchantment_disable`: the clone is made inside the source card's
+/// own `AfterCardPlayed` walk by a listener that comes before the card's
+/// enchantment (v0.113.0 Juggling, a player power), so the source's Swift /
+/// Sown has not disabled itself yet and the clone keeps them Normal
+/// ([`crate::enchantment_hooks::clear_pending_first_play_disable`]).
 fn clone_card_to_hand(
     state: &mut CombatState,
     card_uid: CardUid,
     count: i32,
     clear_affliction: bool,
+    before_enchantment_disable: bool,
 ) {
     let idx = card_uid.0.get() as usize - 1;
     // `create_clone` drops the source's `ReturnIfPlayedRound` stamp (seed 3190:
     // Juggling cloned a played Bolas and the unplayed copy satisfied the
     // start-of-turn return sweep, pulling a 4th Bolas into hand).
-    let Some(mut template) = state.cards.get(idx).map(crate::cards::Card::create_clone) else {
+    let version = state.game_version;
+    let Some(mut template) = state.cards.get(idx).map(|c| c.create_clone_for(version)) else {
         return;
     };
+    if before_enchantment_disable {
+        crate::enchantment_hooks::clear_pending_first_play_disable(&mut template);
+    }
     if clear_affliction {
         // Strip the affliction on the local template only (the stored source
         // card in `state.cards` is untouched, matching C# where the selected
@@ -5910,6 +5936,10 @@ fn relic_modify_max_energy(state: &CombatState, relic: &crate::Relic) -> i32 {
         // C# `VelvetChoker.ModifyMaxEnergy` → `amount + EnergyVar(1)` (GH #742).
         | crate::RelicKind::VelvetChoker => 1,
         crate::RelicKind::Bread => i32::from(state.turn_number() > 1),
+        // C# `PaelsFlesh.ModifyMaxEnergy` → `amount + 1` from `TurnNumber`
+        // 3 on (PaelsFlesh.cs:37-48), so it is in the pool at the turn-start
+        // reset, before the hand draw (GH #2058).
+        crate::RelicKind::PaelsFlesh => i32::from(state.turn_number() >= 3),
         // `PumpkinCandle.ModifyMaxEnergy → energy + 1` while its
         // `KindleCount > 0` (v0.107.1 C#
         // `MegaCrit.Sts2.Core.Models.Relics/PumpkinCandle.cs:58-69`:
@@ -8400,18 +8430,22 @@ pub fn after_turn_end(
             Some(effects)
         }
         PowerKind::Strangle => {
-            // C# `StranglePower.AfterTurnEnd`
-            // (../sts2-wiki/decompiled/v0.103.2/MegaCrit.Sts2.Core.Models.Powers/StranglePower.cs:43-46):
-            // `PowerCmd.Remove(this)` with NO side guard — Strangle self-
-            // removes at the FIRST turn end after it is applied, regardless of
-            // whose turn ends. Strangle's active effect (per-card-played
-            // unblockable damage to the marked enemy) is dispatched in
-            // [`dispatch_after_card_played`]'s `Strangle` arm: C#
-            // `StranglePower.BeforeCardPlayed` has NO owner guard, so EVERY
-            // card the player plays ticks `Amount` unblockable damage onto the
-            // afflicted enemy until this turn-end removal fires. Bead
+            // C# `StranglePower.AfterSideTurnEnd` (v0.111.0 / v0.113.1 /
+            // v0.114.0 StranglePower.cs:59-64): `PowerCmd.Remove(this)` only
+            // when `participants.Contains(Owner)`, i.e. at the end of the
+            // marked enemy's own side turn (GH #2069; v0.103.2's
+            // `AfterTurnEnd` had no guard). It stays through the enemy turn,
+            // so a card the player plays then (a Hellraiser auto-play off an
+            // enemy-turn draw) still ticks it. Strangle's active effect
+            // (per-card-played unblockable damage to the marked enemy) is
+            // dispatched in [`dispatch_after_card_played`]'s `Strangle` arm:
+            // C# `StranglePower.BeforeCardPlayed` has no side guard. Bead
             // `sts2-rs-myte-strangle` (Constrict -> StranglePower correction);
             // the per-card tick was restored by the Silent coverage sweep.
+            let owner = owner_of_listener(state, listener)?;
+            if !is_turn_end_participant(state, owner, ctx) {
+                return None;
+            }
             let mut effects = SmallVec::new();
             effects.push(Effect::RemovePower { listener });
             Some(effects)
@@ -11422,7 +11456,17 @@ fn after_damage_received_staged(
         apply_effects(state, &effects);
     });
     if player_hit {
+        let alive = state.player.current_hp > 0;
         lanes(state);
+        // A lane that killed the player (The Gambit's `CreatureCmd.Kill`, not
+        // prevented) takes the player off the rest of the walk: C#
+        // `CombatState.Contains` yields a relic only while its
+        // `Owner.IsActiveForHooks`, which `Player.DeactivateHooks` clears at
+        // death. So Emotion Chip does not light (Regent random loadout
+        // v0.113.0 seed 5010).
+        if alive && state.player.current_hp <= 0 {
+            return;
+        }
     }
 
     // Bead `sts2-rs-9jhc`: relic-side `after_damage_received` fan-out
@@ -14485,12 +14529,10 @@ fn dispatch_after_energy_spent_body(state: &mut CombatState, amount: i32) {
 /// scan of `state.relics`, which made the walk quadratic in the relic count.
 /// The arm acts for WhisperingEarring, SpikedGauntlets, BlessedAntler, Sozu,
 /// BloodSoakedRose, PhilosophersStone, Ectoplasm, PrismaticGem, VelvetChoker,
-/// Bread and PumpkinCandle, and adds `0` for every other kind. It is one
-/// `match`, so a kind pre-filter over those eleven (as `relics_of_kinds` does
-/// for the smaller sets) would cost about what it saves; every relic still
-/// goes through the arm. (C# also overrides `ModifyMaxEnergy` in `PaelsFlesh`,
-/// whose energy the Rust port grants from an `after_side_turn_start`
-/// listener.)
+/// Bread, PaelsFlesh and PumpkinCandle, and adds `0` for every other kind. It
+/// is one `match`, so a kind pre-filter over those twelve (as
+/// `relics_of_kinds` does for the smaller sets) would cost about what it
+/// saves; every relic still goes through the arm.
 ///
 /// Same sum as walking every listener: the power gate drops only
 /// `saturating_add(0)`s, and the relic walk adds the same deltas in the same
@@ -15365,6 +15407,10 @@ pub fn end_player_attack_command(state: &mut CombatState, card: CardUid) {
     if vigor_here {
         release_vigor_latch(state);
     }
+    // The same `AfterAttack` grants Skittish's block for a hit this command
+    // armed, so the card's next command lands on it (SkittishPower.cs:56-69;
+    // v0.107.1 Mad Science's per-hit commands, v0.113.1 Timber) (GH #1970).
+    grant_latched_skittish(state);
 }
 
 /// Release the Vigor command latch and clear the start amount it parked in the
@@ -15523,7 +15569,12 @@ fn dispatch_before_card_played_powers_body(
         }
         v
     };
-    let mut total_block: i32 = 0;
+    // One grant per block reactor, in listener order: SpiritOfAsh and
+    // DanseMacabre each run their own `CreatureCmd.GainBlock`
+    // (SpiritOfAshPower.cs:23-29, DanseMacabrePower.cs:22-29), so each fires
+    // its own ModifyBlock / BlockGained / AfterBlockGained (Juggernaut hits
+    // once per gain; GH #2068).
+    let mut block_grants: SmallVec<[i32; 2]> = SmallVec::new();
     // TheSealedThrone (C# `TheSealedThronePower.BeforeCardPlayed`,
     // TheSealedThronePower.cs:14-21): before the owner plays any owned card,
     // gain `Amount` stars. Single-player model → every player card play is
@@ -15543,7 +15594,7 @@ fn dispatch_before_card_played_powers_body(
     let mut flash_sealed_throne = false;
     // C# `DanseMacabrePower.cs:26` flashes inside its own guard
     // (`cardPlay.Card.Owner.Creature == Owner && resolvedCost >= 2`),
-    // independent of SpiritOfAsh sharing the same `total_block` accumulator —
+    // independent of SpiritOfAsh's own grant —
     // same latch-and-emit-after-the-walk shape as `flash_sealed_throne`.
     let mut flash_danse_macabre = false;
     // Veilpiercer (C# `VeilpiercerPower.BeforeCardPlayed`): each Ethereal card
@@ -15619,11 +15670,11 @@ fn dispatch_before_card_played_powers_body(
                 };
                 if cost >= 2 {
                     flash_danse_macabre = true;
-                    total_block = total_block.saturating_add(amount);
+                    block_grants.push(amount);
                 }
             }
             PowerKind::SpiritOfAsh if card_is_ethereal => {
-                total_block = total_block.saturating_add(amount);
+                block_grants.push(amount);
             }
             PowerKind::TheSealedThrone => {
                 flash_sealed_throne = true;
@@ -15681,13 +15732,13 @@ fn dispatch_before_card_played_powers_body(
     if total_stars > 0 {
         state.gain_stars(total_stars);
     }
-    if total_block > 0 {
+    for amount in block_grants {
         // C# grants this block as `ValueProp.Unpowered` (ignores Dexterity /
         // Frail). Now routed through the dedicated unpowered helper (added with
         // the CrimsonMantle fix) — closes the whole Unpowered-block power class
         // (Rage/Afterimage/FeelNoPain/Shroud/Plating/SelfFormingClay/… all use
         // ValueProp.Unpowered in C#) rather than the prior MOVE simplification.
-        crate::card_effects::gain_block_player_unpowered(state, total_block);
+        crate::card_effects::gain_block_player_unpowered(state, amount);
     }
 
     // Strangle / SerpentForm / Afterimage per-card-played ticks use the
@@ -16454,7 +16505,7 @@ fn dispatch_before_hand_draw_arms(state: &mut CombatState, only: u16) -> u16 {
                         state.apply_clone_flags(copy, flags);
                     }
                 } else if let Some(card_uid) = card_uid {
-                    clone_card_to_hand(state, card_uid, count, true);
+                    clone_card_to_hand(state, card_uid, count, true, false);
                 }
                 let pid = puid.0;
                 state.powers.retain(|p| p.id != pid);
@@ -16885,14 +16936,18 @@ const AFTER_CARD_PLAYED_ORDERED_ENEMY_HIT_KINDS: crate::PowerKindSet =
 /// gains `Amount` block with `ValueProp.Unpowered`.
 ///
 /// Two-phase like CurlUp: the content `skittish_after_damage` hook
-/// arms `skip_next_tick` on the hit, and the grant lands HERE — after the
-/// whole card resolves — so none of the triggering card's own hits are
-/// absorbed by the fresh block (C# grants after the `AttackCommand`, which
-/// is the same boundary for every single-command card; see the hook's
-/// doc-comment for the residual two-command case). A play that pauses on a
-/// selection after its attack (Headbutt's discard pick) has finished that
-/// command too, so `combat_loop::play_card` grants here before surfacing
-/// the choice.
+/// arms `skip_next_tick` on the hit, and the grant lands HERE, never inside
+/// the command, so none of the triggering command's own hits are absorbed by
+/// the fresh block. C# grants in `AfterAttack`, right after the
+/// `AttackCommand` and before the rest of the card's `OnPlay`, whether the
+/// card was played from hand or auto-played (Stampede, Havoc: `CardCmd.AutoPlay`
+/// runs the same `OnPlayWrapper`). The engine has no command scope, so it
+/// grants at every point that proves the command is over: the card's play
+/// boundary, a mid-play selection (Headbutt's discard pick), a nested
+/// auto-play, [`end_player_attack_command`] (a card's second command), and
+/// any enemy hit that is not one of the player's own attack hits
+/// (`damage::apply_damage_with_final_impl`: Charon's Ashes after Cinder's
+/// exhaust, Juggernaut after Fisticuffs' block; GH #1970).
 ///
 /// `counter` is C#'s `Data.hasGainedBlockThisTurn`: set to 1 on grant, reset
 /// to 0 by the `AfterSideTurnEnd(side != Owner.Side)` analogue in
@@ -17024,11 +17079,33 @@ pub fn dispatch_after_card_played_ordered_enemy_hits(state: &mut CombatState, ct
     if !kinds_live(state, KindGate::AfterCardPlayedOrderedEnemyHit) {
         return;
     }
-    dispatch_after_card_played_ordered_enemy_hits_body(state, ctx);
+    let _ = dispatch_after_card_played_ordered_enemy_hits_body(state, ctx, 0, None);
+}
+
+/// [`dispatch_after_card_played_ordered_enemy_hits`] from walk position
+/// `from`, stopping when a listener left a choice that `park` says the walk
+/// waits for: C# awaits each `AfterCardPlayed` listener (Hook.cs:422-430), so
+/// a Motif draw's Stratagem pick, or a select in Lost Lute's auto-play, holds
+/// the listeners after it. Returns the position to go on from.
+pub fn dispatch_after_card_played_ordered_enemy_hits_from(
+    state: &mut CombatState,
+    ctx: &CardCtx,
+    from: usize,
+    park: fn(&CombatState) -> bool,
+) -> Option<usize> {
+    if !kinds_live(state, KindGate::AfterCardPlayedOrderedEnemyHit) {
+        return None;
+    }
+    dispatch_after_card_played_ordered_enemy_hits_body(state, ctx, from, Some(park))
 }
 
 #[inline(never)]
-fn dispatch_after_card_played_ordered_enemy_hits_body(state: &mut CombatState, ctx: &CardCtx) {
+fn dispatch_after_card_played_ordered_enemy_hits_body(
+    state: &mut CombatState,
+    ctx: &CardCtx,
+    from: usize,
+    park: Option<fn(&CombatState) -> bool>,
+) -> Option<usize> {
     // ── React (ordered): player powers that hit enemies ─────────────────
     // C# `Hook.AfterCardPlayed` (Hook.cs:181) fans out to
     // `combatState.IterateHookListeners()` (CombatState.cs:521), which walks
@@ -17062,13 +17139,18 @@ fn dispatch_after_card_played_ordered_enemy_hits_body(state: &mut CombatState, c
     // Perf 2026-07-04: absence-gated on the three kinds this walk
     // discriminates on — when none is live the walk matches nothing.
     if !kinds_live(state, KindGate::AfterCardPlayedOrderedEnemyHit) {
-        return;
+        return None;
     }
     let is_soul = ctx.card_id == Some(crate::cards::CardId::Soul);
     let is_attack = ctx.card_type == Some(crate::cards::CardType::Attack);
     let is_power = ctx.card_type == Some(crate::cards::CardType::Power);
     let ordered_walk_uids = state.player_power_uids();
-    for uid in ordered_walk_uids.iter().copied() {
+    // A choice already open when the walk started is not one it waits for.
+    let parks = park.filter(|_| state.pending_choice.is_none());
+    for (i, uid) in ordered_walk_uids.iter().copied().enumerate().skip(from) {
+        if parks.is_some_and(|p| p(state)) {
+            return Some(i);
+        }
         let kind = match state.powers.get_by_id(uid.0) {
             Some(power) => power.kind,
             None => continue,
@@ -17278,7 +17360,7 @@ fn dispatch_after_card_played_ordered_enemy_hits_body(state: &mut CombatState, c
                     // C# `JugglingPower.cs:45` calls `Flash()` inside
                     // `attacksPlayedThisTurn == 3` (exactly 3, not >= 3).
                     crate::event_log::flash_player_power(state, PowerKind::Juggling);
-                    clone_card_to_hand(state, card_uid, amount, false);
+                    clone_card_to_hand(state, card_uid, amount, false, false);
                 }
             }
             // C# `CalamityPower.AfterCardPlayed` (CalamityPower.cs:41-54):
@@ -17319,6 +17401,10 @@ fn dispatch_after_card_played_ordered_enemy_hits_body(state: &mut CombatState, c
             _ => {}
         }
     }
+    if parks.is_some_and(|p| p(state)) {
+        return Some(ordered_walk_uids.len());
+    }
+    None
 }
 
 fn dispatch_after_card_played_impl(state: &mut CombatState, ctx: &CardCtx, run_ordered_walk: bool) {
@@ -17578,7 +17664,7 @@ fn dispatch_after_card_played_player_powers_body(
     // so its play does not consume the buff. A 0-HIT attack card (FlakCannon /
     // X=0 Whirlwind) still issues a command and leaves the flag false, so it
     // still consumes — NOT the reverted `ph5mx` powered-hit gate.
-    let attack_command_suppressed = state.player.attack_command_suppressed_this_play;
+    let attack_command_suppressed = state.play_issued_no_attack(ctx.card_uid);
     let is_player_attack = is_attack && !is_osty_attack && !attack_command_suppressed;
     // GH #806: Gigantification differs from Vigor. Its `BeforeAttack` keys on
     // `cardModel.Owner.Creature == Owner` (GigantificationPower.cs:27-50), not
@@ -18253,9 +18339,9 @@ fn dispatch_after_card_played_other_creatures_body(
     // — `BeforeCardPlayed` records `base.Amount` for EVERY card played (NO
     // owner guard), and `AfterCardPlayed` deals that many
     // `Unblockable | Unpowered` damage to `base.Owner` (the marked enemy)
-    // with a `null` dealer. The power self-removes at the first turn end
-    // (the `Strangle` arm in [`after_turn_end`]). During the player's turn
-    // the player is the only card-player, so this reduces to "each player
+    // with a `null` dealer. The power removes itself at the marked enemy's
+    // turn end (the `Strangle` arm in [`after_turn_end`], GH #2069), so a
+    // player card played during the enemy turn ticks it too: "each player
     // card deals `Amount` unblockable to each Strangle-marked enemy".
     //
     // Earlier ports (bead `sts2-rs-myte-strangle`) wrongly assumed
@@ -30828,6 +30914,68 @@ mod tests {
         );
     }
 
+    /// A Doom kill is C# `CreatureCmd.Kill` (`DoomPower.cs:40-56`), whose
+    /// `KillWithoutCheckingWinCondition` (`CreatureCmd.cs:711-769` v0.114.0)
+    /// zeroes HP with `LoseHpInternal` and fires only `AfterCurrentHpChanged`,
+    /// `BeforeDeath` and `AfterDeath`: no `AfterDamageReceived`, so
+    /// `SlipperyPower.AfterDamageReceived` never decrements. An Illusion keeps
+    /// its buffs on death (`IllusionPower.ShouldPowerBeRemovedOnDeath`), so the
+    /// doomed EyeWithTeeth under the Vantom dominion revives still Slippery
+    /// (act23 Dread Necrobinder:5008, v0.114.0: C# Eye 6 -> 5, Rust 6 -> 2).
+    #[test]
+    fn doom_kill_keeps_slippery_on_illusion_corpse() {
+        let mut state = CombatState::default();
+        let mut enemy_powers: SmallVec<[PowerUid; 8]> = SmallVec::new();
+        for (i, (kind, amount)) in [
+            (PowerKind::Doom, 21),
+            (PowerKind::Illusion, 1),
+            (PowerKind::Minion, 1),
+            (PowerKind::Slippery, 1),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let uid = PowerUid(NonZeroU32::new(u32::try_from(i + 1).unwrap()).unwrap());
+            state.powers.push(Power {
+                id: uid.0,
+                kind,
+                amount,
+                counter: 0,
+                applier: None,
+                skip_next_tick: false,
+            });
+            enemy_powers.push(uid);
+        }
+        state.creatures.push(Creature {
+            id: NonZeroU32::new(1).unwrap(),
+            current_hp: 6,
+            max_hp: 6,
+            block: 0,
+            powers: enemy_powers,
+            species: Some(MonsterKind::EyeWithTeeth),
+            intent: None,
+            intent_history: IntentHistory::default(),
+            monster_id: crate::MonsterId("EyeWithTeeth"),
+            ai: None,
+        });
+        state.enemy_uids.push(CreatureUid::new(1).unwrap());
+
+        dispatch_before_turn_end(&mut state, &TurnSideCtx { side: Side::Enemy });
+
+        assert_eq!(state.creatures[0].current_hp, 0, "Doom kills the Eye");
+        let kept: Vec<(PowerKind, i32)> = state.creatures[0]
+            .powers
+            .iter()
+            .filter_map(|p| state.powers.get_by_id(p.0))
+            .map(|p| (p.kind, p.amount))
+            .collect();
+        assert!(
+            kept.contains(&(PowerKind::Slippery, 1)),
+            "a Doom kill fires no AfterDamageReceived: the Illusion corpse keeps \
+             Slippery 1, got {kept:?}",
+        );
+    }
+
     /// **Bead `sts2-rs-70anj.3.8`**: opposite-side guard — Doom on the
     /// enemy must not fire during the player's turn-end boundary.
     #[test]
@@ -31870,34 +32018,6 @@ mod tests {
         state.player.block = 0;
         gain_card_block(&mut state, 3, 3);
         assert_eq!(state.player.block, 6, "first card on new turn doubled");
-    }
-
-    /// **`Unmovable` enemy-side guard**: an enemy turn-start does NOT clear the
-    /// player's per-turn block-gain history (only the player's own turn start,
-    /// via `reset_per_turn`, does). Mirrors C#'s owner-side reset.
-    #[test]
-    fn unmovable_history_not_reset_on_enemy_side_turn_start() {
-        let (mut state, _uid) = state_with_player_power(PowerKind::Unmovable, 1);
-        state.player.current_hp = 50;
-        state.player.max_hp = 50;
-        let _player_uid = state.init_player_creature();
-
-        gain_card_block(&mut state, 1, 4);
-        assert_eq!(state.player.block, 8, "first card doubled");
-
-        // Enemy turn start must not touch the player's history.
-        dispatch_before_side_turn_start(&mut state, &TurnSideCtx { side: Side::Enemy });
-        assert_eq!(
-            state.combat_log.unmovable_card_block_plays.len(),
-            1,
-            "enemy-side turn start must not clear player's Unmovable history",
-        );
-        // A second card's block is therefore NOT doubled (num == amount).
-        gain_card_block(&mut state, 2, 4);
-        assert_eq!(
-            state.player.block, 12,
-            "second card normal after enemy turn"
-        );
     }
 
     // -------------------------------------------------------------------
@@ -33889,7 +34009,7 @@ mod power_kind_mask_drift {
             (
                 "AFTER_CARD_PLAYED_ORDERED_ENEMY_HIT_KINDS",
                 super::AFTER_CARD_PLAYED_ORDERED_ENEMY_HIT_KINDS,
-                "for uid in ordered_walk_uids",
+                "for (i, uid) in ordered_walk_uids",
             ),
         ] {
             for kind in kind_mentions(block_after(body, needle)) {

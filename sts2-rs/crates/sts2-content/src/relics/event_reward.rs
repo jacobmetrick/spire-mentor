@@ -547,6 +547,11 @@ fn install_listeners() {
         RelicId::LavaLamp,
         listener_lava_lamp_after_room_entered as AfterRoomEnteredRunFn,
     );
+    // GH #1991: Bath Robes' icon (v0.113.0+ event relic).
+    register_after_room_entered(
+        RelicId::BathRobes,
+        listener_bath_robes_after_room_entered as AfterRoomEnteredRunFn,
+    );
 
     // sts2-rs-v9zer — PaelsTooth: on pickup, stash up to 5
     // upgradable+removable master-deck cards into
@@ -1077,9 +1082,16 @@ fn listener_byrdine_summon_pet(state: &mut CombatState) -> EffectResult {
 /// v0.113.0 `Wuppy.AfterObtained` (`Relics/Wuppy.cs`): `MaxHp` 0 becomes 60,
 /// and an unset `CurrentHp` becomes `MaxHp`. WuppyInTrouble sets `MaxHp`
 /// before obtaining, so this only fills in for a Wuppy obtained another way
-/// (a grafted or debug-added one). The mid-combat re-summon (`CurrentRoom is
-/// CombatRoom`) is not modelled: `after_obtained` is a run-side hook, and
-/// relics are obtained out of combat.
+/// (a grafted or debug-added one).
+///
+/// The mid-combat summon (`CurrentRoom is CombatRoom` → `SummonPet`) is
+/// deliberately not modelled (GH #1522): no play reaches it. WuppyInTrouble
+/// is the only place the game creates a Wuppy (`ModelDb.Relic<Wuppy>()` in
+/// v0.113.1: `WuppyInTrouble.cs:93,102`, and the Restore option's flash), and
+/// it obtains it in an event room. `EventRelicPool` is never rolled from, so
+/// no combat reward, shop, chest or relic-granting card can hand one out.
+/// `after_obtained` is a run-side hook, and the engine never obtains a relic
+/// inside a fight.
 fn listener_wuppy_obtained(rs: &mut RunState) -> EffectResult {
     if rs.last_obtained_relic != Some(RelicId::Wuppy) {
         return EffectResult::NotImplemented;
@@ -1100,6 +1112,18 @@ fn listener_wuppy_obtained(rs: &mut RunState) -> EffectResult {
 /// budgeted — so the summon uses the larger of 60 (C#'s default) and the
 /// counter here, and `run_bridge::enter_combat` sets the run's real `MaxHp`
 /// right after `start_combat`. Nothing between the two reads the pet's max.
+///
+/// A combat built without `run_bridge` keeps that placeholder. This is a
+/// deliberate divergence (GH #1522): such a combat (a fuzz loadout, a scenario
+/// file, a bench) has no run, and so no saved `MaxHp` to give the pet. 60 is
+/// what C#'s `AfterObtained` gives a Wuppy obtained without one, which is what
+/// its relic list describes. It differs only for a 30-HP Wuppy (WuppyInTrouble's
+/// "Be cautious"), and every combat that comes from a run holding one goes
+/// through `enter_combat`. A board restored from the wire carries the pet's
+/// real max HP in `$.player.wuppy`. Carrying `MaxHp` in the combat would grow
+/// either `CombatState`, which is cloned per MCTS node and has a size
+/// tripwire for that reason, or `Relic`, built literally at ~400 sites, for a
+/// value no fight without a run has.
 fn listener_wuppy_summon_pet(state: &mut CombatState) -> EffectResult {
     if state.game_version < sts2_core::GameVersion::V0_113_0 {
         return EffectResult::NotImplemented;
@@ -1120,7 +1144,10 @@ fn listener_wuppy_summon_pet(state: &mut CombatState) -> EffectResult {
 /// v0.113.0 `Wuppy.TryModifyRestSiteOptions`: add one
 /// `RestoreRestSiteOption` unless one is already there. It is enabled while
 /// the relic's `CurrentHp < MaxHp` (`RestoreRestSiteOption.IsEnabled`); a
-/// disabled one is still offered, like a disabled Smith.
+/// disabled one is still offered, like a disabled Smith. A dead Wuppy
+/// (`CurrentHp` 0) can be restored: `IsEnabled` has no other gate, and the
+/// relic's `Disabled` status at 0 HP (`Wuppy.CurrentHp`'s setter) only greys
+/// its icon, it takes no hook away (GH #1522).
 fn listener_wuppy_rest_site_options(
     rs: &RunState,
     options: &mut Vec<sts2_core::runstate::RestSiteOption>,
@@ -1332,8 +1359,10 @@ fn listener_history_course(state: &mut CombatState) -> EffectResult {
     );
     dupe.uid = new_uid;
     // C# `CreateDupe()` stamps `IsDupe` — `GetResultPileType` returns None,
-    // the HC scan excludes it, and any card ITS OnPlay clones inherits the
-    // flag (MemberwiseClone; sweep seed 5192). The instance-clone above may
+    // the HC scan excludes it, and on v0.111.0 any card ITS OnPlay clones
+    // inherits the flag (MemberwiseClone; sweep seed 5192). From v0.113.1 the
+    // clone is of `DupeOf` and the spawn clears it (GH #2041,
+    // `stamp_generated_in_combat`). The instance-clone above may
     // carry stale vars; force the flag regardless of source.
     dupe.set_combat_var(sts2_core::cards::VarKey::IsDupe, 1);
     state.cards.push(dupe);
@@ -1365,10 +1394,16 @@ fn listener_history_course(state: &mut CombatState) -> EffectResult {
 /// card carries `CardTag::Strike` (Python `shop_event.py::FakeStrikeDummy`,
 /// `BONUS=1`). Reads `ctx.card` (4nh5 surface) and locates the first
 /// `CardInstance` in `state.cards` matching that `CardId` to inspect
-/// its `tags`. Returns `0` (no contribution) when ungated.
+/// its `tags`. Returns `0` (no contribution) when ungated, and for damage
+/// that is not a powered attack (`FakeStrikeDummy.cs`
+/// `!props.IsPoweredAttack()`: `Move` without `Unpowered`), e.g.
+/// Corrupted's self-damage off a Strike (GH #2025).
 #[allow(clippy::trivially_copy_pass_by_ref)]
 fn listener_fake_strike_dummy(state: &CombatState, ctx: &ModifyDamageCtx) -> i32 {
     if !player_owns(state, RelicKind::FakeStrikeDummy) {
+        return 0;
+    }
+    if !ctx.props.contains(ValueProps::MOVE) || ctx.props.contains(ValueProps::UNPOWERED) {
         return 0;
     }
     let Some(card_id) = ctx.card else {
@@ -2034,6 +2069,32 @@ fn listener_lava_lamp_after_room_entered(rs: &mut RunState, _rt: RoomType) -> Ef
         return EffectResult::NotImplemented;
     }
     rs.relic_counters.insert(RelicId::LavaLamp, 0);
+    EffectResult::Resolved
+}
+
+/// `BathRobes.AfterRoomEntered` (v0.113.0 / v0.114.0 `BathRobes.cs:35-44`):
+/// after the alive gate, the icon is `Active` while the current map node is
+/// a parent of the boss node and `Normal` otherwise, used up or not. That
+/// write also ends the `Disabled` that `WasUsed`'s setter showed for the
+/// rest of the boss room it was spent in (`:28-31`). Kept on the relic's
+/// counter, next to `WasUsed` (GH #1991).
+fn listener_bath_robes_after_room_entered(rs: &mut RunState, _rt: RoomType) -> EffectResult {
+    use sts2_core::relic_effects::v0113_event::{BATH_ROBES_BOSS_PARENT, BATH_ROBES_USED};
+    if !rs.owns_active_relic(RelicId::BathRobes) || rs.current_hp <= 0 {
+        return EffectResult::NotImplemented;
+    }
+    let used = rs
+        .relic_counters
+        .get(&RelicId::BathRobes)
+        .copied()
+        .unwrap_or(0)
+        & BATH_ROBES_USED;
+    let parent = if rs.current_map_point_is_boss_parent() {
+        BATH_ROBES_BOSS_PARENT
+    } else {
+        0
+    };
+    rs.relic_counters.insert(RelicId::BathRobes, used | parent);
     EffectResult::Resolved
 }
 
@@ -3136,6 +3197,36 @@ mod tests {
         );
     }
 
+    /// `FakeStrikeDummy.ModifyDamageAdditive` opens with
+    /// `!props.IsPoweredAttack()` → 0: Corrupted's `Unpowered | Move`
+    /// self-damage off a Strike gets no bonus (GH #2025: 3 HP lost in Rust,
+    /// 2 in C#), nor does damage without `Move`.
+    #[test]
+    fn listener_fake_strike_dummy_skips_unpowered_damage() {
+        crate::relics::dispatch::ensure_installed();
+        let mut state = CombatState::default();
+        push_relic(&mut state, RelicKind::FakeStrikeDummy);
+        let player = init_player_uid(&mut state);
+        let strike_uid = push_attack_card(&mut state);
+        let strike_id = state.cards[strike_uid.0.get() as usize - 1].card_id;
+        for props in [
+            ValueProps::UNBLOCKABLE
+                .union(ValueProps::UNPOWERED)
+                .union(ValueProps::MOVE),
+            ValueProps::NONE,
+        ] {
+            let ctx = ModifyDamageCtx {
+                dealer: Some(player),
+                target: player,
+                base_damage: 2,
+                props,
+                card: Some(strike_id),
+                card_uid: None,
+            };
+            assert_eq!(listener_fake_strike_dummy(&state, &ctx), 0, "{props:?}");
+        }
+    }
+
     #[test]
     fn listener_fake_strike_dummy_is_zero_on_non_strike_card() {
         crate::relics::dispatch::ensure_installed();
@@ -3883,6 +3974,54 @@ mod tests {
             history_course_dupe_turn_tally(sts2_core::GameVersion::V0_111_0),
             1
         );
+    }
+
+    /// `IsDupe` of the copy a HistoryCourse dupe's own OnPlay puts in discard
+    /// (Anger's copy, Adaptive Strike's 0-cost copy).
+    #[cfg(test)]
+    fn history_course_dupe_self_copy_is_dupe(
+        version: sts2_core::GameVersion,
+        card_id: sts2_core::cards::CardId,
+    ) -> i32 {
+        crate::relics::dispatch::ensure_installed();
+        crate::cards::dispatch::install_default_registry();
+        let mut state = CombatState {
+            game_version: version,
+            ..CombatState::default()
+        };
+        let _enemy = history_course_setup(&mut state, 2);
+        state.combat_log.prev_round_last_attack_skill_played = Some((card_id, false, None));
+        let _ = sts2_core::relic_effects::dispatch_before_play_phase_start(&mut state);
+        assert_eq!(state.player.discard.len(), 1, "{version:?} {card_id:?}");
+        let copy = &state.cards[state.player.discard[0].0.get() as usize - 1];
+        assert_eq!(copy.card_id, card_id);
+        copy.combat_var(sts2_core::cards::VarKey::IsDupe)
+    }
+
+    /// GH #2041: from v0.113.1 `CardModel.CreateClone` on a dupe clones its
+    /// `DupeOf` (v0.113.1 CardModel.cs:2384-2390, v0.114.0 :2402-2408), so the
+    /// copy a HistoryCourse dupe of Anger / Adaptive Strike makes is an
+    /// ordinary card: played later it goes to discard, and HistoryCourse can
+    /// pick it. v0.111.0 clones `this` (CardModel.cs:2182-2194), so the copy
+    /// keeps `IsDupe`.
+    #[test]
+    fn listener_history_course_dupe_self_copy_is_dupe_only_before_v0113() {
+        use sts2_core::cards::CardId;
+        use sts2_core::GameVersion;
+        for card_id in [CardId::Anger, CardId::AdaptiveStrike] {
+            assert_eq!(
+                history_course_dupe_self_copy_is_dupe(GameVersion::V0_111_0, card_id),
+                1,
+                "v0.111.0 {card_id:?}: the copy inherits IsDupe"
+            );
+            for v in [GameVersion::V0_113_0, GameVersion::V0_114_0] {
+                assert_eq!(
+                    history_course_dupe_self_copy_is_dupe(v, card_id),
+                    0,
+                    "{v:?} {card_id:?}: the copy is a clone of the original"
+                );
+            }
+        }
     }
 
     /// Bead `sts2-rs-uh2mt`: a HistoryCourse dupe of an X-cost card (Whirlwind)
@@ -4693,6 +4832,35 @@ mod tests {
         rs.enter_room(Room::new(RoomType::Shop));
         rs.enter_room(Room::new(RoomType::Boss));
         assert_eq!(rs.gold, before, "post-latch room enters are no-ops");
+    }
+
+    /// GH #2054: a paid shop card removal is a merchant purchase too: C#
+    /// `MerchantEntry.OnTryPurchaseUnsynchronized` (v0.114.0
+    /// MerchantEntry.cs:116; v0.111.0 `MerchantCardRemovalEntry.
+    /// OnTryPurchaseWrapper`) fires `AfterItemPurchased(Cost)`, which
+    /// latches MawBank.
+    #[test]
+    fn listener_maw_bank_latches_on_paid_card_removal() {
+        crate::relics::dispatch::ensure_installed();
+        let mut rs = RunState::new();
+        rs.relics.push(RelicId::MawBank);
+        rs.gold = 200;
+        rs.master_deck
+            .push(unupgraded_card(sts2_core::cards::CardId::StrikeIronclad));
+        let mut inv = sts2_core::shop::ShopInventory::empty();
+        let result = sts2_core::shop::purchase_card_removal(&mut rs, &mut inv, 0);
+        assert!(
+            matches!(
+                result,
+                sts2_core::shop::PurchaseCardRemovalResult::Removed { .. }
+            ),
+            "{result:?}"
+        );
+        assert_eq!(
+            rs.relic_counters.get(&RelicId::MawBank).copied(),
+            Some(MAW_BANK_PURCHASED),
+            "the paid removal latches the relic"
+        );
     }
 
     /// A `gold_spent == 0` event (LordsParasol auto-purchase, free

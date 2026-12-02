@@ -27,12 +27,12 @@ use sts2_e2e::tokens::{self, TokCache};
 
 /// The weights file the host serves under `/e2e/` (the static build copies
 /// `sts2-pycli/data/e2e/<this>`).
-pub const E2E_FILE: &str = "allchar_e2e_d4500_ema0999.e2ew";
-/// The Fool's own student (GH #1535): a v0.113.0 net, served beside
+pub const E2E_FILE: &str = "allchar_e2e_d11000_ema0999.e2ew";
+/// The Fool's own student (GH #1535): a v0.114.0 net, served beside
 /// [`E2E_FILE`] and fetched only when a Fool run needs it.
-pub const E2E_FOOL_FILE: &str = "fool_e2e_d850_ema0996.e2ew";
-/// The build the Fool's student plays (the Fool is v0.113.0-only).
-pub const FOOL_GAME_VERSION: &str = "v0.113.0";
+pub const E2E_FOOL_FILE: &str = "fool_e2e_v0114_d1650_ema0996.e2ew";
+/// The build the Fool's student plays (the reworked Fool of v0.114.0).
+pub const FOOL_GAME_VERSION: &str = "v0.114.0";
 pub use sts2_e2e::env::CharacterId;
 
 /// Whether `character` is played by the Fool's net ([`E2E_FOOL_FILE`]).
@@ -51,12 +51,12 @@ pub fn file_for(character: CharacterId) -> &'static str {
     }
 }
 
-/// The build `character`'s student plays: v0.113.0 for the Fool, else
+/// The build `character`'s student plays: v0.114.0 for the Fool, else
 /// [`GAME_VERSION`].
 #[must_use]
 pub fn build_for(character: CharacterId) -> sts2_core::GameVersion {
     if is_fool(character) {
-        sts2_core::GameVersion::V0_113_0
+        sts2_core::GameVersion::V0_114_0
     } else {
         sts2_core::GameVersion::V0_111_0
     }
@@ -72,10 +72,10 @@ pub fn tables(net: &E2eNet) -> sts2_e2e::build::Scope {
 pub const DEFAULT_CHARACTER: &str = "Ironclad";
 /// The characters Instinct plays, for messages ("Ironclad, Silent, ...
 /// and Fool"), from `sts2_e2e::env::characters_for` (the Fool's net plays
-/// v0.113.0).
+/// v0.114.0).
 #[must_use]
 pub fn characters_label() -> String {
-    let names: Vec<&str> = sts2_e2e::env::characters_for(sts2_core::GameVersion::V0_113_0)
+    let names: Vec<&str> = sts2_e2e::env::characters_for(sts2_core::GameVersion::V0_114_0)
         .iter()
         .map(|c| sts2_wire::emit::names::character_str(*c))
         .collect();
@@ -92,7 +92,7 @@ pub fn characters_label() -> String {
 ///
 /// A character outside `sts2_e2e::env::CHARACTERS`.
 pub fn character(name: &str) -> Result<CharacterId, String> {
-    sts2_e2e::env::parse_character_for(name, sts2_core::GameVersion::V0_113_0).map_err(|_| {
+    sts2_e2e::env::parse_character_for(name, sts2_core::GameVersion::V0_114_0).map_err(|_| {
         trf(
             "Instinct plays {characters} only (not {name})",
             &[("characters", &characters_label()), ("name", &name)],
@@ -130,10 +130,10 @@ pub fn load(bytes: &[u8]) -> Result<Net, String> {
     }
 }
 
-/// The file a loaded net is served as: [`E2E_FOOL_FILE`] for a v0.113.0 net.
+/// The file a loaded net is served as: [`E2E_FOOL_FILE`] for a v0.114.0 net.
 #[must_use]
 pub fn file_of(net: &E2eNet) -> &'static str {
-    if net.build().ok() == Some(sts2_core::GameVersion::V0_113_0) {
+    if net.build().ok() == Some(sts2_core::GameVersion::V0_114_0) {
         E2E_FOOL_FILE
     } else {
         E2E_FILE
@@ -663,13 +663,14 @@ mod tests {
     /// Hexed cards Ethereal (2026-11-22) the d2500 net dies on floor 46 (the
     /// act-3 bosses) of `1SNVTCEXKR0Q`. The d4500 net (2026-11-23) wins
     /// `1SNVTCEXKR0G` and dies on floor 16 (the act-1 boss) of
-    /// `1SNVTCEXKR0Q` (its Ironclad DEV-1000 is 79.9%, d2500's 81.2%). Pinned natively
+    /// `1SNVTCEXKR0Q` (its Ironclad DEV-1000 is 79.9%, d2500's 81.2%). The
+    /// d11000 net (2026-12-02) wins both (Ironclad DEV-1000 83.6%). Pinned natively
     /// (no Python cross-check for this net yet): a change means the net or
     /// engine moved.
     #[test]
     fn greedy_attempt_matches_reference() {
         let Some(net) = shipped_net() else { return };
-        for (seed, won, floor) in [("1SNVTCEXKR0Q", false, 16), ("1SNVTCEXKR0G", true, 46)] {
+        for (seed, won, floor) in [("1SNVTCEXKR0Q", true, 46), ("1SNVTCEXKR0G", true, 46)] {
             let a = attempt(
                 &net,
                 CharacterId::Ironclad,
@@ -700,7 +701,7 @@ mod tests {
         // The Fool has its own net, on its own build (GH #1535).
         let fool = character("Fool").unwrap();
         assert_eq!(file_for(fool), E2E_FOOL_FILE);
-        assert_eq!(build_for(fool), sts2_core::GameVersion::V0_113_0);
+        assert_eq!(build_for(fool), sts2_core::GameVersion::V0_114_0);
         assert_eq!(file_for(character("Silent").unwrap()), E2E_FILE);
     }
 

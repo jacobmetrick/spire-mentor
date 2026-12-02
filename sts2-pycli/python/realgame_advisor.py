@@ -75,7 +75,7 @@ from realgame_control import BRIDGE_MESSAGE_TYPES, BugReportForward, ControlPlan
 from realgame_instinct import InstinctAdvisor, InstinctUnavailable
 from realgame_livetree import LiveRunTree
 from realgame_workbench_log import WorkbenchRunLogger
-from sts2_client import BETA_GAME_VERSIONS
+from sts2_client import BETA_GAME_VERSIONS, LEGACY_GAME_VERSION
 from sts2_hint.recommender import (
     CHANNEL_STABLE_IDX,
     CHOOSE_SKIP_STABLE_IDX,
@@ -1176,17 +1176,33 @@ LAST_COMBAT = LastCombat()
 
 def _room_entry_heal(state: dict[str, Any]) -> int:
     """HP that heals on entering the fight's room after the last out-of-fight
-    screen (the bench's ``_fight_start_hp`` entry): Pantograph's 25 on a boss
-    (``Pantograph.BeforeCombatStart``). Planisphere's +5 on a ``?`` room is left
-    out, as its own event page may already carry it. Twin of the native
-    ``serve.rs`` ``room_entry_heal`` (GH #1917, #1947)."""
-    if str(state.get("room_type") or "").lower() != "boss":
-        return 0
-    for r in (state.get("run_state") or {}).get("relics") or []:
-        rid = str((r or {}).get("id") or "")
-        if rid.upper().removeprefix("RELIC.") == "PANTOGRAPH" and not r.get("is_melted"):
-            return 25
-    return 0
+    screen (the bench's ``_fight_start_hp`` entry). Twin of the native
+    ``serve.rs`` ``room_entry_heal`` (GH #1917, #1947).
+
+    - Pantograph's 25 on a boss (``Pantograph.BeforeCombatStart``).
+    - Planisphere's 5 entering a room at a ``?`` map point
+      (``Planisphere.AfterRoomEntered``). From v0.111.0 only the point's first
+      room heals (``CurrentRoomCount <= 1``), so a fight an event button starts
+      (the point's second room) adds nothing: its event page already showed
+      the heal. v0.107.1 checks no room count. Needs the envelope's
+      ``map_point_type`` and ``room_count``; a mod before them adds nothing.
+    """
+    relics = [
+        str((r or {}).get("id") or "").upper().removeprefix("RELIC.")
+        for r in (state.get("run_state") or {}).get("relics") or []
+        if not (r or {}).get("is_melted")
+    ]
+    heal = 0
+    if str(state.get("room_type") or "").lower() == "boss" and "PANTOGRAPH" in relics:
+        heal += 25
+    count = state.get("room_count")
+    first_room = isinstance(count, int) and (
+        count <= 1 or envelope_game_version(state) == LEGACY_GAME_VERSION
+    )
+    at_unknown = str(state.get("map_point_type") or "").lower() == "unknown"
+    if at_unknown and first_room and "PLANISPHERE" in relics:
+        heal += 5
+    return heal
 
 
 class FightRunHp:

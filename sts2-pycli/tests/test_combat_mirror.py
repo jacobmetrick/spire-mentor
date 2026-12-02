@@ -1047,6 +1047,36 @@ def test_a_reshuffle_does_not_fail_a_parked_verify(tmp_path):
         mirror.reconcile(doctored)
 
 
+def test_a_turn_decision_drops_a_park_the_world_does_not_have(tmp_path):
+    """At a combat-turn decision, a mirror parked on a screen is reseeded.
+
+    Mayhem auto-plays the top of the draw pile, whose order the referee
+    hides, so the mirror's sampled order auto-played Havoc into Headbutt and
+    parked on Headbutt's select while the world stood at a plain play
+    decision. The reshuffle hid the piles from the parked verify, so the park
+    survived every reconcile and the fight stalled into a forfeit (Spire
+    Bench SB-instinct-000176).
+    """
+    from headless_eval import reconcile_for_a_turn
+
+    world = _choice_fixture()
+    mirror = _mirror(tmp_path)
+    mirror.seed(sts2_rs.state_to_dict(world))
+    _play_into_a_choice(world)
+    mirror.advance({"action": "play", "card_index": 0})
+    assert mirror.parked_choice() is not None
+
+    mirror._crossed_shuffle = True
+    resolved = sts2_rs.state_to_dict(world)
+    resolved["pending_choice"] = None
+    resolved["pending_play"] = None
+    resolved["deck"].pop("play_pile", None)
+
+    reconcile_for_a_turn(mirror, resolved)
+    assert mirror.alive
+    assert mirror.state.pending_choice() is None, "the turn must be read off the world's board"
+
+
 def test_a_partial_multi_pick_is_finalized_not_left_open(tmp_path):
     """A world that picks fewer than ``max_select`` still lands on a closed
     choice.
@@ -1772,3 +1802,24 @@ def test_toasty_mittens_turn_start_screen_keeps_its_strength(tmp_path):
 
     diffs = diff_observables(sts2_rs.state_to_dict(mirror.state), sts2_rs.state_to_dict(world))
     assert diffs == []
+
+
+def test_the_interactive_picks_switch_reaches_the_mirror(
+    tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """GH #1998: a host that pauses for Entropy's turn-start pick tells the
+    mirror at construction; the latch alone missed the first Entropy turn
+    after a Tyranny pick (seed 180000884)."""
+    monkeypatch.delenv("STS2_INTERACTIVE_TURN_START_PICKS", raising=False)
+    assert not _mirror(tmp_path)._core.interactive_turn_start_picks
+    monkeypatch.setenv("STS2_INTERACTIVE_TURN_START_PICKS", "1")
+    assert _mirror(tmp_path)._core.interactive_turn_start_picks
+
+
+def test_a_real_game_mirror_pauses_for_turn_start_picks_without_the_switch(
+    tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """GH #1998: the real game always opens Entropy's pick as a screen."""
+    monkeypatch.delenv("STS2_INTERACTIVE_TURN_START_PICKS", raising=False)
+    mirror = CombatMirror(HONEST, log_path=tmp_path / "d.jsonl", turn_start_picks=True)
+    assert mirror._core.interactive_turn_start_picks

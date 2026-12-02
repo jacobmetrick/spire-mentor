@@ -154,18 +154,6 @@ pub fn rampage_growth_as_var(state: &mut CombatState) {
     }
 }
 
-/// Store the max energy the engine would (GH #1701): the board carries C#'s
-/// `PlayerCombatState.MaxEnergy`, which counts Paels Flesh's +1 from turn 3,
-/// while the engine grants that energy at turn start and stores max energy
-/// without it, which is what the student's features read.
-pub fn engine_max_energy(state: &mut CombatState) {
-    let paels = sts2_content::relics::shop_event::paels_flesh_max_energy_bonus(state);
-    if paels != 0 {
-        let stored = (i32::from(state.player.max_energy) - paels).max(0);
-        state.player.max_energy = i8::try_from(stored).unwrap_or(i8::MAX);
-    }
-}
-
 /// Give each enemy's buff or debuff telegraph the amount its current move
 /// declares (GH #1657). The game shows a buff or debuff without a number,
 /// so a board rebuilds it with amount 0; the engine the student trained on
@@ -666,6 +654,8 @@ pub fn transplant_hidden(
         dst.zero_cost_attacks_played_this_turn = src.zero_cost_attacks_played_this_turn;
         dst.card_plays_finished_this_turn = src.card_plays_finished_this_turn;
         dst.card_plays_finished_last_player_turn = src.card_plays_finished_last_player_turn;
+        dst.card_plays_finished_player_side = src.card_plays_finished_player_side;
+        dst.card_plays_started_player_side = src.card_plays_started_player_side;
         // Within a turn the count only grows, so the wire's (the host
         // discloses it) must not be overwritten by a mirror that missed a
         // discard before the first screen (Whispering Earring's turn-1
@@ -685,7 +675,14 @@ pub fn transplant_hidden(
         // it rides the wire (`bound_card_played_this_turn`).
         dst.bound_cards_afflicted_by_chains_this_turn =
             src.bound_cards_afflicted_by_chains_this_turn;
-        dst.player_card_plays_this_combat = src.player_card_plays_this_combat;
+        // Gold Axe's multiplier. Never falls within a combat: the wire's
+        // `card_plays_finished_this_combat` when the host sends it, else the
+        // mirror's running count. A mirror started at the fight's first
+        // screen missed Whispering Earring's turn-1 auto-plays (corpus seeds
+        // 180000541, 180001899: Gold Axe short by exactly their count).
+        dst.player_card_plays_this_combat = dst
+            .player_card_plays_this_combat
+            .max(src.player_card_plays_this_combat);
         dst.ethereal_cards_played_this_combat = src.ethereal_cards_played_this_combat;
         dst.exhaust_sweep_ethereal = src.exhaust_sweep_ethereal;
         dst.joss_paper_ethereal_count = src.joss_paper_ethereal_count;
@@ -1635,6 +1632,133 @@ pub const fn has_suspended_walk(state: &CombatState) -> bool {
         || state.pending_enemy_exec_resume.is_some()
 }
 
+/// The piles a suspended-screen redeal moves cards between: the state's
+/// pile and the wire's name for it.
+const REDEAL_PILES: [(PileKind, &str); 4] = [
+    (PileKind::Hand, "hand"),
+    (PileKind::Draw, "draw_pile"),
+    (PileKind::Discard, "discard_pile"),
+    (PileKind::Exhaust, "exhaust_pile"),
+];
+
+fn redeal_pile(st: &CombatState, kind: PileKind) -> Vec<CardUid> {
+    match kind {
+        PileKind::Hand => st.player.hand.to_vec(),
+        PileKind::Draw => st.player.draw.to_vec(),
+        PileKind::Discard => st.player.discard.to_vec(),
+        _ => st.player.exhaust.to_vec(),
+    }
+}
+
+/// Each card of a wire pile as the board shows it ([`crate::mirror::card_key`]).
+fn redeal_keys(wire: &Value, pile: &str) -> Vec<Value> {
+    crate::py::list(crate::py::get(wire, "deck"), pile)
+        .iter()
+        .map(crate::mirror::card_key)
+        .collect()
+}
+
+/// Move the carried fight's own card instances into the piles the world
+/// shows them in: hand, draw, discard and exhaust, in the world's order.
+///
+/// For a screen the fight is suspended on after a draw: Photon Cut draws,
+/// then puts a hand card on top; a turn-start select (the TO_EXHAUST
+/// screens) opens after the turn's draw. When the world withholds the draw
+/// order (the referee's sorted `draw_pile`, the live game), the mirror drew
+/// from its own guess of the pile and holds a different hand. Rebuilding from
+/// the wire deletes the suspended play or turn walk and leaves the parked
+/// choice naming the wrong cards, so the world's options cannot be located
+/// and the mirror is dropped at the one decision it exists for. The cards are
+/// the same instances, only dealt differently: this moves them, keeping each
+/// card's hidden state, and points the open choice's options at the cards now
+/// in their places.
+///
+/// `carried_wire` is `carried` emitted (its piles in the state's order),
+/// `world_wire` the world's board; cards match on what the board shows of
+/// them (id, upgrade, cost, enchantment, flags such as a per-copy Ethereal).
+/// Returns false, changing nothing, unless the world's four piles hold
+/// exactly the carried fight's cards and every pile keeps its size.
+pub fn redeal_piles(carried: &mut CombatState, carried_wire: &Value, world_wire: &Value) -> bool {
+    let old: Vec<Vec<CardUid>> = REDEAL_PILES
+        .iter()
+        .map(|(k, _)| redeal_pile(carried, *k))
+        .collect();
+    let mine: Vec<Vec<Value>> = REDEAL_PILES
+        .iter()
+        .map(|(_, n)| redeal_keys(carried_wire, n))
+        .collect();
+    let want: Vec<Vec<Value>> = REDEAL_PILES
+        .iter()
+        .map(|(_, n)| redeal_keys(world_wire, n))
+        .collect();
+    if (0..4).any(|p| old[p].len() != mine[p].len() || old[p].len() != want[p].len()) {
+        return false;
+    }
+    let key_of = |u: CardUid| -> Option<&Value> {
+        (0..4).find_map(|p| old[p].iter().position(|x| *x == u).map(|i| &mine[p][i]))
+    };
+    let mut used: Vec<CardUid> = Vec::new();
+    let mut new: Vec<Vec<CardUid>> = Vec::with_capacity(4);
+    for p in 0..4 {
+        let mut pile = Vec::with_capacity(want[p].len());
+        for (i, key) in want[p].iter().enumerate() {
+            let fits = |u: &CardUid| !used.contains(u) && key_of(*u) == Some(key);
+            // The card already there, then one already in this pile, then
+            // any card of the four piles.
+            let pick = old[p]
+                .get(i)
+                .filter(|u| fits(u))
+                .or_else(|| old[p].iter().find(|u| fits(u)))
+                .or_else(|| old.iter().flatten().find(|u| fits(u)))
+                .copied();
+            let Some(u) = pick else {
+                return false;
+            };
+            used.push(u);
+            pile.push(u);
+        }
+        new.push(pile);
+    }
+    let ids: Vec<(CardUid, sts2_core::cards::CardId, bool)> = carried
+        .cards
+        .iter()
+        .map(|c| (c.uid, c.card_id, c.upgraded))
+        .collect();
+    // The open choice's options name a card by uid and pile: one whose card
+    // left that pile now names the card dealt into its place.
+    if let Some(choice) = carried.pending_choice.as_mut() {
+        for opt in &mut choice.options {
+            let (Some(u), Some(kind)) = (opt.card_uid, opt.source_pile) else {
+                continue;
+            };
+            let Some(p) = REDEAL_PILES.iter().position(|(k, _)| *k == kind) else {
+                continue;
+            };
+            if new[p].contains(&u) {
+                continue;
+            }
+            let Some(i) = old[p].iter().position(|x| *x == u) else {
+                continue;
+            };
+            let v = new[p][i];
+            opt.card_uid = Some(v);
+            if let Some(&(_, id, upgraded)) = ids.iter().find(|(x, _, _)| *x == v) {
+                opt.card_id = id;
+                opt.upgraded = upgraded;
+            }
+        }
+    }
+    let [hand, draw, discard, exhaust]: [Vec<CardUid>; 4] = match new.try_into() {
+        Ok(piles) => piles,
+        Err(_) => return false,
+    };
+    carried.player.hand = SmallVec::from_vec(hand);
+    carried.player.draw = SmallVec::from_vec(draw);
+    carried.player.discard = SmallVec::from_vec(discard);
+    carried.player.exhaust = SmallVec::from_vec(exhaust);
+    true
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1804,25 +1928,6 @@ mod tests {
         };
         assert_eq!(run(true), vec![Some(1), Some(0)], "Hexed: the carry wins");
         assert_eq!(run(false), vec![Some(1), Some(1)], "no Hex: the board wins");
-    }
-
-    #[test]
-    fn paels_flesh_leaves_the_stored_max_energy_from_turn_three() {
-        let mut s = CombatState::default();
-        s.relics.push(sts2_core::Relic {
-            id: std::num::NonZeroU32::new(1).expect("nz"),
-            kind: sts2_core::RelicKind::PaelsFlesh,
-            counter: 0,
-            is_wax: false,
-            is_melted: false,
-        });
-        s.player.max_energy = 4; // C#'s MaxEnergy
-        s.round = 2;
-        engine_max_energy(&mut s);
-        assert_eq!(s.player.max_energy, 4, "no bonus before turn 3");
-        s.round = 3;
-        engine_max_energy(&mut s);
-        assert_eq!(s.player.max_energy, 3);
     }
 
     #[test]
@@ -2104,6 +2209,39 @@ mod tests {
         transplant_hidden(&mut blind, &seen, carry()).expect("transplants");
         assert_eq!(
             blind.player.generated_cards_this_combat, 3,
+            "an older host sends nothing"
+        );
+    }
+
+    /// Corpus seeds 180000541 and 180001899 (GH #1907): Whispering Earring
+    /// auto-played cards before the fight's first screen, so the mirror's
+    /// running play count missed them and Gold Axe hit short by their count.
+    /// The host's count wins over a mirror that counts fewer; a mirror that
+    /// counted more (an older host sends nothing) keeps its own.
+    #[test]
+    fn the_wires_finished_play_count_survives_a_mirror_that_missed_the_auto_plays() {
+        let carry = || Carry {
+            enemy_slots: Some(Vec::new()),
+            rng: false,
+            relic_counters: Vec::new(),
+            power_counters: Vec::new(),
+            turn_history: false,
+        };
+        let mut carried = CombatState::default();
+        carried.combat_log.player_card_plays_this_combat = 1;
+        let mut fresh = CombatState::default();
+        fresh.combat_log.player_card_plays_this_combat = 4;
+        transplant_hidden(&mut fresh, &carried, carry()).expect("transplants");
+        assert_eq!(
+            fresh.combat_log.player_card_plays_this_combat, 4,
+            "Gold Axe counts the three auto-plays"
+        );
+        let mut seen = CombatState::default();
+        seen.combat_log.player_card_plays_this_combat = 5;
+        let mut blind = CombatState::default();
+        transplant_hidden(&mut blind, &seen, carry()).expect("transplants");
+        assert_eq!(
+            blind.combat_log.player_card_plays_this_combat, 5,
             "an older host sends nothing"
         );
     }

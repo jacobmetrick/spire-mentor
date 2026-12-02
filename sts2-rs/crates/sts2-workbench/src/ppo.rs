@@ -56,7 +56,8 @@ pub fn champion_file(character: &str) -> Result<&'static str, String> {
 }
 
 /// Build the policy for `character` from the ONNX bytes, at the encoder
-/// schema its manifest entry records (`features_for`).
+/// schema its manifest entry records (`champion_features`: the bytes are the
+/// champion file, never the `STS2_RUNAI_PPO` override, GH #1949).
 ///
 /// # Errors
 /// An unknown character, or tract's error text for an unloadable export.
@@ -64,7 +65,7 @@ pub fn load(character: &str, bytes: &[u8]) -> Result<Net, String> {
     let cid = rmx::character_from_str(character)?;
     #[cfg(feature = "ppo")]
     {
-        let features = sts2_runai::ppo::net::features_for(cid);
+        let features = sts2_runai::ppo::net::champion_features(cid);
         PpoPolicy::from_bytes_with(bytes, features).map(std::rc::Rc::new)
     }
     #[cfg(not(feature = "ppo"))]

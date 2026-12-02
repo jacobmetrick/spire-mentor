@@ -408,7 +408,9 @@ pub fn classify_surface(phase: &str, actions: &[Value]) -> Option<&'static str> 
 pub fn mask_rejectable(rm: &RunManager, phase: &str, actions: Vec<Value>) -> Vec<Value> {
     if rm.deck_select_cancelable() {
         // GH #1790: Smith's and Cook's cancel on a `deck_select_screens` run
-        // is never offered (no kind names it).
+        // is never offered (no kind names it), nor a reward-screen card
+        // removal's (GH #2087): the student declines it with
+        // `skip_reward` / `proceed_rewards` instead.
         let masked: Vec<Value> = actions
             .iter()
             .filter(|a| action_name(a) != "confirm_deck_selection")
@@ -2114,5 +2116,41 @@ mod claws_tests {
         let ids: Vec<CardId> = rm.run_state.master_deck.iter().map(|c| c.card_id).collect();
         assert_eq!(&ids[..2], &[CardId::StrikeIronclad, CardId::DefendIronclad]);
         assert!(ids[2..].iter().all(|&c| c == CardId::Maul));
+    }
+}
+
+#[cfg(test)]
+mod reward_removal_tests {
+    use super::*;
+    use sts2_core::run_manager::RunAction;
+    use sts2_core::runstate::ScreenReward;
+
+    /// GH #2087: a card removal taken off the reward screen is cancelable in
+    /// the engine, but the student declines it with `skip_reward` instead: its
+    /// select offers only the removals, and the decision tokenizes. The
+    /// screen is empty while the pick is open (`Phase::Rewards`, no entries).
+    #[test]
+    fn a_taken_reward_removal_offers_no_cancel_and_tokenizes() {
+        let mut rm = new_run(7);
+        rm.run_state.reward_screen = true;
+        rm.debug_clear_pending_choices();
+        rm.debug_open_reward_screen(vec![ScreenReward::CardRemoval(1)]);
+        rm.take_action(RunAction::TakeReward { idx: 0 });
+        assert!(rm.deck_select_cancelable());
+        assert!(rm.reward_screen().is_none());
+        let mut env = E2eEnv::over_run(rm, 7);
+        let Step::Decision(d) = env.reset() else {
+            panic!("a decision");
+        };
+        assert!(!d.actions.is_empty());
+        assert!(
+            d.actions
+                .iter()
+                .all(|a| action_name(a) == "remove_deck_card"),
+            "{:?}",
+            d.actions
+        );
+        let mut cache = crate::tokens::TokCache::new();
+        crate::tokens::encode(&d, env.rm(), &mut cache).expect("tokenizes");
     }
 }

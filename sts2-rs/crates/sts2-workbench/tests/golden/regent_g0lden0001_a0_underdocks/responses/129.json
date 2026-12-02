@@ -682,7 +682,7 @@
   },
   {
    "act": 1,
-   "best_label": "Venerate",
+   "best_label": "Spoils of Battle",
    "best_line": [],
    "best_mean_hp": null,
    "best_win_prob": 1.0,
@@ -692,7 +692,7 @@
    "idx": 50,
    "is_blunder": false,
    "matched_best": false,
-   "message": "Turn 2: Defend instead of Venerate dropped P(win) 100%→100% (−0 pts)",
+   "message": "Turn 2: Defend instead of Spoils of Battle dropped P(win) 100%→100% (−0 pts)",
    "n_actions": 5,
    "node_id": 50,
    "played_label": "Defend",

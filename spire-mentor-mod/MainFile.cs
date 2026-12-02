@@ -11,6 +11,7 @@ using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.AutoSlay.Helpers;
 using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Multiplayer;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.RestSite;
@@ -949,11 +950,58 @@ public static class SimCardSelectContext
     public static Player? ChoicePlayer;
     public static PlayerChoiceOptions ChoiceOptions;
 
+    /// <summary>
+    /// Rebuilds a hand selection's options from the live hand (GH #2098).
+    /// Without a selector the game builds them after
+    /// <c>SignalPlayerChoiceBegun</c> (v0.111.0 CardSelectCmd.cs:833-839
+    /// FromHand, :925-930 FromHandForUpgrade); with one it builds them before.
+    /// A turn-start pick pauses setup at that signal and <c>StartTurn</c> runs
+    /// <c>AfterSideTurnStart</c> meanwhile, so the cards Big Hat and Crossbow
+    /// add there are on Gambling Chip's screen when played by hand.
+    /// <see cref="SimCardSelector"/> rebuilds the list after its own signal.
+    /// Null for the entry points whose caller passes the options in.
+    /// </summary>
+    public static Func<List<MegaCrit.Sts2.Core.Models.CardModel>>? LiveHandOptions;
+
+    /// <summary>Take <see cref="LiveHandOptions"/>, clearing it for the next selection.</summary>
+    public static Func<List<MegaCrit.Sts2.Core.Models.CardModel>>? ConsumeLiveHandOptions()
+    {
+        var v = LiveHandOptions;
+        LiveHandOptions = null;
+        return v;
+    }
+
+    // The list each hand entry point builds once its signal returns:
+    // FromHand's Where(filter ?? all) (FromHandForDiscard passes its filter
+    // through), FromHandForUpgrade's IsUpgradable.
+    private static Func<List<MegaCrit.Sts2.Core.Models.CardModel>>? HandOptionsBuilder(
+        object?[]? args, string entryPoint, Player? player)
+    {
+        if (player == null)
+        {
+            return null;
+        }
+        var hand = PileType.Hand;
+        switch (entryPoint)
+        {
+            case "FromHand":
+            case "FromHandForDiscard":
+                Func<MegaCrit.Sts2.Core.Models.CardModel, bool>? filter =
+                    args?.OfType<Func<MegaCrit.Sts2.Core.Models.CardModel, bool>>().FirstOrDefault();
+                return () => hand.GetPile(player).Cards.Where(c => filter == null || filter(c)).ToList();
+            case "FromHandForUpgrade":
+                return () => hand.GetPile(player).Cards.Where(c => c.IsUpgradable).ToList();
+            default:
+                return null;
+        }
+    }
+
     /// <summary>Capture <see cref="ChoiceContext"/> from an entry point's arguments.</summary>
     public static void SetChoice(object?[]? args, string entryPoint)
     {
         ChoiceContext = args?.OfType<PlayerChoiceContext>().FirstOrDefault();
         ChoicePlayer = args?.OfType<Player>().FirstOrDefault();
+        LiveHandOptions = HandOptionsBuilder(args, entryPoint, ChoicePlayer);
         // The hand selections cancel queued card plays (CardSelectCmd.cs:837,
         // :928; FromHandForDiscard goes through FromHand); the rest signal None.
         ChoiceOptions = entryPoint is "FromHand" or "FromHandForDiscard" or "FromHandForUpgrade"

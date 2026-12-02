@@ -58,6 +58,7 @@ pub fn ironclad_content_callbacks() -> ContentCallbacks {
         ),
         generate_extra_combat_card_reward: Some(generate_extra_combat_card_reward),
         roll_hook_card_reward: Some(roll_hook_card_reward),
+        roll_event_card_reward: Some(roll_event_card_reward),
         generate_boss_relic_pool: Some(generate_boss_relic_pool),
         setup_boss_relic_ancient: Some(setup_boss_relic_ancient),
         generate_treasure_relic_pools: Some(generate_treasure_relic_pools),
@@ -1458,6 +1459,80 @@ pub fn roll_hook_card_reward(rs: &mut RunState, room: RoomType) -> sts2_core::ru
     let character = rs.character_id;
     let cards = crate::cards::spec_index::roll_card_reward_cards(rs, opts, character);
     sts2_core::runstate::CardReward::from_cards(&cards)
+}
+
+/// Populate an event's or relic's own `CardReward` from its creation
+/// options: `CardFactory.CreateForReward(player, OptionCount, options)`, then
+/// `TryModifyCardRewardOptions` (`IsCardReward`) and any `AfterGenerated`
+/// (`CardReward.Populate`, `CardReward.cs:154-174`, v0.114.0; same in
+/// v0.111.0 and v0.113.1). The event or relic calls it for the first offer
+/// and the run loop again for a Driftwood reroll (`CardReward.Reroll`
+/// populates from `RerollOptions`, the same options), so the two draw alike
+/// (GH #2061). The returned reward carries its reroll recipe.
+pub fn roll_event_card_reward(
+    rs: &mut RunState,
+    roll: sts2_core::runstate::EventCardRoll,
+) -> sts2_core::runstate::CardReward {
+    use crate::cards::spec_index as si;
+    use sts2_core::runstate::EventCardRoll as R;
+    let cards = match roll {
+        R::Colorless => {
+            let ids = si::roll_colorless_reward_options_no_upgrade(rs, 3);
+            let cards: Vec<sts2_core::Card> = ids
+                .into_iter()
+                .filter_map(|id| si::card_pod_from_id(id, false))
+                .collect();
+            rs.offer_card_slate(cards, true)
+        }
+        R::CharacterNoUpgrade => {
+            let cards = si::roll_noncombat_card_reward_cards_no_upgrade(rs, 3);
+            rs.offer_card_slate(cards, true)
+        }
+        R::UniformRarity {
+            pool,
+            rarity,
+            count,
+            upgrade_roll,
+            pool_mods,
+        } => {
+            let cards = si::roll_uniform_rarity_reward_cards_with(
+                rs,
+                pool,
+                si::reward_rarity_to_card_rarity(rarity),
+                usize::from(count),
+                pool_mods,
+                upgrade_roll,
+                None,
+            );
+            rs.offer_card_slate(cards, true)
+        }
+        R::CrystalSphere { rarity } => {
+            // The event's Rng, left where the set's populates (and any
+            // earlier reroll) left it (`WithRngOverride(rng)`).
+            let Some(mut rng) = rs.crystal_sphere_reward_rng.take() else {
+                return sts2_core::runstate::CardReward::empty();
+            };
+            let character = rs.character_id;
+            let cards = si::roll_uniform_rarity_reward_cards(
+                rs,
+                character,
+                si::reward_rarity_to_card_rarity(rarity),
+                crate::events::crystal_sphere::CARD_REWARD_OPTIONS,
+                true,
+                Some(&mut rng),
+            );
+            rs.crystal_sphere_reward_rng = Some(rng);
+            rs.offer_card_slate(cards, true)
+        }
+        R::FutureOfPotions { rarity, card_type } => {
+            crate::events::act2_hive_wave_b::roll_future_of_potions_slate(
+                rs,
+                si::reward_rarity_to_card_rarity(rarity),
+                card_type,
+            )
+        }
+    };
+    sts2_core::runstate::CardReward::from_cards(&cards).with_reroll(roll)
 }
 
 /// Offer up to 3 boss-relic choices from `run_state.boss_relic_pool`

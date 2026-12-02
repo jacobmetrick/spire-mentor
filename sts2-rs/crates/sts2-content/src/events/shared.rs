@@ -7,8 +7,8 @@
 
 use sts2_core::events::{BattlewornDummySetting, EventCombatRequest, EventEncounter};
 use sts2_core::{
-    CardReward, EventId, EventOptionInfo, EventOutcome, EventVarSpec, PotionReward, RelicId,
-    RelicReward, Reward, RunState,
+    EventId, EventOptionInfo, EventOutcome, EventVarSpec, PotionReward, RelicId, RelicReward,
+    Reward, RunState,
 };
 
 use super::{
@@ -929,7 +929,7 @@ pub const BYRDONIS_NEST: EventSpec = EventSpec {
 const COLORFUL_PHILOSOPHERS_STREAM: &str = "COLORFUL_PHILOSOPHERS";
 
 /// `CardsVar(3)` — options per card reward (`ColorfulPhilosophers.cs:27`).
-const COLORFUL_PHILOSOPHERS_CARDS: usize = 3;
+const COLORFUL_PHILOSOPHERS_CARDS: u8 = 3;
 
 /// C# `CardPoolColorOrder` (`ColorfulPhilosophers.cs:18-25`), one option per
 /// pool, in this order.
@@ -988,20 +988,24 @@ fn colorful_philosophers_offer(
     state: &mut RunState,
     pool: sts2_core::potions::CharacterId,
 ) -> EventOutcome {
-    use crate::cards::CardRarity;
-    for rarity in [CardRarity::Common, CardRarity::Uncommon, CardRarity::Rare] {
-        let cards = crate::cards::spec_index::roll_uniform_rarity_reward_cards(
+    use sts2_core::card_rewards::RewardRarity;
+    // Each reward keeps its options for a Driftwood reroll (GH #2061).
+    for rarity in [
+        RewardRarity::Common,
+        RewardRarity::Uncommon,
+        RewardRarity::Rare,
+    ] {
+        let reward = crate::run_callbacks::roll_event_card_reward(
             state,
-            pool,
-            rarity,
-            COLORFUL_PHILOSOPHERS_CARDS,
-            false,
-            None,
+            sts2_core::runstate::EventCardRoll::UniformRarity {
+                pool,
+                rarity,
+                count: COLORFUL_PHILOSOPHERS_CARDS,
+                upgrade_roll: true,
+                pool_mods: false,
+            },
         );
-        let cards = state.offer_card_slate(cards, true);
-        state
-            .pending_rewards
-            .push(Reward::Card(CardReward::from_cards(&cards)));
+        state.pending_rewards.push(Reward::Card(reward));
     }
     EventOutcome::finished(format!("The philosophers offer {pool:?} cards."))
 }
@@ -1536,8 +1540,10 @@ fn doors_dark(state: &mut RunState) -> EventOutcome {
     // — the player REMOVES one deck card. The old `Reward::Card(empty)` push
     // surfaced a 3-card ADD choice (the semantic opposite), diverging deck
     // size/contents from C#. Queue a single removal pick instead. Bead
-    // `sts2-rs-RP27`.
-    state.pending_rewards.push(Reward::RemoveCard { count: 1 });
+    // `sts2-rs-RP27`. A plain select, not a `CardRemovalReward`: no manual
+    // confirmation (a lone removable card goes at once) and no cancel
+    // (GH #2087).
+    let _ = state.remove_cards_from_deck(1);
     EventOutcome::finished("Remove 1 card.")
 }
 
@@ -3304,14 +3310,22 @@ mod tests {
     #[test]
     fn doors_dark_offers_one_removal_not_a_card_add() {
         let mut rs = RunState::new();
+        rs.interactive_card_removal = true;
+        rs.master_deck = [
+            sts2_core::cards::CardId::StrikeIronclad,
+            sts2_core::cards::CardId::DefendIronclad,
+        ]
+        .into_iter()
+        .map(|id| crate::cards::spec_index::card_pod_from_id(id, false).expect("pod"))
+        .collect();
         let before = rs.master_deck.len();
         (DOORS_OF_LIGHT_AND_DARK.options[1].handler)(&mut rs);
         assert_eq!(rs.master_deck.len(), before, "dark door adds no card");
-        assert_eq!(
-            rs.pending_rewards,
-            vec![Reward::RemoveCard { count: 1 }],
-            "dark door is a removal, not a card reward"
-        );
+        assert!(rs.pending_rewards.is_empty(), "not a card reward");
+        // A plain `FromDeckForRemoval(1)`, not a `CardRemovalReward`: no
+        // manual confirmation (GH #2087).
+        assert_eq!(rs.pending_deck_removals, 1, "one removal pick");
+        assert!(!rs.deck_pick_manual_confirm);
     }
 
     #[test]

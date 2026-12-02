@@ -1,11 +1,11 @@
 {
- "agreed": false,
+ "agreed": true,
  "available": true,
- "band": "differed",
+ "band": "matched",
  "brain": "ppo",
- "champion_label": "Choose: Dive into the Water",
- "champion_prob": 0.9922,
- "margin": 0.9844,
- "your_label": "Choose: Grab the Sword",
- "your_prob": 0.0078
+ "champion_label": "Map → (3,4)",
+ "champion_prob": 1.0,
+ "margin": 0.0,
+ "your_label": "Map → (3,4)",
+ "your_prob": 1.0
 }

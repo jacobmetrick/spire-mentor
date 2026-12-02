@@ -994,6 +994,14 @@ pub fn combat_state_to_value(state: &CombatState) -> Result<Value, EmitError> {
         if let Some(armed) = sts2_core::relic_effects::relic_armed(state, r) {
             set(&mut rd, "armed", armed);
         }
+        // GH #1922: the icon's state (C# `RelicModel.Status`), as the host's
+        // `player.relics[].status` spells it. Omitted while `normal`, so the
+        // wire of a fight with no pulsing or greyed-out relic is unchanged.
+        // Derived from `counter`, so the parser does not read it back.
+        let status = sts2_core::relic_status::combat_relic_display(state, r).status;
+        if status != sts2_core::relic_status::RelicStatus::Normal {
+            set(&mut rd, "status", status.as_str());
+        }
         relics_list.push(Value::Object(rd));
     }
     player.insert("relics".to_owned(), Value::Array(relics_list));
@@ -4587,6 +4595,22 @@ mod tests {
             let _ = s.spend_card_play_stars(1);
             let v = combat_state_to_value(&s).expect("serializes");
             assert_eq!(relic_dict(&v, "MINI_REGENT")["armed"], false);
+        }
+
+        /// GH #1922: the icon status rides the wire while it is not `normal`.
+        /// Kunai pulses one Attack before its third; Lizard Tail greys out once
+        /// used; a plain icon carries no key.
+        #[test]
+        fn relic_status_on_the_wire() {
+            let mut s = board(GameVersion::V0_111_0);
+            relic(&mut s, RelicKind::Kunai, 1);
+            relic(&mut s, RelicKind::LizardTail, 1);
+            let v = combat_state_to_value(&s).expect("serializes");
+            assert!(relic_dict(&v, "KUNAI").get("status").is_none());
+            assert_eq!(relic_dict(&v, "LIZARD_TAIL")["status"], "disabled");
+            s.relics.iter_mut().next().expect("kunai").counter = 2;
+            let v = combat_state_to_value(&s).expect("serializes");
+            assert_eq!(relic_dict(&v, "KUNAI")["status"], "active");
         }
 
         /// Regalite's once-per-turn latch is a v0.111.0 thing; v0.107.1's

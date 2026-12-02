@@ -50,6 +50,7 @@ import sys
 from collections import Counter
 from typing import Any
 
+import oracle_cache
 import sts2_client
 import sts2_rs  # type: ignore[import-not-found]
 from parity_fuzz import (
@@ -1123,8 +1124,8 @@ def _trial_signature(r: dict) -> str:
 # seconds.
 #
 # Invalidation rides the cache NAMESPACE — a content hash of what DEFINES the
-# C# oracle's behavior: the IL-patched ``lib/*.dll`` game DLLs (game version +
-# headless patch) and the C# harness SOURCE (``src/**/*.cs`` — the
+# C# oracle's behavior: the vendored ``lib/*.dll`` game DLLs (the game
+# version) and the C# harness SOURCE (``src/**/*.cs`` — the
 # decision/serialization logic). Any change to either → new namespace →
 # automatic full re-record, so Rust is never diffed against a stale truth (the
 # oracle analogue of ``assert_wheel_fresh``'s stale-wheel gate). Trials key on
@@ -1151,17 +1152,6 @@ _TRACE_FORMAT = 1
 
 #: Repo root of sts2-pycli (…/python/parity_audit.py → …/).
 _PYCLI_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-
-
-def _hash_file_into(h: hashlib._Hash, path: str) -> bool:
-    """Stream ``path`` into ``h``; return True iff the file was read."""
-    try:
-        with open(path, "rb") as f:
-            for chunk in iter(lambda: f.read(1 << 20), b""):
-                h.update(chunk)
-        return True
-    except OSError:
-        return False
 
 
 def _game_version(game_version: str | None) -> str:
@@ -1192,9 +1182,7 @@ def cs_version_namespace(root: str | None = None, game_version: str | None = Non
     (``sts2_client.GAME_VERSION`` ← ``STS2_GAME_VERSION``). The hash covers
     what determines the oracle's behavior:
       * the game version itself, so two builds can never share a namespace;
-      * ``lib/<version>/*.dll`` — that build's vendored, IL-patched game DLLs
-        (game version + the headless patch, since ``sts2.dll`` is shipped
-        already patched);
+      * ``lib/<version>/*.dll`` — that build's vendored game DLLs;
       * ``src/**/*.cs`` / ``*.csproj`` — the C# harness source (the
         decision/serialization logic that produces the trace), EXCLUDING
         ``bin/``/``obj/`` build output.
@@ -1210,33 +1198,11 @@ def cs_version_namespace(root: str | None = None, game_version: str | None = Non
     """
     base = root or _PYCLI_ROOT
     version = _game_version(game_version)
-    files: list[str] = []
-    libdir = _oracle_lib_dir(base, version)
-    if os.path.isdir(libdir):
-        files += [os.path.join(libdir, n) for n in os.listdir(libdir) if n.endswith(".dll")]
-    srcdir = os.path.join(base, "src")
-    for dirpath, dirnames, filenames in os.walk(srcdir):
-        dirnames[:] = [d for d in dirnames if d not in ("bin", "obj")]
-        # ``.cs`` is the harness logic; ``.csproj`` carries runtime config that
-        # changes the oracle's BEHAVIOR (the `RollForward` policy decides whether
-        # the app runs on a .NET runtime where Harmony can install its patches at
-        # all — on CoreCLR 10+ every patch silently no-ops, degrading the whole
-        # oracle). So the project file is part of the oracle version too.
-        files += [os.path.join(dirpath, fn) for fn in filenames if fn.endswith((".cs", ".csproj"))]
-
-    h = hashlib.sha256()
-    h.update(f"game_version={version}".encode())
-    h.update(b"\0")
-    hashed = 0
-    # Sort by path-relative-to-base so the order is identical across checkouts.
-    for p in sorted(files, key=lambda q: os.path.relpath(q, base)):
-        rel = os.path.relpath(p, base)
-        h.update(rel.encode())
-        h.update(b"\0")
-        if _hash_file_into(h, p):
-            hashed += 1
-        h.update(b"\0")
-    return f"{version}-{h.hexdigest()[:16]}" if hashed else ""
+    # One definition, shared with the oracle client's record/replay cache
+    # (GH #1466). ``.csproj`` is in it because it carries runtime config that
+    # changes the oracle's BEHAVIOR (the `RollForward` policy decides whether
+    # Harmony can install its patches at all on the .NET runtime it lands on).
+    return oracle_cache.namespace(base, version, _oracle_lib_dir(base, version))
 
 
 def assert_oracle_fresh(root: str | None = None, game_version: str | None = None) -> None:

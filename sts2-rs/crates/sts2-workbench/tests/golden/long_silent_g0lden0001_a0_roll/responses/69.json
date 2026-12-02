@@ -53,7 +53,7 @@
   {
    "action": "end turn",
    "hp_n": 16,
-   "hp_sd": 1.317,
+   "hp_sd": 1.6536,
    "in_band": true,
    "is_best": false,
    "losses": 0,

@@ -178,6 +178,46 @@
    only control that closes it again. */
 .wb-side-toggle { flex: 0 0 auto; position: relative; z-index: 41; }
 
+/* ---- the run bar and the tool dock (GH #1743) -------------------------------
+   The workbench's two rows around the screen box: the run bar above the HUD
+   band (analyze · the live combat budget · the build tag) and the tool dock
+   under the screen (the Board's combat tool row, portalled in, or the
+   off-combat best / play to end). See `toolDock` in App.tsx.
+
+   Each has a HEIGHT, not a min-height, and never wraps: what they hold changes
+   from screen to screen and from step to step ("thinking…", "select a
+   target…", stop / resume, the budget's apply button, the budget itself
+   going away at game over), and a row whose height follows its contents moves
+   the screen box every time — the stage under the fighters with it, since
+   the scene zooms to the stage's box. A row that runs out of width scrolls
+   sideways, like the top bar.
+
+   The dock's scrollbar shows (thin): in a fight at 1440px its MCTS knobs run
+   ~220px past the edge, and a hidden scrollbar would hide that they exist.
+   It sits INSIDE the fixed height (border-box), so it never moves the
+   screen box either. */
+.wb-runbar, .wb-tooldock {
+  flex: none; box-sizing: border-box;
+  display: flex; align-items: center; flex-wrap: nowrap;
+  overflow-x: auto; overflow-y: hidden;
+  white-space: nowrap; font-size: 12px;
+}
+.wb-runbar { scrollbar-width: none; }
+.wb-runbar::-webkit-scrollbar { display: none; }
+.wb-tooldock { scrollbar-width: thin; }
+.wb-runbar > *, .wb-tooldock > * { flex: 0 0 auto; }
+.wb-runbar { height: 40px; gap: 8px; padding: 0 16px; border-bottom: 1px solid var(--border); }
+.wb-tooldock { height: 56px; gap: 12px; padding: 0 16px; border-top: 1px solid var(--border); }
+.wb-runbar-group { display: inline-flex; align-items: center; gap: 8px; }
+/* The Board's row lands in this slot; it adds no box of its own. */
+.wb-tooldock-slot { display: contents; }
+/* The combat tool row, docked: one line, its MCTS knobs inline after the
+   buttons instead of on a full-width line of their own. */
+.wb-tooldock .gs-toolrow { flex: 0 0 auto; padding: 0; flex-wrap: nowrap; }
+.wb-tooldock .gs-toolrow > * { flex: 0 0 auto; white-space: nowrap; }
+.wb-tooldock .gs-toolrow-adv { display: inline-flex; width: auto; margin-top: 0; }
+.wb-tooldock .gs-toolrow-adv > .mono { flex-wrap: nowrap; }
+
 /* ---- panel grips ----------------------------------------------------------
    The drag handle on the free edge of a collapsible dock — the PPO policy panel
    under the board, the "machine reasoning" panel over the run log (see
@@ -246,6 +286,11 @@
   .gs-toolrow > button { padding: 4px 9px; font-size: 12px; }
   .gs-toolrow-adv { display: inline-flex; width: auto; margin-top: 0; }
   .gs-toolrow-adv > .mono { flex-wrap: nowrap; }
+  /* The two workbench rows at the compact size. A live run folds the run
+     bar's items into the dock here (App.tsx `runbarInDock`), so the dock is
+     the only one a short screen pays for. */
+  .wb-runbar { height: 34px; padding: 0 10px; }
+  .wb-tooldock { height: 40px; gap: 8px; padding: 0 10px; }
   /* In combat the analyze-only bar between the top row and the HUD is gone
      (App.tsx folds the button into the top row): 32px for one button. */
 

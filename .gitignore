@@ -111,5 +111,8 @@ sts2-pycli/deploy/creature_scales.json
 logs/import-game.log
 
 # Downloaded by `just fetch-weights` (weights/README.md): release assets, not git files.
+# The private `.gitignore` ignores `/weights/` whole; its README and
+# weights.json manifest are committed here, so re-include the directory.
+!/weights/
 weights/*.pt
 sts2-pycli/data/e2e/*.e2ew

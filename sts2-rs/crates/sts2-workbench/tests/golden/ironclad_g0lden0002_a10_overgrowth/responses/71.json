@@ -119,7 +119,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 52.4629,
+   "value_sum": 52.463,
    "visits": 48,
    "wins": 48
   },
@@ -549,7 +549,7 @@
    },
    "target_index": 1,
    "ties": 0,
-   "value_sum": 7.7131,
+   "value_sum": 7.7132,
    "visits": 7,
    "wins": 7
   },
@@ -757,7 +757,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 7.6844,
+   "value_sum": 7.6845,
    "visits": 7,
    "wins": 7
   },
@@ -769,7 +769,8 @@
     9,
     18,
     24,
-    30
+    30,
+    36
    ],
    "edges": [
     {
@@ -778,7 +779,7 @@
      "label": "outcome #0",
      "outcome_ordinal": 0,
      "target_index": null,
-     "visits": 2
+     "visits": 1
     },
     {
      "child": 18,
@@ -801,6 +802,14 @@
      "kind": "outcome",
      "label": "outcome #3",
      "outcome_ordinal": 3,
+     "target_index": null,
+     "visits": 1
+    },
+    {
+     "child": 36,
+     "kind": "outcome",
+     "label": "outcome #4",
+     "outcome_ordinal": 4,
      "target_index": null,
      "visits": 1
     }
@@ -851,19 +860,8 @@
    "chance_action": null,
    "chance_closed": false,
    "chance_draws": 0,
-   "children": [
-    36
-   ],
-   "edges": [
-    {
-     "child": 36,
-     "kind": "play",
-     "label": "StrikeIronclad",
-     "outcome_ordinal": null,
-     "target_index": 1,
-     "visits": 1
-    }
-   ],
+   "children": [],
+   "edges": [],
    "id": 9,
    "is_terminal": false,
    "kind": "outcome",
@@ -902,9 +900,9 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 2.1138,
-   "visits": 2,
-   "wins": 2
+   "value_sum": 1.0569,
+   "visits": 1,
+   "wins": 1
   },
   {
    "chance_action": null,
@@ -1329,7 +1327,7 @@
    "parent": 8,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.057,
+   "q": 1.0569,
    "summary": {
     "enemies": [
      {
@@ -1356,7 +1354,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 1.057,
+   "value_sum": 1.0569,
    "visits": 1,
    "wins": 1
   },
@@ -2199,7 +2197,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 2.1782,
+   "value_sum": 2.1781,
    "visits": 2,
    "wins": 2
   },
@@ -2259,16 +2257,16 @@
    "edges": [],
    "id": 36,
    "is_terminal": false,
-   "kind": "play",
-   "label": "StrikeIronclad",
+   "kind": "outcome",
+   "label": "outcome #4",
    "losses": 0,
    "node_kind": "decision",
    "outcome_cap": 0,
-   "outcome_ordinal": null,
-   "parent": 9,
+   "outcome_ordinal": 4,
+   "parent": 8,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.0569,
+   "q": 1.057,
    "summary": {
     "enemies": [
      {
@@ -2277,7 +2275,7 @@
       "uid": 2
      },
      {
-      "hp": 0,
+      "hp": 3,
       "max_hp": 35,
       "uid": 3
      },
@@ -2287,15 +2285,15 @@
       "uid": 4
      }
     ],
-    "energy": 2,
+    "energy": 3,
     "player_block": 0,
     "player_hp": 10,
     "player_max_hp": 80,
     "round": 5
    },
-   "target_index": 1,
+   "target_index": null,
    "ties": 0,
-   "value_sum": 1.0569,
+   "value_sum": 1.057,
    "visits": 1,
    "wins": 1
   },
@@ -2327,7 +2325,7 @@
    "parent": 5,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.089,
+   "q": 1.0891,
    "summary": {
     "enemies": [
      {
@@ -2354,7 +2352,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 1.089,
+   "value_sum": 1.0891,
    "visits": 1,
    "wins": 1
   },
@@ -2685,7 +2683,7 @@
    "parent": 7,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.0747,
+   "q": 1.0748,
    "summary": {
     "enemies": [
      {
@@ -2712,7 +2710,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 1.0747,
+   "value_sum": 1.0748,
    "visits": 1,
    "wins": 1
   },
@@ -2733,7 +2731,7 @@
    "parent": 44,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.0747,
+   "q": 1.0748,
    "summary": {
     "enemies": [
      {
@@ -2760,7 +2758,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 1.0747,
+   "value_sum": 1.0748,
    "visits": 1,
    "wins": 1
   },

@@ -4238,6 +4238,29 @@ fn heirloom_hammer_candidates_follow_the_visual_pool() {
     );
 }
 
+/// The Fool's tarot tokens live in `TokenCardPool` from v0.113.1
+/// (`TokenCardPool.cs:27` Joy; `IsColorless` at :16), so Joy and Luminesce
+/// in hand are two HeirloomHammer candidates and the select opens. Rust
+/// counted only Luminesce and auto-cloned it, where C# let the player pick
+/// Joy (Regent random-loadout seed 1024, v0.114.0, GH #2084).
+#[test]
+fn heirloom_hammer_counts_fool_tarot_tokens_as_colorless() {
+    install_pool();
+    let (mut state, enemy) = fresh_state_with_enemy(200);
+    let _ = push_hand_card(&mut state, CardId::Joy);
+    let _ = push_hand_card(&mut state, CardId::Luminesce);
+
+    let _ = push_play_card(&mut state, CardId::HeirloomHammer, 20, 0);
+    let _ = dispatch(&mut state, CardId::HeirloomHammer, Some(enemy));
+
+    let pc = state
+        .pending_choice
+        .as_ref()
+        .expect("Joy and Luminesce are both colorless: the select opens");
+    let ids: Vec<CardId> = pc.options.iter().map(|o| o.card_id).collect();
+    assert_eq!(ids, vec![CardId::Joy, CardId::Luminesce]);
+}
+
 /// HeirloomHammer's ≥2-colorless branch must clone the SELECTED instance
 /// (C# `HeirloomHammer.OnPlay` → `selection.CreateClone()`, a deep copy),
 /// preserving a forged SovereignBlade's raised `base_damage` — NOT rebuild

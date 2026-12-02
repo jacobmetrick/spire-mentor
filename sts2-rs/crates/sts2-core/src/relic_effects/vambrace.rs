@@ -99,18 +99,18 @@ pub(crate) fn on_modify_block_multiplicative_vambrace(
     }
 }
 
-/// `Vambrace.after_block_gained` — record the latest card to gain
-/// card-sourced block as the triggering card, opening/keeping the doubling
-/// window for it (`counter = vambrace_pending_for(src)`). Mirrors C#
+/// `Vambrace.after_block_gained` — open (or keep) the doubling window for
+/// the card whose block Vambrace just doubled (`counter =
+/// vambrace_pending_for(src)`). Mirrors C#
 /// `Vambrace.cs::AfterModifyingBlockAmount` setting `TriggeringCard =
-/// cardSource` for any positive card-sourced block. Subsequent block gains
-/// in the SAME card-play keep `counter == vambrace_pending_for(src)` and are
-/// still doubled by [`on_modify_block_multiplicative_vambrace`]; a block
-/// gain from a *different* card re-points the window to that card (matching
-/// C#) but is itself NOT doubled (the multiplicative guard saw the old
-/// triggering card). Once the one-shot has fired (`USED`) the latch is
-/// sticky — C#'s `BlockGainedThisCombat` makes further `TriggeringCard`
-/// updates moot, so we leave it untouched.
+/// cardSource`, which `Hook.AfterModifyingBlockAmount` runs only for the
+/// models that changed the amount (`modifiers.Contains`). So it runs
+/// exactly when [`on_modify_block_multiplicative_vambrace`] doubled this
+/// grant: the window was `ARMED` or already this card's. A *different*
+/// card's block while the window is open is not doubled, and it does NOT
+/// re-point the window: the opener's later block still doubles, and only
+/// the opener finishing spends the relic. Once spent (`USED`) the latch
+/// is sticky.
 pub(crate) fn on_after_block_gained_vambrace(
     state: &mut CombatState,
     ctx: &BlockGainedCtx,
@@ -128,7 +128,8 @@ pub(crate) fn on_after_block_gained_vambrace(
     else {
         return EffectResult::NotImplemented;
     };
-    if state.relics[idx].counter == VAMBRACE_USED {
+    let counter = state.relics[idx].counter;
+    if counter != VAMBRACE_ARMED && counter != vambrace_pending_for(src) {
         return EffectResult::NotImplemented;
     }
     state.relics[idx].counter = vambrace_pending_for(src);

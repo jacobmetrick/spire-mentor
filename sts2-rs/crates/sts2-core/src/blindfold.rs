@@ -21,12 +21,20 @@
 //! not the "hidden" incoming order the search happens to start from — that
 //! order is itself a leak). To make the result a pure function of `seed`
 //! (and the card multiset / pins, which ARE observable), the unknown
-//! portion is first sorted into a canonical order — any deterministic
-//! total order on [`crate::CardUid`] works, since the UIDs are unique so
-//! the sorted sequence is the same regardless of which permutation of the
-//! multiset was the input — and *then* shuffled with an RNG seeded purely
-//! from the caller's seed. Two states differing only in unknown-pile order
-//! collapse to byte-identical piles after this pipeline.
+//! portion is first sorted into a canonical order and *then* shuffled with
+//! an RNG seeded purely from the caller's seed. Two states differing only in
+//! unknown-pile order collapse to byte-identical piles after this pipeline.
+//!
+//! The order sorts on what a player can observe of a card first, its content
+//! fingerprint (every field but the uid), and on the uid only to break ties
+//! between identical copies ([`canonical_key`]). A uid order alone made the
+//! result depend on how the uids were LABELLED: the engine numbers a deck's
+//! cards as it builds them, a state rebuilt from the real game's wire numbers
+//! them in wire order, and the same seeded draw then picked a different card
+//! on each (GH #1969: a Mayhem autoplay after Toasty Mittens' pick exhausted
+//! the whole hand on one side and not on the other). Sorted by content, two
+//! states holding the same cards draw the same card, whichever uids the
+//! copies carry.
 //!
 //! Pinned positions ([`crate::PlayerCombatState::pinned_top`] /
 //! `pinned_bottom`) are player-KNOWN information (Headbutt etc.) and are
@@ -44,7 +52,34 @@
 use crate::cards;
 use crate::dotnet_rng::Rng;
 use crate::run_rng_set::{outcome_stream_seed_u64, splitmix64, LEGACY_RNG_SALT};
-use crate::{CardUid, CombatState, PlayerCombatState};
+use crate::{Card, CardUid, CombatState, PlayerCombatState};
+
+/// A card's place in the canonical order of a draw pile's unknown middle:
+/// its observable content first ([`crate::hashing::card_observational_key`]),
+/// its uid only between identical copies. A uid with no card in `cards`
+/// sorts after every card, by uid.
+#[must_use]
+pub fn canonical_key(cards: &[Card], uid: CardUid) -> (u64, CardUid) {
+    let content =
+        crate::card_by_uid(cards, uid).map_or(u64::MAX, crate::hashing::card_observational_key);
+    (content, uid)
+}
+
+/// Sort `uids` into the canonical order, computing each key once.
+fn sort_canonical(uids: &mut [CardUid], cards: &[Card]) {
+    let mut keyed: smallvec::SmallVec<[(u64, CardUid); 32]> =
+        uids.iter().map(|&u| canonical_key(cards, u)).collect();
+    keyed.sort_unstable();
+    for (slot, (_, u)) in uids.iter_mut().zip(keyed) {
+        *slot = u;
+    }
+}
+
+/// Is `uids` in the canonical order?
+fn is_sorted_canonical(uids: &[CardUid], cards: &[Card]) -> bool {
+    uids.windows(2)
+        .all(|w| canonical_key(cards, w[0]) <= canonical_key(cards, w[1]))
+}
 
 /// Salt distinguishing the blindfold's draw-pile-shuffle seed from every
 /// other splitmix64-derived seed in the engine (the [`crate::run_rng_set`]
@@ -95,15 +130,15 @@ pub fn blindfold_root(state: &mut CombatState, seed: u64) {
     // 1. Pile: canonicalize the unknown middle segment, then shuffle it
     //    with an RNG seeded purely from `seed`. Pins are untouched by the
     //    canonicalization step and re-preserved by `cards::shuffle`.
-    canonicalize_unknown_middle(&mut state.player);
+    canonicalize_unknown_middle(&mut state.player, &state.cards);
     let mut pile_rng = Rng::from_search_seed(splitmix64(seed ^ BLINDFOLD_PILE_SALT));
-    cards::shuffle(&mut state.player, &mut pile_rng);
+    cards::shuffle(&mut state.player, &state.cards, &mut pile_rng);
     // Co-op (GH #1046): a teammate's draw order is as hidden as ours. Their
     // seats shuffle after ours from the same stream, so a solo pile is
     // byte-identical to what it was.
     for ally in &mut state.allies {
-        canonicalize_unknown_middle(ally);
-        cards::shuffle(ally, &mut pile_rng);
+        canonicalize_unknown_middle(ally, &state.cards);
+        cards::shuffle(ally, &state.cards, &mut pile_rng);
     }
 
     // 2. RNG streams: reseed every combat stream + the legacy stream from
@@ -158,12 +193,12 @@ fn reseed_hidden_streams(state: &mut CombatState, seed: u64, salt: u64) {
 /// `blindfold_root`'s call site.
 pub fn belief_root(state: &mut CombatState, seed: u64) {
     state.for_each_enemy_side_snapshot(|s| belief_root(s, seed));
-    canonicalize_unknown_middle(&mut state.player);
+    canonicalize_unknown_middle(&mut state.player, &state.cards);
     state.player.deferred_draw_order = true;
     // Co-op (GH #1046): each teammate's draws are deferred the same way; the
     // flag travels with their seat through `coop::swap_seat`.
     for ally in &mut state.allies {
-        canonicalize_unknown_middle(ally);
+        canonicalize_unknown_middle(ally, &state.cards);
         ally.deferred_draw_order = true;
     }
     reseed_hidden_streams(state, seed, BELIEF_ROOT_STREAM_SALT);
@@ -187,26 +222,31 @@ pub fn belief_root(state: &mut CombatState, seed: u64) {
 /// (pre-action) state, before re-applying the stochastic edge, mirroring
 /// [`crate::run_rng_set::RunRngSet::reseed_combat_streams`]'s call site in
 /// `sts2-mcts`'s chance-outcome realization.
-pub fn shuffle_unknown_pile_for_outcome(player: &mut PlayerCombatState, base: u64, n: u32) {
-    canonicalize_unknown_middle(player);
+pub fn shuffle_unknown_pile_for_outcome(
+    player: &mut PlayerCombatState,
+    cards: &[Card],
+    base: u64,
+    n: u32,
+) {
+    canonicalize_unknown_middle(player, cards);
     let seed = outcome_stream_seed_u64(base, n, CHANCE_OUTCOME_PILE_SALT);
     let mut pile_rng = Rng::from_search_seed(seed);
-    cards::shuffle(player, &mut pile_rng);
+    cards::shuffle(player, cards, &mut pile_rng);
 }
 
-/// Sort the unpinned middle segment of `player.draw` into a canonical
-/// (UID-ascending) order, leaving `pinned_top` / `pinned_bottom` cards at
+/// Sort the unpinned middle segment of `player.draw` into the canonical
+/// order ([`canonical_key`]: content, then uid), leaving `pinned_top` / `pinned_bottom` cards at
 /// their declared positions untouched. Mirrors the pin-preserving
 /// reconstruction in [`crate::cards::shuffle`] exactly, substituting a
 /// sort for the RNG shuffle — the two functions must keep agreeing on
 /// which segment is "the unknown middle" or the canonicalization argument
 /// in the module docs breaks.
-pub(crate) fn canonicalize_unknown_middle(player: &mut PlayerCombatState) {
+pub(crate) fn canonicalize_unknown_middle(player: &mut PlayerCombatState, cards: &[Card]) {
     if player.draw.len() < 2 {
         return;
     }
     if player.pinned_top.is_empty() && player.pinned_bottom.is_empty() {
-        player.draw.sort_unstable();
+        sort_canonical(&mut player.draw, cards);
         return;
     }
     // Same stale-pin sweep as `cards::shuffle` — keep the two in lockstep.
@@ -220,7 +260,7 @@ pub(crate) fn canonicalize_unknown_middle(player: &mut PlayerCombatState) {
             middle.push(uid);
         }
     }
-    middle.sort_unstable();
+    sort_canonical(&mut middle, cards);
     player.draw.clear();
     player.draw.extend(top.iter().copied());
     player.draw.extend(middle.iter().copied());
@@ -243,19 +283,17 @@ pub(crate) fn canonicalize_unknown_middle(player: &mut PlayerCombatState) {
 /// consumes RNG differently, so a search runs against a pile whose order
 /// means something other than what the flag claims.
 ///
-/// Note for wire callers: this discriminates on *uid* order, which is an
-/// engine-internal card-creation order. A state ingested from `sts2-py`'s
-/// wire has had its uids minted positionally from the listed pile, so the
-/// unpinned case always looks canonical there and only pin/segment
-/// incoherence is detectable. Full strength is only available on states the
-/// engine itself built.
+/// Note for wire callers: the order is content first, so a wire producer's
+/// listed pile is checked by what its cards are, not by the uids ingestion
+/// minted for them; only identical copies fall back to uid order, which
+/// ingestion mints positionally and so always satisfies.
 ///
 /// Mirrors the segment logic of [`canonicalize_unknown_middle`] exactly; the
 /// two must be changed together, which is why they sit adjacent. Note it
 /// tolerates stale pins (uids no longer in `draw`) the same way, since the
 /// canonicalizer sweeps them rather than rejecting them.
 #[must_use]
-pub fn unknown_middle_is_canonical(player: &PlayerCombatState) -> bool {
+pub fn unknown_middle_is_canonical(player: &PlayerCombatState, cards: &[Card]) -> bool {
     if player.draw.len() < 2 {
         return true;
     }
@@ -272,7 +310,7 @@ pub fn unknown_middle_is_canonical(player: &PlayerCombatState) -> bool {
         .filter(|uid| player.draw.contains(uid))
         .collect();
     if top.is_empty() && bot.is_empty() {
-        return player.draw.windows(2).all(|w| w[0] <= w[1]);
+        return is_sorted_canonical(&player.draw, cards);
     }
     // Pinned cards must occupy the declared head/tail positions, and the
     // middle must be sorted.
@@ -283,9 +321,7 @@ pub fn unknown_middle_is_canonical(player: &PlayerCombatState) -> bool {
     if player.draw[..top.len()] != top[..] || player.draw[split..] != bot[..] {
         return false;
     }
-    player.draw[top.len()..split]
-        .windows(2)
-        .all(|w| w[0] <= w[1])
+    is_sorted_canonical(&player.draw[top.len()..split], cards)
 }
 
 #[cfg(test)]
@@ -308,8 +344,8 @@ mod tests {
     fn canonicalize_sorts_regardless_of_input_permutation() {
         let mut a = player_with_draw(&[3, 1, 4, 1_000, 2]);
         let mut b = player_with_draw(&[4, 2, 1_000, 1, 3]);
-        canonicalize_unknown_middle(&mut a);
-        canonicalize_unknown_middle(&mut b);
+        canonicalize_unknown_middle(&mut a, &[]);
+        canonicalize_unknown_middle(&mut b, &[]);
         assert_eq!(a.draw, b.draw);
     }
 
@@ -325,9 +361,9 @@ mod tests {
             &[][..],
         ] {
             let mut p = player_with_draw(order);
-            canonicalize_unknown_middle(&mut p);
+            canonicalize_unknown_middle(&mut p, &[]);
             assert!(
-                unknown_middle_is_canonical(&p),
+                unknown_middle_is_canonical(&p, &[]),
                 "canonicalizer output rejected for input {order:?}"
             );
         }
@@ -335,8 +371,14 @@ mod tests {
 
     #[test]
     fn canonical_predicate_rejects_a_materialized_shuffle() {
-        assert!(!unknown_middle_is_canonical(&player_with_draw(&[3, 1, 2])));
-        assert!(unknown_middle_is_canonical(&player_with_draw(&[1, 2, 3])));
+        assert!(!unknown_middle_is_canonical(
+            &player_with_draw(&[3, 1, 2]),
+            &[]
+        ));
+        assert!(unknown_middle_is_canonical(
+            &player_with_draw(&[1, 2, 3]),
+            &[]
+        ));
     }
 
     #[test]
@@ -345,7 +387,7 @@ mod tests {
         p.pinned_top = [uid(10)].into_iter().collect();
         p.pinned_bottom = [uid(20)].into_iter().collect();
         assert!(
-            unknown_middle_is_canonical(&p),
+            unknown_middle_is_canonical(&p, &[]),
             "pinned head/tail with a sorted middle is canonical"
         );
 
@@ -353,13 +395,13 @@ mod tests {
         let mut q = player_with_draw(&[10, 3, 1, 2, 20]);
         q.pinned_top = [uid(10)].into_iter().collect();
         q.pinned_bottom = [uid(20)].into_iter().collect();
-        assert!(!unknown_middle_is_canonical(&q));
+        assert!(!unknown_middle_is_canonical(&q, &[]));
 
         // Pin not at its declared position.
         let mut r = player_with_draw(&[1, 10, 2, 3, 20]);
         r.pinned_top = [uid(10)].into_iter().collect();
         r.pinned_bottom = [uid(20)].into_iter().collect();
-        assert!(!unknown_middle_is_canonical(&r));
+        assert!(!unknown_middle_is_canonical(&r, &[]));
     }
 
     /// A stale pin (uid no longer in `draw`) is swept by the canonicalizer,
@@ -368,7 +410,7 @@ mod tests {
     fn canonical_predicate_ignores_stale_pins() {
         let mut p = player_with_draw(&[1, 2, 3]);
         p.pinned_top = [uid(999)].into_iter().collect();
-        assert!(unknown_middle_is_canonical(&p));
+        assert!(unknown_middle_is_canonical(&p, &[]));
     }
 
     #[test]
@@ -376,7 +418,7 @@ mod tests {
         let mut p = player_with_draw(&[5, 3, 1, 4, 2]);
         p.pinned_top = SmallVec::from_slice(&[uid(5)]);
         p.pinned_bottom = SmallVec::from_slice(&[uid(2)]);
-        canonicalize_unknown_middle(&mut p);
+        canonicalize_unknown_middle(&mut p, &[]);
         assert_eq!(p.draw.first().copied(), Some(uid(5)));
         assert_eq!(p.draw.last().copied(), Some(uid(2)));
         // Middle is a sorted permutation of {1,3,4}.
@@ -412,8 +454,8 @@ mod tests {
     fn chance_outcome_shuffle_is_pure_function_of_base_and_n() {
         let mut a = player_with_draw(&[3, 1, 4, 1_000, 2]);
         let mut b = player_with_draw(&[4, 2, 1_000, 1, 3]);
-        shuffle_unknown_pile_for_outcome(&mut a, 0xF00D, 3);
-        shuffle_unknown_pile_for_outcome(&mut b, 0xF00D, 3);
+        shuffle_unknown_pile_for_outcome(&mut a, &[], 0xF00D, 3);
+        shuffle_unknown_pile_for_outcome(&mut b, &[], 0xF00D, 3);
         assert_eq!(
             a.draw, b.draw,
             "two incoming permutations of the same multiset must land on \
@@ -425,8 +467,8 @@ mod tests {
     fn chance_outcome_shuffle_varies_by_n() {
         let mut a = player_with_draw(&[1, 2, 3, 4, 5, 6, 7, 8]);
         let mut b = a.clone();
-        shuffle_unknown_pile_for_outcome(&mut a, 0xF00D, 0);
-        shuffle_unknown_pile_for_outcome(&mut b, 0xF00D, 1);
+        shuffle_unknown_pile_for_outcome(&mut a, &[], 0xF00D, 0);
+        shuffle_unknown_pile_for_outcome(&mut b, &[], 0xF00D, 1);
         assert_ne!(
             a.draw, b.draw,
             "distinct outcome ordinals must (almost surely) draw distinct \
@@ -438,8 +480,8 @@ mod tests {
     fn chance_outcome_shuffle_varies_by_base() {
         let mut a = player_with_draw(&[1, 2, 3, 4, 5, 6, 7, 8]);
         let mut b = a.clone();
-        shuffle_unknown_pile_for_outcome(&mut a, 0xF00D, 0);
-        shuffle_unknown_pile_for_outcome(&mut b, 0xBEEF, 0);
+        shuffle_unknown_pile_for_outcome(&mut a, &[], 0xF00D, 0);
+        shuffle_unknown_pile_for_outcome(&mut b, &[], 0xBEEF, 0);
         assert_ne!(
             a.draw, b.draw,
             "distinct chance-node bases must (almost surely) draw distinct \
@@ -470,7 +512,7 @@ mod tests {
         let mut expected_middle: Vec<CardUid> = vec![uid(1), uid(3), uid(4)];
         expected_middle.sort_unstable();
 
-        shuffle_unknown_pile_for_outcome(&mut p, 0xABCD, 7);
+        shuffle_unknown_pile_for_outcome(&mut p, &[], 0xABCD, 7);
 
         assert_eq!(p.pinned_top.as_slice(), &[uid(5)]);
         assert_eq!(p.pinned_bottom.as_slice(), &[uid(2)]);
@@ -518,7 +560,7 @@ mod tests {
         belief_root(&mut b, 0x5EED);
         assert_eq!(a.allies[0].draw, b.allies[0].draw);
         assert!(a.allies[0].deferred_draw_order);
-        assert!(unknown_middle_is_canonical(&a.allies[0]));
+        assert!(unknown_middle_is_canonical(&a.allies[0], &a.cards));
     }
 
     // ── belief_root (bead `sts2-rs-09x5n`, F2 `HiddenInfoMode::BeliefDraw`) ──
@@ -608,5 +650,85 @@ mod tests {
         assert_eq!(state.player.pinned_bottom.as_slice(), &[uid(2)]);
         assert_eq!(state.player.draw.first().copied(), Some(uid(5)));
         assert_eq!(state.player.draw.last().copied(), Some(uid(2)));
+    }
+
+    /// A board holding `ids` in its draw pile, uids minted in that order.
+    fn board_with_deck(ids: &[(crate::cards::CardId, bool)]) -> CombatState {
+        let mut state = CombatState::default();
+        for &(card_id, upgraded) in ids.iter().rev() {
+            // `add_card_to_draw_pile` mints the next uid and puts it on top.
+            state.add_card_to_draw_pile(Card {
+                card_id,
+                upgraded,
+                ..Card::pod_defaults()
+            });
+        }
+        state
+    }
+
+    fn draw_ids(state: &mut CombatState) -> Vec<(crate::cards::CardId, bool)> {
+        let mut out = Vec::new();
+        while !state.player.draw.is_empty() {
+            let before = state.player.hand.len();
+            cards::draw(&mut state.player, 1, &state.cards, &mut state.rng);
+            let uid = state.player.hand[before];
+            let c = crate::card_by_uid(&state.cards, uid).expect("drawn card");
+            out.push((c.card_id, c.upgraded));
+        }
+        out
+    }
+
+    /// GH #1969: the same cards under different uid labels (the engine mints
+    /// uids as it builds the deck, a state rebuilt from the game's wire mints
+    /// them in wire order) draw the same cards. Sorted by uid, the seeded
+    /// draws picked a different card on each.
+    #[test]
+    fn belief_draws_follow_card_content_not_uid_labels() {
+        use crate::cards::CardId;
+        let deck = [
+            (CardId::StrikeIronclad, false),
+            (CardId::DefendIronclad, false),
+            (CardId::Bash, false),
+            (CardId::StrikeIronclad, true),
+            (CardId::DefendIronclad, false),
+            (CardId::Dazed, false),
+        ];
+        let relabelled = [deck[2], deck[5], deck[4], deck[0], deck[3], deck[1]];
+        for seed in 0..32u64 {
+            let mut a = board_with_deck(&deck);
+            let mut b = board_with_deck(&relabelled);
+            belief_root(&mut a, seed);
+            belief_root(&mut b, seed);
+            assert!(unknown_middle_is_canonical(&a.player, &a.cards));
+            assert!(unknown_middle_is_canonical(&b.player, &b.cards));
+            assert_eq!(draw_ids(&mut a), draw_ids(&mut b), "seed {seed}");
+        }
+    }
+
+    /// A card shuffled into a belief pile lands at its content slot, so the
+    /// pile stays canonical (GH #1969).
+    #[test]
+    fn a_card_folded_into_a_belief_pile_keeps_it_canonical() {
+        use crate::cards::CardId;
+        let mut state = board_with_deck(&[
+            (CardId::Bash, false),
+            (CardId::StrikeIronclad, false),
+            (CardId::DefendIronclad, false),
+        ]);
+        belief_root(&mut state, 7);
+        let uid = state.add_card_to_draw_pile(Card {
+            card_id: CardId::Wound,
+            ..Card::pod_defaults()
+        });
+        state.player.draw.retain(|u| *u != uid);
+        cards::insert_into_unknown_sorted(&mut state.player, &state.cards, uid);
+        assert!(unknown_middle_is_canonical(&state.player, &state.cards));
+        // A pile in uid order is not canonical unless its contents agree.
+        let mut by_uid = state.player.clone();
+        by_uid.draw.sort_unstable();
+        assert_eq!(
+            unknown_middle_is_canonical(&by_uid, &state.cards),
+            by_uid.draw == state.player.draw
+        );
     }
 }

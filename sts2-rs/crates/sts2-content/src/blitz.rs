@@ -117,19 +117,71 @@ fn stream_of(rs: &mut RunState, stream: Stream) -> &mut Rng {
     }
 }
 
-/// The pool's cards of `rarity` in C# pool order, through
-/// `CardFactory.FilterForRun` ([`RunCardFilter`]: no multiplayer-only card,
-/// and in Blitz none of the four `IsAllowedInBlitz == false` cards).
-fn pool_ids(rs: &RunState, pool: Pool, rarity: CardRarity) -> Vec<CardId> {
-    let run = RunCardFilter::of(rs);
-    match pool {
-        Pool::Character(c) => eligible_ids_for_rarity_in(&[c], false, rarity, run),
-        Pool::Colorless => eligible_ids_for_rarity_in(&[], true, rarity, run),
+/// The pools a roll actually draws from (C# `options.CardPools` after
+/// `Hook.ModifyCardRewardCreationOptions`): character pools in order, then
+/// the colorless pool.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Pools {
+    characters: Vec<CharacterId>,
+    colorless: bool,
+}
+
+impl Pools {
+    /// `pool` as given, no modify hook run.
+    fn of(pool: Pool) -> Self {
+        match pool {
+            Pool::Character(c) => Self {
+                characters: vec![c],
+                colorless: false,
+            },
+            Pool::Colorless => Self {
+                characters: Vec::new(),
+                colorless: true,
+            },
+        }
+    }
+
+    /// `pool` once a `CardReward`'s options went through
+    /// `Hook.ModifyCardRewardCreationOptions` (`CardFactory.cs:220`, per
+    /// card; the hooks are idempotent unions and draw nothing, so one fold
+    /// is the same). `new CardReward(options, ..)` sets `IsCardReward`
+    /// (`CardReward.cs:119`), the flag `PrismaticGem` (every character
+    /// pool) and `DingyRug` (+ colorless) widen on; the Neow set and the
+    /// UpgradedRareCard ware call `CardFactory.CreateForReward` directly,
+    /// without it, and stay on [`Pools::of`].
+    fn for_card_reward(rs: &mut RunState, pool: Pool) -> Self {
+        let base = Self::of(pool);
+        let opts = rs.modify_card_reward_creation_options(
+            sts2_core::runstate::CardRewardGenerationOptions {
+                character_ids: base.characters,
+                include_colorless: base.colorless,
+                use_default_character_pool: false,
+                ..Default::default()
+            },
+        );
+        Self {
+            characters: opts.character_ids,
+            colorless: opts.include_colorless,
+        }
     }
 }
 
-/// C# `CardFactory.CreateForReward(player, count, options)` without its
-/// modify hooks: `count` distinct cards, each rolled as
+/// The pools' cards of `rarity` in C# pool order, through
+/// `CardFactory.FilterForRun` ([`RunCardFilter`]: no multiplayer-only card,
+/// and in Blitz none of the four `IsAllowedInBlitz == false` cards).
+fn pool_ids(rs: &RunState, pools: &Pools, rarity: CardRarity) -> Vec<CardId> {
+    eligible_ids_for_rarity_in(
+        &pools.characters,
+        pools.colorless,
+        rarity,
+        RunCardFilter::of(rs),
+    )
+}
+
+/// C# `CardFactory.CreateForReward(player, count, options)` for options
+/// without `IsCardReward`, so no modify hook reshapes the pool (a
+/// `CardReward`'s roll is [`create_for_card_reward`]): `count` distinct
+/// cards, each rolled as
 ///
 /// 1. (not for `Uniform`) the rarity: `RollWithBaseOdds` on the roll's
 ///    stream, then `GetNextAllowedRarity` over the rarities still present in
@@ -144,6 +196,19 @@ fn pool_ids(rs: &RunState, pool: Pool, rarity: CardRarity) -> Vec<CardId> {
 /// The returned cards still need the reward's modify hooks
 /// ([`RunState::offer_card_slate`]) where C# runs them.
 pub fn create_for_reward(rs: &mut RunState, roll: CardRoll, count: usize) -> Vec<Card> {
+    create_from_pools(rs, roll, &Pools::of(roll.pool), count)
+}
+
+/// [`create_for_reward`] for a `CardReward`'s options: the pool first goes
+/// through `ModifyCardRewardCreationOptions` ([`Pools::for_card_reward`]).
+/// With Prismatic Gem a Blitz room reward rolls from every character's
+/// pool, so the offer is the same whichever character holds the gem.
+pub fn create_for_card_reward(rs: &mut RunState, roll: CardRoll, count: usize) -> Vec<Card> {
+    let pools = Pools::for_card_reward(rs, roll.pool);
+    create_from_pools(rs, roll, &pools, count)
+}
+
+fn create_from_pools(rs: &mut RunState, roll: CardRoll, pools: &Pools, count: usize) -> Vec<Card> {
     use sts2_core::card_rewards::{
         combat_card_upgrade_base_chance, roll_for_upgrade_with_dotnet, RewardRarity,
     };
@@ -160,7 +225,7 @@ pub fn create_for_reward(rs: &mut RunState, roll: CardRoll, count: usize) -> Vec
             if !allowed(r) {
                 return Vec::new();
             }
-            let mut ids = pool_ids(rs, roll.pool, r);
+            let mut ids = pool_ids(rs, pools, r);
             ids.retain(|id| !chosen.contains(id));
             ids
         };
@@ -302,7 +367,7 @@ pub fn roll_room_card_reward(rs: &mut RunState) -> Vec<Card> {
         _ => CardRarity::Common,
     };
     let character = rs.character_id;
-    let cards = create_for_reward(
+    let cards = create_for_card_reward(
         rs,
         CardRoll {
             pool: Pool::Character(character),
@@ -467,7 +532,7 @@ fn offer_cards(rs: &mut RunState, cards: Vec<Card>) {
 /// A `new CardReward(options, 3, player)` over `roll`, populated: the roll,
 /// then the reward's modify hooks (`IsCardReward`).
 fn card_reward(rs: &mut RunState, roll: CardRoll) -> Vec<Card> {
-    let cards = create_for_reward(rs, roll, 3);
+    let cards = create_for_card_reward(rs, roll, 3);
     rs.offer_card_slate(cards, true)
 }
 
@@ -833,5 +898,124 @@ pub fn merchant_after_pick(rs: &mut RunState, entry: &MerchantEntry) {
             rs.card_shop_removals_used = rs.card_shop_removals_used.saturating_add(1);
         }
         _ => {}
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use sts2_core::{GameMode, GameVersion, RelicId};
+
+    /// An act-1 Blitz run state standing in a won Monster room.
+    fn blitz_state(character: CharacterId, relics: &[RelicId]) -> RunState {
+        crate::relics::dispatch::ensure_installed();
+        let mut rs = RunState::new();
+        rs.game_version = GameVersion::V0_114_0;
+        rs.game_mode = GameMode::Blitz;
+        rs.character_id = character;
+        rs.act_index = 1;
+        rs.relics.extend_from_slice(relics);
+        rs
+    }
+
+    /// The C# draws of a uniform `rarity` roll over `characters` +
+    /// colorless: three `Rewards.NextItem`s, each over the pools' cards of
+    /// that rarity minus the cards already picked.
+    fn expected_uniform(
+        rs: &RunState,
+        characters: &[CharacterId],
+        colorless: bool,
+        rarity: CardRarity,
+    ) -> Vec<CardId> {
+        let mut rng = rs.rng.rewards.clone();
+        let mut chosen = Vec::new();
+        for _ in 0..3 {
+            let mut ids =
+                eligible_ids_for_rarity_in(characters, colorless, rarity, RunCardFilter::of(rs));
+            ids.retain(|id| !chosen.contains(id));
+            chosen.push(ids[rng.next_int_exclusive(0, ids.len() as i32) as usize]);
+        }
+        chosen
+    }
+
+    const ALL: [CharacterId; 6] = [
+        CharacterId::Ironclad,
+        CharacterId::Silent,
+        CharacterId::Regent,
+        CharacterId::Necrobinder,
+        CharacterId::Defect,
+        CharacterId::Fool,
+    ];
+
+    /// `BlitzRunModel.TryReplaceDefaultRoomRewards` offers `new CardReward(
+    /// GetCardRewardOptions(..))` (`BlitzRunModel.cs:94`), so its roll gets
+    /// `IsCardReward` (`CardReward.cs:119`) and runs
+    /// `Hook.ModifyCardRewardCreationOptions` per card (`CardFactory.cs:
+    /// 220`): Prismatic Gem widens it to every character pool
+    /// (`PrismaticGem.cs:32-52`). The roll ignored the hook, so a gem holder
+    /// was offered its own pool (act23 v0.114.0 Blitz 5, seed 5019: C# offered
+    /// Ironclad and Regent the same MOURNINGBLOW / FOCUSEDSTRIKE /
+    /// POMMELSTRIKE).
+    #[test]
+    fn blitz_room_reward_rolls_every_pool_with_prismatic_gem() {
+        let mut offers = Vec::new();
+        for character in [CharacterId::Ironclad, CharacterId::Regent] {
+            let mut rs = blitz_state(character, &[RelicId::PrismaticGem]);
+            let expected = expected_uniform(&rs, &ALL, false, CardRarity::Common);
+            let got: Vec<CardId> = roll_room_card_reward(&mut rs)
+                .iter()
+                .map(|c| c.card_id)
+                .collect();
+            assert_eq!(got, expected, "{character:?}");
+            offers.push(got);
+        }
+        assert_eq!(offers[0], offers[1], "the offer is character-blind");
+    }
+
+    /// Without the gem an Elite reward (Uncommons) stays on the character's
+    /// pool, and Dingy Rug adds the colorless pool behind it
+    /// (`DingyRug.cs:13-36`; colorless has no Commons, so an Elite room).
+    #[test]
+    fn blitz_elite_reward_pools_without_gem_and_with_dingy_rug() {
+        use sts2_core::runstate::Room;
+        let uncommons = |rs: &RunState, colorless| {
+            expected_uniform(rs, &[CharacterId::Silent], colorless, CardRarity::Uncommon)
+        };
+        for (relics, colorless) in [(&[][..], false), (&[RelicId::DingyRug][..], true)] {
+            let mut rs = blitz_state(CharacterId::Silent, relics);
+            rs.current_room = Some(Room::new(RoomType::Elite));
+            let expected = uncommons(&rs, colorless);
+            assert_ne!(
+                expected,
+                uncommons(&rs, !colorless),
+                "the rug changes the draw"
+            );
+            let got: Vec<CardId> = roll_room_card_reward(&mut rs)
+                .iter()
+                .map(|c| c.card_id)
+                .collect();
+            assert_eq!(got, expected, "rug={colorless}");
+        }
+    }
+
+    /// The Neow set is `CardFactory.CreateForReward` with no `CardReward`
+    /// (`BlitzRunModel.cs:28-29`): no `IsCardReward`, so the gem leaves it
+    /// on the character's pool.
+    #[test]
+    fn blitz_create_for_reward_ignores_the_card_reward_hooks() {
+        let roll = CardRoll {
+            pool: Pool::Character(CharacterId::Ironclad),
+            odds: Odds::Uniform,
+            rarity: Some(CardRarity::Common),
+            upgrade_roll: false,
+            stream: Stream::Rewards,
+        };
+        let mut rs = blitz_state(CharacterId::Ironclad, &[RelicId::PrismaticGem]);
+        let expected = expected_uniform(&rs, &[CharacterId::Ironclad], false, CardRarity::Common);
+        let got: Vec<CardId> = create_for_reward(&mut rs, roll, 3)
+            .iter()
+            .map(|c| c.card_id)
+            .collect();
+        assert_eq!(got, expected);
     }
 }

@@ -183,7 +183,7 @@ just setup            # uv sync + install pre-commit hooks (prek)
 just lint             # ruff check
 just format           # ruff format
 just typecheck        # ty (Astral) — scoped to new code
-just deptry           # check for unused/missing deps
+just deptry           # check for unused/missing deps (not in the gates)
 just test             # pytest (requires the C# runner to be built)
 just build-cs         # dotnet build of src/Sts2Headless
 just regression-test  # 5 games × 5 characters (slow)
@@ -195,7 +195,7 @@ Pre-commit hooks (`sync-with-uv`, `uv-lock`, ruff, gitleaks, ty) run automatical
 There is **no CI in this monorepo** — nothing runs on pull requests, by
 deliberate decision (see the root `CLAUDE.md` for the rationale). The local
 gates are the only gates: `just check` (or its alias `just ci`) runs
-format-check + lint + typecheck + deptry + pytest. A GitHub Actions workflow
+format-check + lint + typecheck + pytest. A GitHub Actions workflow
 for a standalone export of this subproject is preserved, inert, at
 `docs/ci-templates/ci.yml`; it only activates if deliberately restored to
 `.github/workflows/` in such an export.

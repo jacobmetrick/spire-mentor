@@ -12,6 +12,13 @@ use super::prelude::*;
 /// start). [`THIS_TURN`]: a hit stamped with the current one.
 const LAST_TURN: i32 = 0b01;
 const THIS_TURN: i32 = 0b10;
+/// The icon's `Status = Active` (GH #1991), which is not the trigger latch:
+/// C# writes it from `AfterDamageReceived` on a hit that cost HP
+/// (`result.UnblockedDamage > 0`, combat in progress, EmotionChip.cs:21-38)
+/// and resets it at the start of the owner's `AfterPlayerTurnStart`
+/// (:40-46), whatever the latch says. A hit Buffer zeroes arms the latch but
+/// not the icon.
+const STATUS_ACTIVE: i32 = 0b100;
 
 /// Whether the chip will pulse at a coming player turn start: a hit is
 /// recorded for this turn or for the last one (not yet consumed). Read by
@@ -21,12 +28,22 @@ pub const fn pulse_pending(counter: i32) -> bool {
     counter & (LAST_TURN | THIS_TURN) != 0
 }
 
-fn arm_this_turn(state: &mut CombatState) {
-    if let Some(r) = state
+/// Whether the chip's icon shows `Active` ([`STATUS_ACTIVE`]). Read by
+/// [`crate::relic_status`].
+#[must_use]
+pub const fn status_active(counter: i32) -> bool {
+    counter & STATUS_ACTIVE != 0
+}
+
+fn chip_mut(state: &mut CombatState) -> Option<&mut crate::Relic> {
+    state
         .relics
         .iter_mut()
         .find(|r| !r.is_melted && r.kind == crate::RelicKind::EmotionChip)
-    {
+}
+
+fn arm_this_turn(state: &mut CombatState) {
+    if let Some(r) = chip_mut(state) {
         r.counter |= THIS_TURN;
     }
 }
@@ -35,12 +52,8 @@ fn arm_this_turn(state: &mut CombatState) {
 /// the last turn's, and the turn before's drop out. Called where the enemy
 /// side hands back to the player (not before turn 1, which starts at 1).
 pub fn on_player_turn_number_increment(state: &mut CombatState) {
-    if let Some(r) = state
-        .relics
-        .iter_mut()
-        .find(|r| !r.is_melted && r.kind == crate::RelicKind::EmotionChip)
-    {
-        r.counter = i32::from(r.counter & THIS_TURN != 0);
+    if let Some(r) = chip_mut(state) {
+        r.counter = i32::from(r.counter & THIS_TURN != 0) | (r.counter & STATUS_ACTIVE);
     }
 }
 
@@ -61,6 +74,9 @@ pub(crate) fn on_after_damage_received_emotion_chip(
         return EffectResult::NotImplemented;
     }
     arm_this_turn(state);
+    if let Some(r) = chip_mut(state) {
+        r.counter |= STATUS_ACTIVE;
+    }
     EffectResult::Resolved
 }
 
@@ -106,18 +122,15 @@ pub(crate) fn on_after_side_turn_start_emotion_chip(
     if !player_owns_relic(state, crate::RelicKind::EmotionChip) {
         return EffectResult::NotImplemented;
     }
-    let triggered = {
-        let r = state
-            .relics
-            .iter_mut()
-            .find(|r| !r.is_melted && r.kind == crate::RelicKind::EmotionChip);
-        match r {
-            Some(r) if r.counter & LAST_TURN != 0 => {
-                r.counter &= !LAST_TURN;
-                true
-            }
-            _ => false,
+    let triggered = match chip_mut(state) {
+        Some(r) => {
+            // `Status = Normal` comes first, for every turn start.
+            r.counter &= !STATUS_ACTIVE;
+            let fire = r.counter & LAST_TURN != 0;
+            r.counter &= !LAST_TURN;
+            fire
         }
+        None => false,
     };
     if !triggered {
         return EffectResult::NotImplemented;

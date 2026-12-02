@@ -40,7 +40,7 @@ fn push_card(state: &mut CombatState, id: CardId, block: i32) -> CardUid {
 /// select (v0.107.1 WellLaidPlansPower.cs:23-38; in v0.111.0 the power keeps
 /// the whole hand instead, `ShouldFlush`, :12). The draw pile is a BeliefDraw belief over one
 /// I Am Invincible (uid 1) and three different cards (uids 2-4): canonical
-/// (uid-sorted), nothing pinned. `seed` drives the shuffle stream the peek
+/// (sorted by `blindfold::canonical_key`), nothing pinned. `seed` drives the shuffle stream the peek
 /// samples the hidden top from.
 fn wlp_belief_state(seed: i32) -> (CombatState, CardUid) {
     content_dispatch::ensure_installed();
@@ -67,6 +67,10 @@ fn wlp_belief_state(seed: i32) -> (CombatState, CardUid) {
         state.player.draw.push(uid);
     }
     state.player.draw.insert(0, iai);
+    state
+        .player
+        .draw
+        .sort_by_key(|&u| sts2_core::blindfold::canonical_key(&state.cards, u));
     let held = push_card(&mut state, CardId::StrikeSilent, 0);
     state.player.hand.push(held);
     sts2_core::card_effects::apply_power_to_creature(
@@ -120,7 +124,7 @@ fn a_turn_end_choice_after_the_rider_does_not_depend_on_the_hidden_top() {
             "seed {seed}: no hidden card is pinned on top at the choice"
         );
         assert!(
-            state.player.draw.windows(2).all(|w| w[0] < w[1]),
+            sts2_core::blindfold::unknown_middle_is_canonical(&state.player, &state.cards),
             "seed {seed}: the unknown middle is canonical: {:?}",
             state.player.draw
         );

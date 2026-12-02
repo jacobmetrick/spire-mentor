@@ -18,10 +18,12 @@ export GATE_LOG_DIR="$logs"
 echo "gate-full: logs in $logs"
 
 stages=(
-  "gate|scripts/gate.sh"
+  "gate|scripts/gate.sh --all"
   "rust-slow|cd sts2-rs && cargo nextest run --workspace --profile slow"
   "other-builds|cd sts2-pycli && just test-other-builds"
   "training|cd sts2-pycli && just test-training"
+  # Speed benchmarks (pytest `perf`): one at a time, while no other stage runs.
+  "perf|cd sts2-pycli && just test-perf"
   "regression|cd sts2-pycli && just regression-builds"
   "event-parity|cd sts2-pycli && just event-parity"
   # Agent-mode lane (GH #1610): 20 Ironclad runs, ~70 s; fails on a NEW

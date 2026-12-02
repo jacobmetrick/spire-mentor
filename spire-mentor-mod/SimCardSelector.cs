@@ -39,6 +39,7 @@ public class SimCardSelector : ICardSelector
         IEnumerable<CardModel> options, int minSelect, int maxSelect)
     {
         var (choiceContext, chooser, choiceOptions) = SimCardSelectContext.ConsumeChoice();
+        Func<List<CardModel>>? liveHandOptions = SimCardSelectContext.ConsumeLiveHandOptions();
         List<CardModel> choices = options.ToList();
         if (choices.Count == 0)
         {
@@ -65,7 +66,17 @@ public class SimCardSelector : ICardSelector
             // AfterSideTurnStart hooks run before the pick, as when played by
             // hand and on the headless host. The board is read after.
             await SimGameApi.SignalPlayerChoiceBegun(choiceContext, chooser, choiceOptions);
-            IEnumerable<CardModel> picked = await AskAgentAsync(choices, minSelect, maxSelect);
+            // A hand selection takes the hand as it is now: the game builds
+            // its list after the signal, so a card an AfterSideTurnStart hook
+            // added during the pause is on offer (GH #2098). Then the game's
+            // own shortcuts (CardSelectCmd.cs:840-847) on that list.
+            if (liveHandOptions != null)
+            {
+                choices = liveHandOptions();
+            }
+            IEnumerable<CardModel> picked = choices.Count <= minSelect
+                ? choices
+                : await AskAgentAsync(choices, minSelect, maxSelect);
             await choiceContext.SignalPlayerChoiceEnded();
             return picked;
         }

@@ -131,7 +131,7 @@ function HtmlMenu(props: { label: string; items: MenuItem[] }) {
   );
 }
 
-/** One choice of several, the current one lit: the Mode and Brain switches. */
+/** One choice of several, the current one lit: the Mode switch. */
 function Segmented(props: {
   label: string;
   items: { key: string; label: string; title: string; action: string }[];
@@ -170,7 +170,7 @@ function mentorMode(ui: FrameState["ui"]): string | undefined {
 /**
  * The frame's toolbar, the badge's popover laid flat (SimToolbar): one Mode
  * switch instead of an on/off button plus a style button whose labels read
- * as either state or action; the Brain switch; the verbs for this decision;
+ * as either state or action; the verbs for this decision;
  * autobattle; speed; the menus; the status in words. While the AI plays, the
  * row turns amber and leads with a Stop button nobody can miss.
  */
@@ -214,22 +214,6 @@ export function ToolbarPanel(props: {
             },
           ]}
         />
-        {ui?.brain?.show && (
-          <Segmented
-            label={t("Brain")}
-            value={ui.brain.value}
-            disabled={!connected}
-            items={[
-              {
-                key: "search",
-                label: t("Search"),
-                title: t("Thinks ahead: a search over the fight, the run net for the screens (Shift+F8)"),
-                action: "toggle_brain",
-              },
-              { key: "instinct", label: t("Instinct"), title: t("The end-to-end net, no search: fast, every decision (Shift+F8)"), action: "toggle_brain" },
-            ]}
-          />
-        )}
         <span className="fr-sep" />
         {ui?.coach_style && <Btn label={t("Peek")} title={t("Peek at the AI's pick for this decision (F5)")} action="peek" />}
         <Btn label={t("Let AI pick")} title={t("The AI takes just this decision (F6)")} action="ai_once" disabled={!takeover} />

@@ -344,7 +344,7 @@ impl Game {
             Ok(c) => c,
             Err(e) => return err(e),
         };
-        // The student's build: v0.113.0 for the Fool's net (its run and its
+        // The student's build: v0.114.0 for the Fool's net (its run and its
         // tables), else v0.111.0.
         let _tables = sts2_e2e::build::Scope::enter(crate::e2e::build_for(who));
         let rm = match seed {
@@ -441,6 +441,8 @@ impl Game {
         for relic in &snapshot.relics {
             graft_add_relic(&mut rm, relic);
         }
+        // The Wuppy's saved HPs (GH #1522): its pickup filled in 60/60.
+        snapshot.graft_wuppy_hp(&mut rm.run_state);
         // 3. Deck, then upgrades.
         for (card_id, _upgraded) in &snapshot.deck {
             graft_add_card(&mut rm, card_id);
@@ -2321,7 +2323,10 @@ fn new_string_seed_run(
 /// — a relic already owned is a no-op.
 fn graft_add_relic(rm: &mut RunManager, relic_id: &str) {
     let stripped = relic_id.strip_prefix("RELIC.").unwrap_or(relic_id);
-    let Some(rid) = sts2_content::names::relic_id_from_str(stripped) else {
+    // Every build's names, as the snapshot resolved them (`run_snapshot`):
+    // the v0.107.1 table dropped a later build's relic, v0.113.0's Wuppy
+    // among them (GH #1522; the advisor's graft since GH #1646).
+    let Some(rid) = sts2_content::names::relic_id_from_str_any_build(stripped) else {
         return;
     };
     let rs = &mut rm.run_state;
@@ -2893,6 +2898,33 @@ mod tests {
         let imported = parse_pasted_state(&wire.to_string()).expect("parse");
         let err = Game::new().start_imported(&imported.run).unwrap_err();
         assert!(err.0.contains("place the run on the map"), "{}", err.0);
+    }
+
+    /// GH #1522: an imported run's Wuppy has the live run's saved HPs: its
+    /// `CurrentHp` (the relic's counter) and `MaxHp` (the mod's `max_hp`).
+    /// The graft kept only the id, so it came back at `AfterObtained`'s 60/60.
+    #[cfg(workbench_game_data_v0_113_0)]
+    #[test]
+    fn start_imported_keeps_the_wuppys_hp() {
+        let source = build_import_run_manager(
+            GameVersion::V0_113_0,
+            CharacterId::Ironclad,
+            "TESTSEED42",
+            0,
+        );
+        let (map, _col, _row) = map_block_from(&source, false);
+        let mut wire = import_wire(Value::Null, map);
+        wire["run_state"]["relics"] = json!([
+            {"id": "BURNING_BLOOD"},
+            {"id": "WUPPY", "counter": 12, "max_hp": 30},
+        ]);
+        let imported = parse_pasted_state(&wire.to_string()).expect("parse");
+        let mut game = Game::new();
+        game.game_version = GameVersion::V0_113_0;
+        game.start_imported(&imported.run).expect("graft");
+        let rs = &game.native_run().expect("run").run_state;
+        assert_eq!(rs.wuppy_max_hp, 30);
+        assert_eq!(rs.relic_counters.get(&sts2_core::RelicId::Wuppy), Some(&12));
     }
 
     /// GH #1346: the state's `dominion` is the game's `RunState.Dominion`:

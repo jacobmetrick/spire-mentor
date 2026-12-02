@@ -1593,6 +1593,35 @@ fn havoc_blocked_howl_keeps_exhaust_on_next_play() {
     havoc_blocked_howl_pile_after_turn_end(V111);
 }
 
+/// Howl from Beyond auto-plays out of the exhaust pile in AutoPostPlay and
+/// its `OnPlayWrapper` ends with `CheckForEmptyHand`: with the hand empty,
+/// Unceasing Top (whose `IsValidPhase` admits AutoPostPlay) draws before
+/// `BeforeSideTurnEnd`. An Ethereal card it draws is exhausted in
+/// `DoTurnEnd` (loadout Ironclad v0.114.0 5075: a Hexed Howl drawn there was
+/// exhausted in C#, while Rust never drew it and kept it for the next turn).
+#[test]
+fn unceasing_top_draws_after_an_exhausted_howl_plays_at_turn_end() {
+    for version in [V107, V111, GameVersion::V0_113_0, GameVersion::V0_114_0] {
+        let mut state = fresh(version, CharacterId::Ironclad);
+        state.relics.push(sts2_core::Relic {
+            id: NonZeroU32::new(1).expect("nz"),
+            kind: sts2_core::RelicKind::UnceasingTop,
+            counter: sts2_core::RelicKind::UnceasingTop.initial_counter(),
+            is_wax: false,
+            is_melted: false,
+        });
+        let howl = new_card(&mut state, CardId::HowlFromBeyond, false);
+        state.player.exhaust.push(howl);
+        push_draw(&mut state, CardId::Dazed);
+        let dazed = state.player.draw[0];
+        let _ = sts2_core::apply(&mut state, sts2_core::Action::EndTurn);
+        assert!(
+            state.player.exhaust.contains(&dazed),
+            "{version:?}: Unceasing Top drew the Dazed, exhausted as Ethereal at turn end"
+        );
+    }
+}
+
 // ── Generated / folded card values follow the build ───────────────────────
 
 /// Stoke+ upgrades the cards it generates: each must carry THIS build's
@@ -2379,6 +2408,46 @@ fn dodge_and_roll_leaves_a_zero_block_next_turn_from_a_fractional_block() {
     }
 }
 
+/// GH #2064: Glitterstream applies `Hook.ModifyBlock(BlockNextTurn)` as an
+/// unfloored decimal (Glitterstream.cs:35-37, the same in v0.111.0, v0.113.1
+/// and v0.114.0): at Dexterity -4 (-6 upgraded) under Frail that is
+/// (5 - 4) * 0.75 = 0.75, so a 0-amount `BlockNextTurnPower` lands; onto an
+/// existing one it adds nothing.
+#[test]
+fn glitterstream_leaves_a_zero_block_next_turn_from_a_fractional_block() {
+    for version in [V111, GameVersion::V0_113_0, GameVersion::V0_114_0] {
+        for (upgraded, dex) in [(false, -4), (true, -6)] {
+            for existing in [None, Some(3)] {
+                let mut state = fresh(version, CharacterId::Regent);
+                add_player_power(&mut state, 60, PowerKind::Dexterity, dex);
+                add_player_power(&mut state, 61, PowerKind::Frail, 2);
+                if let Some(n) = existing {
+                    let player = state.player.creature_uid.expect("player");
+                    sts2_core::card_effects::apply_power_to_creature(
+                        &mut state,
+                        player,
+                        PowerKind::BlockNextTurn,
+                        n,
+                    );
+                }
+                let i = push_hand(&mut state, CardId::Glitterstream, upgraded);
+                let _ = sts2_core::combat_loop::play_card(&mut state, i, None);
+                let next: Vec<i32> = state
+                    .powers
+                    .iter()
+                    .filter(|p| p.kind == PowerKind::BlockNextTurn)
+                    .map(|p| p.amount)
+                    .collect();
+                assert_eq!(
+                    next,
+                    vec![existing.unwrap_or(0)],
+                    "{version:?} upgraded={upgraded} existing={existing:?}"
+                );
+            }
+        }
+    }
+}
+
 /// Nightmare stores `card.CreateClone()` at select time
 /// (NightmarePower.SetSelectedCard), which copies the picked card's
 /// single-turn Retain. The stored clone is in no pile, so the flush's
@@ -3075,6 +3144,121 @@ fn an_iron_club_pick_holds_the_rest_of_the_hand_play() {
     }
 }
 
+/// `Pinpoint.AfterCardPlayed` (Pinpoint.cs, every build) is a card
+/// listener, so it runs after the relics in C# `IterateHookListeners`
+/// (CombatState.cs:117-160). When Iron Club's draw (IronClub.cs:83-95) takes
+/// a Pinpoint under Confused, `ConfusedPower.AfterCardDrawn` re-rolls its
+/// cost with an absolute `SetThisCombat` first, and the Skill's -1 lands on
+/// top of the roll. Rust shaved before the relics, so the roll wiped the
+/// shave (random-loadout Silent 1001 act 3, v0.113.0 and v0.114.0: C# 2,
+/// Rust 3). Iron Club's 4th card is a Strike in the control run, which
+/// shaves nothing, so it gives the bare roll.
+#[test]
+fn pinpoint_shaves_a_skill_after_iron_clubs_confused_draw() {
+    fn drawn_pinpoint_cost(version: GameVersion, played: CardId) -> i32 {
+        let mut state = fresh(version, CharacterId::Silent);
+        add_player_power(&mut state, 61, PowerKind::Confused, 1);
+        state.relics.push(sts2_core::Relic {
+            id: NonZeroU32::new(1).expect("nz"),
+            kind: sts2_core::RelicKind::IronClub,
+            counter: 3,
+            is_wax: false,
+            is_melted: false,
+        });
+        push_draw(&mut state, CardId::Pinpoint);
+        let pinpoint = *state.player.draw.last().expect("pinpoint");
+        let i = push_hand(&mut state, played, false);
+        let target = (played == CardId::StrikeSilent).then_some(0);
+        let _ = sts2_core::apply(
+            &mut state,
+            sts2_core::Action::PlayCard {
+                hand_index: i,
+                target,
+            },
+        );
+        assert!(
+            state.player.hand.contains(&pinpoint),
+            "{version:?}: Iron Club drew the Pinpoint"
+        );
+        state.cards[pinpoint.0.get() as usize - 1].local_cost()
+    }
+    for version in [V107, V111, GameVersion::V0_113_0] {
+        let rolled = drawn_pinpoint_cost(version, CardId::StrikeSilent);
+        assert_eq!(
+            drawn_pinpoint_cost(version, CardId::DefendSilent),
+            rolled - 1,
+            "{version:?}: the Skill's shave lands on the Confused roll"
+        );
+    }
+}
+
+/// Echo Form's copy is one more iteration of C# `OnPlayWrapper`'s
+/// `playCount` loop (`EchoFormPower.ModifyCardPlayCount`), and each
+/// iteration runs `Hook.AfterCardPlayed` (CardModel.cs:2064-2134 v0.114.0),
+/// so an echoed Skill shaves Pinpoint twice. Rust's Echo copy tallied the
+/// play but skipped the shave.
+#[test]
+fn an_echoed_skill_shaves_pinpoint_twice() {
+    for version in [V107, V111, GameVersion::V0_113_0] {
+        let mut state = fresh(version, CharacterId::Silent);
+        add_player_power(&mut state, 61, PowerKind::EchoForm, 1);
+        push_draw(&mut state, CardId::Pinpoint);
+        let pinpoint = *state.player.draw.last().expect("pinpoint");
+        let base = state.cards[pinpoint.0.get() as usize - 1].local_cost();
+        let i = push_hand(&mut state, CardId::DefendSilent, false);
+        let _ = sts2_core::apply(
+            &mut state,
+            sts2_core::Action::PlayCard {
+                hand_index: i,
+                target: None,
+            },
+        );
+        assert_eq!(state.player.block, 10, "{version:?}: the Defend was echoed");
+        assert_eq!(
+            state.cards[pinpoint.0.get() as usize - 1].local_cost(),
+            base - 2,
+            "{version:?}: one shave per play iteration"
+        );
+    }
+}
+
+/// `WhittlingKnife.AfterShuffle` (WhittlingKnife.cs, v0.113.0 on) fires on
+/// every `CardPileCmd.Draw` reshuffle, a card's draw included. Rust's batch
+/// draw path fires no shuffle hooks and only Biiig Hug and The Abacus sent
+/// card draws to the per-card loop, so Soul's draw that reshuffled gave no
+/// Aim (random-loadout Necrobinder 5001 @67, v0.114.0: C# 10, Rust 5).
+#[test]
+fn a_cards_draw_that_reshuffles_fires_whittling_knife() {
+    for version in [GameVersion::V0_113_0, GameVersion::V0_114_0] {
+        let mut state = fresh(version, CharacterId::Necrobinder);
+        state.relics.push(sts2_core::Relic {
+            id: NonZeroU32::new(1).expect("nz"),
+            kind: sts2_core::RelicKind::WhittlingKnife,
+            counter: 0,
+            is_wax: false,
+            is_melted: false,
+        });
+        for _ in 0..3 {
+            let uid = new_card(&mut state, CardId::StrikeNecrobinder, false);
+            state.player.discard.push(uid);
+        }
+        let i = push_hand(&mut state, CardId::Soul, false);
+        let _ = sts2_core::apply(
+            &mut state,
+            sts2_core::Action::PlayCard {
+                hand_index: i,
+                target: None,
+            },
+        );
+        assert_eq!(state.player.hand.len(), 2, "{version:?}: Soul drew 2");
+        assert_eq!(
+            state.player_power_amount(PowerKind::Aim),
+            5,
+            "{version:?}: the reshuffle gave Whittling Knife's Aim"
+        );
+    }
+}
+
 /// C# `UnmovablePower.ModifyBlockMultiplicative` (UnmovablePower.cs:21-42)
 /// counts this turn's block gains from a DIFFERENT `CardPlay`. Second Wind's
 /// gains all belong to its one play, even when Dark Embrace draws a Strike
@@ -3436,5 +3620,24 @@ fn meteor_shower_applies_each_debuff_to_every_enemy_in_turn() {
             .find(|c| c.id == rocket.0)
             .expect("rocket");
         assert_eq!((r.current_hp, r.block), (200 - dmg - 13, 86), "{v:?}");
+    }
+}
+
+/// GH #2068: SpiritOfAsh and DanseMacabre each run their own
+/// `CreatureCmd.GainBlock` in `BeforeCardPlayed` (SpiritOfAshPower.cs:23-29,
+/// DanseMacabrePower.cs:22-29, the same in every build), so on an Ethereal
+/// card costing 2 or more Juggernaut reacts to each gain: two hits, not one
+/// for the summed block.
+#[test]
+fn spirit_of_ash_and_danse_macabre_gain_block_separately() {
+    for version in [V107, V111, GameVersion::V0_113_0, GameVersion::V0_114_0] {
+        let mut state = fresh(version, CharacterId::Necrobinder);
+        add_player_power(&mut state, 50, PowerKind::SpiritOfAsh, 4);
+        add_player_power(&mut state, 51, PowerKind::DanseMacabre, 3);
+        add_player_power(&mut state, 52, PowerKind::Juggernaut, 5);
+        let hp = enemy_hp(&state);
+        sts2_core::hooks::dispatch_before_card_played_powers(&mut state, 2, true);
+        assert_eq!(state.player.block, 7, "{version:?}");
+        assert_eq!(hp - enemy_hp(&state), 10, "{version:?}: Juggernaut twice");
     }
 }

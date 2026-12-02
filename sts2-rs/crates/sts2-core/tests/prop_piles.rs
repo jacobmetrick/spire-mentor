@@ -115,7 +115,7 @@ fn apply_op(state: &mut CombatState, rng: &mut sts2_core::dotnet_rng::Rng, op: O
                 let _ = cards::move_card(&mut state.player, uid, from, to);
             }
         }
-        Op::Shuffle => cards::shuffle(&mut state.player, rng),
+        Op::Shuffle => cards::shuffle(&mut state.player, &state.cards, rng),
         Op::Draw { n } => {
             let _ = cards::draw(&mut state.player, n, &state.cards, rng);
         }
@@ -216,7 +216,7 @@ fn empty_state_ops_are_noops(tc: TestCase) {
     state.player.current_hp = 50;
     state.player.max_hp = 50;
     let mut rng = sts2_core::dotnet_rng::Rng::new((seed) as i32);
-    cards::shuffle(&mut state.player, &mut rng);
+    cards::shuffle(&mut state.player, &state.cards, &mut rng);
     let drew = cards::draw(&mut state.player, 5, &state.cards, &mut rng);
     cards::discard_pile_into_draw_pile(&mut state.player, &state.cards, &mut rng);
     assert_eq!(drew, 0);

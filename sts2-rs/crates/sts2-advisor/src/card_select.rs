@@ -38,12 +38,19 @@ pub const GENERATIVE_SOURCES: [(&str, &str); 8] = [
     ("ColorlessPotion", "add_generated_free_to_hand"),
 ];
 
-/// `_TURN_START_POWER_SOURCES`: `source_model` → (kind, power id).
-const TURN_START_POWER_SOURCES: [(&str, (&str, &str)); 2] = [
+/// `_TURN_START_POWER_SOURCES`: `source_model` → (kind, power id). Matched
+/// like the relics (`TYRANNY_POWER` and `TyrannyPower` alike): the headless
+/// host names the model by its `Id.Entry`. `EntropyPower` transforms the
+/// pick (v0.111.0 `EntropyPower.AfterPlayerTurnStart`, GH #1998).
+const TURN_START_POWER_SOURCES: [(&str, (&str, &str)); 3] = [
     ("TyrannyPower", ("exhaust_from_hand", "TYRANNY")),
     (
         "ToolsOfTheTradePower",
         ("discard_from_hand", "TOOLS_OF_THE_TRADE"),
+    ),
+    (
+        "EntropyPower",
+        ("transform_in_hand_to_minion_sacrifice", "ENTROPY"),
     ),
 ];
 
@@ -62,12 +69,19 @@ fn source_key(s: &str) -> String {
         .to_uppercase()
 }
 
-fn lookup_relic_source(src: &str) -> Option<(&'static str, &'static str)> {
+fn lookup_source(
+    table: &[(&str, (&'static str, &'static str))],
+    src: &str,
+) -> Option<(&'static str, &'static str)> {
     let key = source_key(src);
-    TURN_START_RELIC_SOURCES
+    table
         .iter()
         .find(|(k, _)| source_key(k) == key)
         .map(|(_, v)| *v)
+}
+
+fn lookup_relic_source(src: &str) -> Option<(&'static str, &'static str)> {
+    lookup_source(&TURN_START_RELIC_SOURCES, src)
 }
 
 /// A [`GENERATIVE_SOURCES`] kind by source name, as the world names it
@@ -97,10 +111,6 @@ fn generative_in_play(src: &str, wire: &Value) -> Option<&'static str> {
         .iter()
         .rev()
         .find_map(|c| lookup_generative(&py::str_of(get(c, "id"))))
-}
-
-fn lookup<T: Copy>(table: &[(&str, T)], key: &str) -> Option<T> {
-    table.iter().find(|(k, _)| *k == key).map(|(_, v)| *v)
 }
 
 /// `skip_arity_from_world`: `(can_skip, min_select)`, both normalized.
@@ -222,7 +232,8 @@ pub fn recognize_card_select(
         let src = str_or_empty(source_model);
         if let Some(k) = lookup_generative(&src).or_else(|| generative_in_play(&src, wire)) {
             kind = k.to_string();
-        } else if let Some((power_kind, power_id)) = lookup(&TURN_START_POWER_SOURCES, &src) {
+        } else if let Some((power_kind, power_id)) = lookup_source(&TURN_START_POWER_SOURCES, &src)
+        {
             if locate_options_in_hand(options, board).unwrap_or(false) {
                 kind = power_kind.to_string();
                 block = Some(TurnStartBlock {
@@ -630,6 +641,47 @@ mod tests {
             skip_arity_from_world(&json!(false), &json!("FromHand"), 1, 1),
             (false, 1)
         );
+    }
+
+    /// Seed 180001587 (GH #1998): the headless host names Entropy's
+    /// turn-start transform `ENTROPY_POWER`, the `Id.Entry` spelling. The
+    /// class-name table never matched it, so the screen stayed an
+    /// unlocatable `card_select` and the mirror died at every Entropy pick.
+    #[test]
+    fn a_turn_start_power_select_is_recognized_by_its_entry_name() {
+        let wire = json!({"deck": {"hand": []}, "encounter": []});
+        let board = json!({"round": 2, "hand": [
+            {"id": "SHRUG_IT_OFF", "upgraded": false},
+            {"id": "PRODUCTION", "upgraded": false},
+        ]});
+        for (src, kind, power) in [
+            (
+                "ENTROPY_POWER",
+                "transform_in_hand_to_minion_sacrifice",
+                "ENTROPY",
+            ),
+            ("TYRANNY_POWER", "exhaust_from_hand", "TYRANNY"),
+            ("TyrannyPower", "exhaust_from_hand", "TYRANNY"),
+        ] {
+            let mut opts = vec![
+                json!({"id": "SHRUG_IT_OFF", "upgraded": false}),
+                json!({"id": "PRODUCTION", "upgraded": false}),
+            ];
+            let (k, block) = recognize_card_select(
+                None,
+                &mut opts,
+                &board,
+                &wire,
+                1,
+                &json!(src),
+                &json!("TO_TRANSFORM"),
+                &json!("FromHand"),
+            );
+            assert_eq!(k, kind, "{src}");
+            let block = block.expect("a turn-start block");
+            assert_eq!((block.source, block.id.as_str()), ("power", power), "{src}");
+            assert_eq!(opts[1]["index"], json!(1), "located in hand");
+        }
     }
 
     #[test]

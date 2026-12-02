@@ -1,27 +1,7 @@
 {
- "final_turn_histogram": {
-  "4": 1
- },
- "n_losses": 2,
- "n_runs": 2,
- "pattern_tags": {},
- "representative_losses": [
-  {
-   "enemy_min_pct": 5.4054,
-   "final_turn": null,
-   "stem": "20260101_000000_Silent_2_2",
-   "turn1_q": 1.082
-  },
-  {
-   "enemy_min_pct": 5.4054,
-   "final_turn": 4,
-   "stem": "20260101_000000_Silent_2",
-   "turn1_q": 1.2248
-  }
- ],
- "turn1_q": {
-  "max": 1.2248,
-  "mean": 1.1534,
-  "min": 1.082
+ "count": 110,
+ "resume": {
+  "kind": "run",
+  "reason": null
  }
 }

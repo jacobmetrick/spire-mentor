@@ -1032,7 +1032,7 @@
   },
   {
    "act": 1,
-   "best_label": "Bloodletting",
+   "best_label": "end turn",
    "best_line": [],
    "best_mean_hp": null,
    "best_win_prob": 1.0,
@@ -1041,8 +1041,8 @@
    "hp_drop": null,
    "idx": 63,
    "is_blunder": false,
-   "matched_best": true,
-   "message": "Turn 4: Bloodletting matched the MCTS line (P(win) 100%)",
+   "matched_best": false,
+   "message": "Turn 4: Bloodletting instead of end turn dropped P(win) 100%→100% (−0 pts)",
    "n_actions": 2,
    "node_id": null,
    "played_label": "Bloodletting",
@@ -1052,7 +1052,7 @@
    "regret": 0.0,
    "severity": 0.0,
    "turn": 4,
-   "verdict": "best",
+   "verdict": "uncertain",
    "visits": 12
   },
   {
@@ -1178,7 +1178,7 @@
    "severity": 0.0,
    "turn": 1,
    "verdict": "uncertain",
-   "visits": 6
+   "visits": 5
   },
   {
    "act": 1,
@@ -1557,7 +1557,7 @@
   },
   {
    "act": 1,
-   "best_label": "Bash",
+   "best_label": "Tremble",
    "best_line": [],
    "best_mean_hp": null,
    "best_win_prob": 1.0,
@@ -1567,7 +1567,7 @@
    "idx": 108,
    "is_blunder": false,
    "matched_best": false,
-   "message": "Turn 1: Defend instead of Bash dropped P(win) 100%→100% (−0 pts)",
+   "message": "Turn 1: Defend instead of Tremble dropped P(win) 100%→100% (−0 pts)",
    "n_actions": 4,
    "node_id": null,
    "played_label": "Defend",
@@ -1682,7 +1682,7 @@
   },
   {
    "act": 1,
-   "best_label": "Molten Fist",
+   "best_label": "Ultimate Strike",
    "best_line": [],
    "best_mean_hp": null,
    "best_win_prob": 1.0,
@@ -1692,7 +1692,7 @@
    "idx": 115,
    "is_blunder": false,
    "matched_best": false,
-   "message": "Turn 3: True Grit instead of Molten Fist dropped P(win) 100%→100% (−0 pts)",
+   "message": "Turn 3: True Grit instead of Ultimate Strike dropped P(win) 100%→100% (−0 pts)",
    "n_actions": 8,
    "node_id": null,
    "played_label": "True Grit",
@@ -1982,7 +1982,7 @@
   },
   {
    "act": 1,
-   "best_label": "Molten Fist",
+   "best_label": "Bloodletting",
    "best_line": [],
    "best_mean_hp": null,
    "best_win_prob": 1.0,
@@ -1991,8 +1991,8 @@
    "hp_drop": null,
    "idx": 133,
    "is_blunder": false,
-   "matched_best": true,
-   "message": "Turn 1: Molten Fist matched the MCTS line (P(win) 100%)",
+   "matched_best": false,
+   "message": "Turn 1: Molten Fist instead of Bloodletting dropped P(win) 100%→100% (−0 pts)",
    "n_actions": 6,
    "node_id": null,
    "played_label": "Molten Fist",
@@ -2002,8 +2002,8 @@
    "regret": 0.0,
    "severity": 0.0,
    "turn": 1,
-   "verdict": "best",
-   "visits": 5
+   "verdict": "uncertain",
+   "visits": 4
   },
   {
    "act": 1,
@@ -2082,7 +2082,7 @@
   },
   {
    "act": 1,
-   "best_label": "Ultimate Strike",
+   "best_label": "Colossus",
    "best_line": [],
    "best_mean_hp": null,
    "best_win_prob": 1.0,
@@ -2091,8 +2091,8 @@
    "hp_drop": null,
    "idx": 137,
    "is_blunder": false,
-   "matched_best": true,
-   "message": "Turn 1: Ultimate Strike matched the MCTS line (P(win) 100%)",
+   "matched_best": false,
+   "message": "Turn 1: Ultimate Strike instead of Colossus dropped P(win) 100%→100% (−0 pts)",
    "n_actions": 5,
    "node_id": null,
    "played_label": "Ultimate Strike",
@@ -2102,7 +2102,7 @@
    "regret": 0.0,
    "severity": 0.0,
    "turn": 1,
-   "verdict": "best",
+   "verdict": "uncertain",
    "visits": 5
   },
   {
@@ -2257,7 +2257,7 @@
   },
   {
    "act": 1,
-   "best_label": "Colossus",
+   "best_label": "True Grit",
    "best_line": [],
    "best_mean_hp": null,
    "best_win_prob": 1.0,
@@ -2267,7 +2267,7 @@
    "idx": 149,
    "is_blunder": false,
    "matched_best": false,
-   "message": "Turn 1: Blood Wall instead of Colossus dropped P(win) 100%→100% (−0 pts)",
+   "message": "Turn 1: Blood Wall instead of True Grit dropped P(win) 100%→100% (−0 pts)",
    "n_actions": 5,
    "node_id": null,
    "played_label": "Blood Wall",
@@ -2282,7 +2282,7 @@
   },
   {
    "act": 1,
-   "best_label": "Defend",
+   "best_label": "Tremble",
    "best_line": [],
    "best_mean_hp": null,
    "best_win_prob": 1.0,
@@ -2292,7 +2292,7 @@
    "idx": 151,
    "is_blunder": false,
    "matched_best": false,
-   "message": "Turn 2: Cinder instead of Defend dropped P(win) 100%→100% (−0 pts)",
+   "message": "Turn 2: Cinder instead of Tremble dropped P(win) 100%→100% (−0 pts)",
    "n_actions": 5,
    "node_id": null,
    "played_label": "Cinder",
@@ -2428,7 +2428,7 @@
    "severity": 0.0,
    "turn": 3,
    "verdict": "best",
-   "visits": 12
+   "visits": 14
   },
   {
    "act": 1,
@@ -2607,7 +2607,7 @@
   },
   {
    "act": 1,
-   "best_label": "Molten Fist",
+   "best_label": "Cinder",
    "best_line": [],
    "best_mean_hp": null,
    "best_win_prob": 0.0,
@@ -2617,7 +2617,7 @@
    "idx": 173,
    "is_blunder": false,
    "matched_best": false,
-   "message": "Turn 1: Defend instead of Molten Fist dropped P(win) 0%→0% (−0 pts)",
+   "message": "Turn 1: Defend instead of Cinder dropped P(win) 0%→0% (−0 pts)",
    "n_actions": 5,
    "node_id": null,
    "played_label": "Defend",
@@ -2632,7 +2632,7 @@
   },
   {
    "act": 1,
-   "best_label": "Molten Fist",
+   "best_label": "Cinder",
    "best_line": [],
    "best_mean_hp": null,
    "best_win_prob": 0.0,
@@ -2641,8 +2641,8 @@
    "hp_drop": null,
    "idx": 174,
    "is_blunder": false,
-   "matched_best": false,
-   "message": "Turn 1: Cinder instead of Molten Fist dropped P(win) 0%→0% (−0 pts)",
+   "matched_best": true,
+   "message": "Turn 1: Cinder matched the MCTS line (P(win) 0%)",
    "n_actions": 5,
    "node_id": null,
    "played_label": "Cinder",
@@ -2652,7 +2652,7 @@
    "regret": 0.0,
    "severity": 0.0,
    "turn": 1,
-   "verdict": "uncertain",
+   "verdict": "best",
    "visits": 5
   },
   {
@@ -2757,7 +2757,7 @@
   },
   {
    "act": 1,
-   "best_label": "Shrug It Off",
+   "best_label": "Colossus",
    "best_line": [],
    "best_mean_hp": null,
    "best_win_prob": 0.0,
@@ -2766,8 +2766,8 @@
    "hp_drop": null,
    "idx": 181,
    "is_blunder": false,
-   "matched_best": true,
-   "message": "Turn 3: Shrug It Off matched the MCTS line (P(win) 0%)",
+   "matched_best": false,
+   "message": "Turn 3: Shrug It Off instead of Colossus dropped P(win) 0%→0% (−0 pts)",
    "n_actions": 6,
    "node_id": null,
    "played_label": "Shrug It Off",
@@ -2777,7 +2777,7 @@
    "regret": 0.0,
    "severity": 0.0,
    "turn": 3,
-   "verdict": "best",
+   "verdict": "uncertain",
    "visits": 4
   },
   {
@@ -2982,7 +2982,7 @@
   },
   {
    "act": 1,
-   "best_label": "Shrug It Off",
+   "best_label": "Strike",
    "best_line": [],
    "best_mean_hp": null,
    "best_win_prob": 0.0,
@@ -2992,7 +2992,7 @@
    "idx": 194,
    "is_blunder": false,
    "matched_best": false,
-   "message": "Turn 7: Blood Wall instead of Shrug It Off dropped P(win) 0%→0% (−0 pts)",
+   "message": "Turn 7: Blood Wall instead of Strike dropped P(win) 0%→0% (−0 pts)",
    "n_actions": 6,
    "node_id": null,
    "played_label": "Blood Wall",
@@ -3057,7 +3057,7 @@
   },
   {
    "act": 1,
-   "best_label": "Cinder",
+   "best_label": "Ultimate Strike",
    "best_line": [],
    "best_mean_hp": null,
    "best_win_prob": 0.0,
@@ -3066,8 +3066,8 @@
    "hp_drop": null,
    "idx": 198,
    "is_blunder": false,
-   "matched_best": true,
-   "message": "Turn 8: Cinder matched the MCTS line (P(win) 0%)",
+   "matched_best": false,
+   "message": "Turn 8: Cinder instead of Ultimate Strike dropped P(win) 0%→0% (−0 pts)",
    "n_actions": 4,
    "node_id": null,
    "played_label": "Cinder",
@@ -3077,7 +3077,7 @@
    "regret": 0.0,
    "severity": 0.0,
    "turn": 8,
-   "verdict": "best",
+   "verdict": "uncertain",
    "visits": 6
   },
   {

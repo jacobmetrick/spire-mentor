@@ -87,7 +87,7 @@ export interface WorkbenchLike {
   load_e2e?(bytes: Uint8Array): string;
   set_e2e_error?(reason: string): void;
   has_e2e?(): boolean;
-  /** The Fool's student (GH #1535, a v0.113.0 net): `load_e2e` takes its
+  /** The Fool's student (GH #1535, a v0.114.0 net): `load_e2e` takes its
    *  bytes too. Absent = no Fool net in this host. */
   set_e2e_fool_error?(reason: string): void;
   has_e2e_fool?(): boolean;

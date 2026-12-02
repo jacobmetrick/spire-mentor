@@ -937,17 +937,49 @@ pub(crate) fn specs_in(
     version: sts2_core::GameVersion,
 ) -> impl Iterator<Item = CardSpec> {
     let v0113 = version >= sts2_core::GameVersion::V0_113_0;
-    let v0114 = super::v0111::is_v0114(version);
+    // v0.114.0 `FoolCardPool.cs:80-82`: Optimism follows Nock (a Fool-only
+    // card, so only the Fool slice inserts it), unless its own epoch is locked.
+    let optimism_after = if super::v0111::is_v0114(version) {
+        optimism_anchor(slice)
+    } else {
+        None
+    };
     slice.iter().flat_map(move |f| {
         let spec = super::v0111::pool_spec(*f, version);
         let shinies =
             (v0113 && spec.id == CardId::MindBlast).then(crate::cards::colorless::my_shinies::spec);
-        // v0.114.0 `FoolCardPool.cs`: Optimism follows Nock (a Fool-only
-        // card, so only the Fool slice inserts it).
-        let optimism = (v0114 && spec.id == CardId::Nock)
+        let optimism = (Some(spec.id) == optimism_after)
             .then(|| super::v0111::spec_for(super::fool::specs::optimism(), version));
         std::iter::once(spec).chain(shinies).chain(optimism)
     })
+}
+
+/// The card of `slice` Optimism follows: Nock, or in an unlock-filtered Fool
+/// slice without Nock the last card before Nock's slot (`GetUnlockedCards`
+/// filters each card by its own epoch, so Optimism keeps its slot). `None`
+/// when Optimism itself is locked, or `slice` holds no Fool card up to Nock.
+fn optimism_anchor(slice: &[fn() -> CardSpec]) -> Option<CardId> {
+    if crate::unlocks::is_card_locked(CardId::Optimism) {
+        return None;
+    }
+    if !crate::unlocks::any_locked() {
+        return Some(CardId::Nock);
+    }
+    let fool: Vec<CardId> = super::fool_pool::FOOL_SPECS
+        .iter()
+        .map(|f| f().id)
+        .collect();
+    let nock_at = fool.iter().position(|&c| c == CardId::Nock)?;
+    let mut anchor = None;
+    for f in slice {
+        let id = f().id;
+        match fool.iter().position(|&c| c == id) {
+            Some(i) if i <= nock_at => anchor = Some(id),
+            Some(_) => break,
+            None => {}
+        }
+    }
+    anchor
 }
 
 /// Sample one [`CardId`] from the union of per-character slice(s)
@@ -1602,39 +1634,51 @@ pub fn roll_uniform_rarity_reward_cards(
 /// `RewardsCmd.OfferCustom` (each `Populate`s in order). Uniform odds roll no
 /// rarity, and `ForNonCombatWithUniformOdds` stamps `NoUpgradeRoll`
 /// (`CardCreationOptions.cs:161-164`), so each card is exactly ONE `Rewards`
-/// `NextItem` — 15 reads — and every card is base. Card-pool modifications
-/// stay on (no `NoCardPoolModifications`). Identical in v0.111.0.
+/// `NextItem` and every card is base. Card-pool modifications stay on (no
+/// `NoCardPoolModifications`). Identical in v0.111.0.
+///
+/// Each reward runs the card-reward slate hooks (`offer_card_slate`, C#
+/// `Hook.TryModifyCardRewardOptions` inside `CardFactory.CreateForReward`,
+/// `CardReward.cs:89`) before the next reward rolls. From v0.113.0 Wing Charm
+/// draws `PlayerRng.Rewards`, the stream the cards come from, so rolling all
+/// 15 cards first put every reward after the first one card early (loadout
+/// Silent v0.114.0 5093: Rust offered Snakebite, Backflip, Flick-Flack where
+/// C# offered Backflip, Flick-Flack, Deadly Poison).
 pub fn roll_glass_eye_card_rewards(rs: &mut RunState) -> Vec<Vec<sts2_core::cards::Card>> {
-    const RARITIES: [CardRarity; 5] = [
-        CardRarity::Common,
-        CardRarity::Common,
-        CardRarity::Uncommon,
-        CardRarity::Uncommon,
-        CardRarity::Rare,
-    ];
+    GLASS_EYE_RARITIES
+        .iter()
+        .map(|&rarity| {
+            let cards = roll_glass_eye_card_reward(rs, rarity);
+            rs.offer_card_slate(cards, true)
+        })
+        .collect()
+}
+
+/// `GlassEye.cs:17-24`, in order.
+pub const GLASS_EYE_RARITIES: [CardRarity; 5] = [
+    CardRarity::Common,
+    CardRarity::Common,
+    CardRarity::Uncommon,
+    CardRarity::Uncommon,
+    CardRarity::Rare,
+];
+
+/// One Glass Eye reward's three cards of `rarity`, before the slate hooks
+/// ([`roll_glass_eye_card_rewards`]).
+pub fn roll_glass_eye_card_reward(
+    rs: &mut RunState,
+    rarity: CardRarity,
+) -> Vec<sts2_core::cards::Card> {
     /// `new CardReward(options, 3, Owner)`.
     const CARDS_PER_REWARD: usize = 3;
     let pool = rs.character_id;
-    RARITIES
-        .iter()
-        .map(|&rarity| {
-            roll_uniform_rarity_reward_cards_with(
-                rs,
-                pool,
-                rarity,
-                CARDS_PER_REWARD,
-                true,
-                false,
-                None,
-            )
-        })
-        .collect()
+    roll_uniform_rarity_reward_cards_with(rs, pool, rarity, CARDS_PER_REWARD, true, false, None)
 }
 
 /// [`roll_uniform_rarity_reward_cards`] with the upgrade roll explicit:
 /// `roll_upgrade = false` is C#'s `CardCreationFlags.NoUpgradeRoll`, which
 /// skips `RollForUpgrade` and its `NextFloat` entirely.
-fn roll_uniform_rarity_reward_cards_with(
+pub(crate) fn roll_uniform_rarity_reward_cards_with(
     rs: &mut RunState,
     pool: CharacterId,
     rarity: CardRarity,
@@ -2648,12 +2692,26 @@ const fn v0111_card_character(card_id: CardId) -> Option<CharacterId> {
 /// content-side [`CardRarity`] used by every [`CardSpec`]. Reward rolls
 /// only ever produce `Common`/`Uncommon`/`Rare`, so the mapping is
 /// total.
-const fn reward_rarity_to_card_rarity(r: sts2_core::card_rewards::RewardRarity) -> CardRarity {
+pub(crate) const fn reward_rarity_to_card_rarity(
+    r: sts2_core::card_rewards::RewardRarity,
+) -> CardRarity {
     use sts2_core::card_rewards::RewardRarity as RR;
     match r {
         RR::Common => CardRarity::Common,
         RR::Uncommon => CardRarity::Uncommon,
         RR::Rare => CardRarity::Rare,
+    }
+}
+
+/// The reward tier of a reward-rollable rarity, the inverse of
+/// [`reward_rarity_to_card_rarity`]. A non-reward rarity reads as Common
+/// (no event or relic slate is built over one).
+pub(crate) const fn card_to_reward_rarity(r: CardRarity) -> sts2_core::card_rewards::RewardRarity {
+    use sts2_core::card_rewards::RewardRarity as RR;
+    match r {
+        CardRarity::Uncommon => RR::Uncommon,
+        CardRarity::Rare => RR::Rare,
+        _ => RR::Common,
     }
 }
 
@@ -5286,6 +5344,84 @@ mod tests {
                 !others.contains(&id),
                 "restocked card {id:?} must not duplicate another stocked slot",
             );
+        }
+    }
+
+    /// v0.114.0 `FoolCardPool.cs:80-82` lists Optimism after Nock, and
+    /// `GetUnlockedCards` filters each card by its own epoch: a locked Nock
+    /// leaves Optimism in its slot (after Nail), and a locked Optimism drops
+    /// out. GH #1930.
+    #[test]
+    fn optimism_is_filtered_by_its_own_unlock() {
+        use sts2_core::potions::CharacterId;
+        let v = sts2_core::GameVersion::V0_114_0;
+        let fool = || -> Vec<CardId> {
+            specs_in(specs_for_character(CharacterId::Fool), v)
+                .map(|s| s.id)
+                .collect()
+        };
+        let after = |pool: &[CardId], id: CardId| {
+            pool.iter()
+                .position(|&c| c == id)
+                .and_then(|i| pool.get(i + 1).copied())
+        };
+        crate::unlocks::set_locked_cards(&[CardId::Nock]);
+        let pool = fool();
+        assert!(!pool.contains(&CardId::Nock));
+        assert_eq!(after(&pool, CardId::Nail), Some(CardId::Optimism));
+        crate::unlocks::set_locked_cards(&[CardId::Optimism]);
+        let pool = fool();
+        assert!(!pool.contains(&CardId::Optimism));
+        assert_eq!(after(&pool, CardId::Nock), Some(CardId::PunchOfJoy));
+        crate::unlocks::clear_locked_cards();
+        let pool = fool();
+        assert_eq!(after(&pool, CardId::Nock), Some(CardId::Optimism));
+    }
+
+    /// Every reward / shop slice, as [`specs_in`] reads it in each build, is
+    /// that build's generated `GenerateAllCards()` list in order — the
+    /// per-build splices (MyShinies, Optimism) and pool substitutes (Scare
+    /// -> Sidestep, RapidShot -> TwinShot) included. `NextItem` reads these
+    /// by position, and the combat-derivation tests in `pool_order` pin only
+    /// the combat-generatable cards' slots. Compared without the
+    /// multiplayer-only cards: run-level rewards are single-player
+    /// ([`RunCardFilter::allows`]), and the slices leave out the ones later
+    /// builds added (v0.111.0 Blaze, Midnight, Outrage, ...).
+    #[test]
+    fn reward_slices_are_the_generated_pools_in_every_build() {
+        use crate::cards::pool_order::{generate_all_cards, Pool};
+        use sts2_core::potions::CharacterId;
+        let slices: [(Pool, &'static [fn() -> CardSpec]); 7] = [
+            (Pool::Character(CharacterId::Ironclad), IRONCLAD_SPECS),
+            (Pool::Character(CharacterId::Silent), SILENT_SPECS),
+            (Pool::Character(CharacterId::Defect), DEFECT_SPECS),
+            (Pool::Character(CharacterId::Regent), REGENT_SPECS),
+            (Pool::Character(CharacterId::Necrobinder), NECROBINDER_SPECS),
+            (Pool::Colorless, COLORLESS_SPECS),
+            (
+                Pool::Character(CharacterId::Fool),
+                super::super::fool_pool::FOOL_SPECS,
+            ),
+        ];
+        for version in sts2_core::GameVersion::ALL {
+            for (pool, slice) in slices {
+                if pool == Pool::Character(CharacterId::Fool)
+                    && version < sts2_core::GameVersion::V0_113_0
+                {
+                    continue;
+                }
+                let solo = |id: &CardId| !is_multiplayer_only(*id);
+                let ours: Vec<CardId> = specs_in(slice, version)
+                    .map(|s| s.id)
+                    .filter(solo)
+                    .collect();
+                let want: Vec<CardId> = generate_all_cards(pool, version)
+                    .iter()
+                    .copied()
+                    .filter(solo)
+                    .collect();
+                assert_eq!(ours, want, "{pool:?} {version:?}");
+            }
         }
     }
 }

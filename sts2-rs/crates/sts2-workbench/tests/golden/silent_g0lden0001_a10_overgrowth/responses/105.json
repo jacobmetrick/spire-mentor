@@ -5,7 +5,7 @@
    "is_best": true,
    "key": "choice:0",
    "label": "SUCKER_PUNCH",
-   "q": -1.3141,
+   "q": -1.3127,
    "visits": 12,
    "win_prob": 0.0
   },
@@ -13,7 +13,7 @@
    "is_best": false,
    "key": "choice:1",
    "label": "NEUTRALIZE",
-   "q": -1.3191,
+   "q": -1.3158,
    "visits": 12,
    "win_prob": 0.0
   },
@@ -21,7 +21,7 @@
    "is_best": false,
    "key": "choice:2",
    "label": "DEFEND_SILENT",
-   "q": -1.3152,
+   "q": -1.3083,
    "visits": 12,
    "win_prob": 0.0
   },
@@ -29,7 +29,7 @@
    "is_best": false,
    "key": "choice:3",
    "label": "SNAKEBITE",
-   "q": -1.3111,
+   "q": -1.3124,
    "visits": 12,
    "win_prob": 0.0
   }

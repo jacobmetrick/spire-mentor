@@ -28,6 +28,8 @@
 #   IDLE_GATE_MIN_MEM_GB   (default 48)
 #   IDLE_GATE_MIN_DISK_GB  (default 40)
 #   IDLE_GATE_CMD          what to run in the checkout (default: just gate-full)
+#   IDLE_GATE_ORACLE_CACHE STS2_ORACLE_CACHE for the run (default: refresh, so
+#                          the C# oracle runs for real; 0 runs it uncached)
 #   IDLE_GATE_FORCE=1      skip the idle checks and the already-tested check
 #   IDLE_GATE_DRY_RUN=1    say what it would do, run nothing
 #   IDLE_GATE_NO_ISSUE=1   print the issue body instead of filing it
@@ -93,8 +95,12 @@ stamp=$(date +%Y%m%d-%H%M)
 out="$dir/logs/$stamp-${sha:0:9}.log"
 log "running '${IDLE_GATE_CMD:-just gate-full}' on ${sha:0:9}; log $out"
 start=$SECONDS
+# The C# oracle runs for real here and rewrites the record/replay cache the
+# per-PR gates read (GH #1466), so staleness the cache key misses (a .NET
+# runtime update, an env var) still turns this run red.
 (
   cd "$checkout" &&
+    STS2_ORACLE_CACHE="${IDLE_GATE_ORACLE_CACHE:-refresh}" \
     CARGO_TARGET_DIR="${IDLE_GATE_TARGET_DIR:-$repo/sts2-rs/target}" \
       GATE_LOG_DIR="$dir/logs/$stamp-lanes" \
       bash -c "${IDLE_GATE_CMD:-just gate-full}"

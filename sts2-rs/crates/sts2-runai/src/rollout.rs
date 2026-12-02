@@ -1300,7 +1300,7 @@ pub fn candidates_for_surface(
         }
         CardSurface::TransformDeck => {
             // Transform ≈ remove + unknown replacement (the M1 framing).
-            let eligible = rm.transform_eligible_deck_indices();
+            let eligible = rm.transform_pick_deck_indices();
             for (j, &deck_idx) in eligible.iter().enumerate() {
                 if j >= actions.len() {
                     break;

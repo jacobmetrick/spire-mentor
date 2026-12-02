@@ -1,0 +1,167 @@
+{
+ "available": true,
+ "caveats": [
+  "The outlook score is the AI's shaped-return estimate of the run — a relative signal, not a win percentage.",
+  "A swing mixes your choice with the luck revealed after it (what the shop stocked, what the reward offered, how the fight rolled) — use “verify” to check whether the choice itself mattered.",
+  "Judgments are relative to the AI's own play style; a line that is weak for the AI may still be fine for a human plan."
+ ],
+ "points": [
+  {
+   "act": 1,
+   "decision": "event_choice",
+   "delta_prev": 0.0,
+   "floor": 1,
+   "idx": 0,
+   "node_id": null,
+   "taken_label": "Choose: Booming Conch",
+   "value": 0.9999
+  },
+  {
+   "act": 1,
+   "decision": "map_select",
+   "delta_prev": -0.0014,
+   "floor": 1,
+   "idx": 1,
+   "node_id": null,
+   "taken_label": "Map → (2,1)",
+   "value": 0.9985
+  },
+  {
+   "act": 1,
+   "decision": "card_reward",
+   "delta_prev": -0.0378,
+   "floor": 2,
+   "idx": 19,
+   "node_id": null,
+   "taken_label": "Take Snakebite",
+   "value": 0.9607
+  },
+  {
+   "act": 1,
+   "decision": "shop",
+   "delta_prev": -0.0004,
+   "floor": 3,
+   "idx": 21,
+   "node_id": null,
+   "taken_label": "Buy Finisher",
+   "value": 0.9603
+  },
+  {
+   "act": 1,
+   "decision": "event_choice",
+   "delta_prev": -0.073,
+   "floor": 4,
+   "idx": 24,
+   "node_id": null,
+   "taken_label": "Choose: Grab the Sword",
+   "value": 0.8873
+  },
+  {
+   "act": 1,
+   "decision": "card_reward",
+   "delta_prev": -0.0848,
+   "floor": 5,
+   "idx": 49,
+   "node_id": null,
+   "taken_label": "Take Reflex",
+   "value": 0.8025
+  },
+  {
+   "act": 1,
+   "decision": "map_select",
+   "delta_prev": -0.0312,
+   "floor": 5,
+   "idx": 50,
+   "node_id": null,
+   "taken_label": "Map → (2,5)",
+   "value": 0.7713
+  },
+  {
+   "act": 1,
+   "decision": "card_reward",
+   "delta_prev": -0.0967,
+   "floor": 6,
+   "idx": 71,
+   "node_id": null,
+   "taken_label": "Take Deadly Poison",
+   "value": 0.6746
+  },
+  {
+   "act": 1,
+   "decision": "rest_site",
+   "delta_prev": 0.0452,
+   "floor": 7,
+   "idx": 73,
+   "node_id": null,
+   "taken_label": "Choose: Rest",
+   "value": 0.7198
+  },
+  {
+   "act": 1,
+   "decision": "card_reward",
+   "delta_prev": -0.089,
+   "floor": 8,
+   "idx": 97,
+   "node_id": null,
+   "taken_label": "Take Piercing Wail",
+   "value": 0.6308
+  },
+  {
+   "act": 1,
+   "decision": "event_choice",
+   "delta_prev": -0.0052,
+   "floor": 9,
+   "idx": 99,
+   "node_id": null,
+   "taken_label": "Choose: Light Door",
+   "value": 0.6255
+  }
+ ],
+ "summary": {
+  "biggest_drop": -0.0967,
+  "biggest_gain": 0.0452,
+  "final_value": 0.6255,
+  "first_value": 0.9999,
+  "n_points": 11,
+  "n_turning_points": 3,
+  "won": false
+ },
+ "turning_points": [
+  {
+   "act": 1,
+   "decision": "map_select",
+   "floor": 5,
+   "idx": 50,
+   "message": "floor 5 (map_select): after “Map → (2,5)” your outlook dropped -0.097 (0.771 → 0.675) (spans the fight that followed)",
+   "node_id": null,
+   "swing": -0.0967,
+   "taken_label": "Map → (2,5)",
+   "value_after": 0.6746,
+   "value_before": 0.7713
+  },
+  {
+   "act": 1,
+   "decision": "rest_site",
+   "floor": 7,
+   "idx": 73,
+   "message": "floor 7 (rest_site): after “Choose: Rest” your outlook dropped -0.089 (0.720 → 0.631) (spans the fight that followed)",
+   "node_id": null,
+   "swing": -0.089,
+   "taken_label": "Choose: Rest",
+   "value_after": 0.6308,
+   "value_before": 0.7198
+  },
+  {
+   "act": 1,
+   "decision": "event_choice",
+   "floor": 4,
+   "idx": 24,
+   "message": "floor 4 (event_choice): after “Choose: Grab the Sword” your outlook dropped -0.085 (0.887 → 0.803) (spans the fight that followed)",
+   "node_id": null,
+   "swing": -0.0848,
+   "taken_label": "Choose: Grab the Sword",
+   "value_after": 0.8025,
+   "value_before": 0.8873
+  }
+ ]
+}

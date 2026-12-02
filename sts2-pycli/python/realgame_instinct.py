@@ -62,15 +62,15 @@ logger = logging.getLogger(__name__)
 
 #: The student's weights, relative to the data root (dev: ``sts2-pycli/``;
 #: frozen: the bundle root, where the spec replicates the layout).
-WEIGHTS_RELPATH = Path("data/e2e/allchar_e2e_d4500_ema0999.e2ew")
+WEIGHTS_RELPATH = Path("data/e2e/allchar_e2e_d11000_ema0999.e2ew")
 
-#: The Fool's own student (GH #1535), relative to the data root: a v0.113.0
-#: net, so it answers only a v0.113.0 game.
+#: The Fool's v0.113.0 student (GH #1535), relative to the data root.
 FOOL_WEIGHTS_RELPATH = Path("data/e2e/fool_e2e_d850_ema0996.e2ew")
-#: The build the Fool's student plays (the Fool exists from v0.113.0 on).
+#: The build the Fool's v0.113.0 student plays (the Fool exists from v0.113.0 on).
 FOOL_GAME_VERSION = "v0.113.0"
-#: The live builds the Fool's student answers for, each on its own rules: its
-#: own, and v0.114.0 until a net is trained there (GH #1924).
+#: The Fool's v0.114.0 student (the rework, GH #1924): it plays v0.114.0 games.
+FOOL_V0114_WEIGHTS_RELPATH = Path("data/e2e/fool_e2e_v0114_d1650_ema0996.e2ew")
+#: The live builds Instinct plays the Fool on, each with that build's net.
 FOOL_GAME_VERSIONS: tuple[str, ...] = ("v0.113.0", "v0.114.0")
 
 #: The characters the all-character student plays (GH #1197: one net for all
@@ -128,6 +128,10 @@ def default_weights_path() -> Path:
 
 def default_fool_weights_path() -> Path:
     return runtime_paths.data_root() / FOOL_WEIGHTS_RELPATH
+
+
+def default_fool_v0114_weights_path() -> Path:
+    return runtime_paths.data_root() / FOOL_V0114_WEIGHTS_RELPATH
 
 
 def _norm_char(raw: Any) -> str:
@@ -226,10 +230,18 @@ class InstinctAdvisor:
     control plane may ask from its HTTP threads.
     """
 
-    def __init__(self, weights: Path | None = None, fool_weights: Path | None = None) -> None:
+    def __init__(
+        self,
+        weights: Path | None = None,
+        fool_weights: Path | None = None,
+        fool_v0114_weights: Path | None = None,
+    ) -> None:
         self._weights = weights or default_weights_path()
         self._fool_weights = fool_weights or default_fool_weights_path()
-        self._core = sts2_rs.InstinctAdvisorCore(self._weights, self._fool_weights)
+        self._fool_v0114_weights = fool_v0114_weights or default_fool_v0114_weights_path()
+        self._core = sts2_rs.InstinctAdvisorCore(
+            self._weights, self._fool_weights, self._fool_v0114_weights
+        )
 
     @staticmethod
     def _emit(log: list[tuple[str, str]]) -> None:

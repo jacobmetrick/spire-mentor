@@ -382,7 +382,7 @@
   },
   {
    "act": 1,
-   "best_label": "Survivor",
+   "best_label": "Cloak and Dagger",
    "best_line": [],
    "best_mean_hp": null,
    "best_win_prob": 1.0,
@@ -392,7 +392,7 @@
    "idx": 25,
    "is_blunder": false,
    "matched_best": false,
-   "message": "Turn 1: Strike instead of Survivor dropped P(win) 100%→100% (−0 pts)",
+   "message": "Turn 1: Strike instead of Cloak and Dagger dropped P(win) 100%→100% (−0 pts)",
    "n_actions": 5,
    "node_id": 25,
    "played_label": "Strike",
@@ -432,7 +432,7 @@
   },
   {
    "act": 1,
-   "best_label": "Cloak and Dagger",
+   "best_label": "Survivor",
    "best_line": [],
    "best_mean_hp": null,
    "best_win_prob": 1.0,
@@ -441,8 +441,8 @@
    "hp_drop": null,
    "idx": 27,
    "is_blunder": false,
-   "matched_best": false,
-   "message": "Turn 1: Survivor instead of Cloak and Dagger dropped P(win) 100%→100% (−0 pts)",
+   "matched_best": true,
+   "message": "Turn 1: Survivor matched the MCTS line (P(win) 100%)",
    "n_actions": 5,
    "node_id": 27,
    "played_label": "Survivor",
@@ -452,7 +452,7 @@
    "regret": 0.0,
    "severity": 0.0,
    "turn": 1,
-   "verdict": "uncertain",
+   "verdict": "best",
    "visits": 5
   },
   {
@@ -1007,7 +1007,7 @@
   },
   {
    "act": 1,
-   "best_label": "Ultimate Strike",
+   "best_label": "Strike",
    "best_line": [],
    "best_mean_hp": null,
    "best_win_prob": 1.0,
@@ -1016,8 +1016,8 @@
    "hp_drop": null,
    "idx": 66,
    "is_blunder": false,
-   "matched_best": false,
-   "message": "Turn 1: Strike instead of Ultimate Strike dropped P(win) 100%→100% (−0 pts)",
+   "matched_best": true,
+   "message": "Turn 1: Strike matched the MCTS line (P(win) 100%)",
    "n_actions": 5,
    "node_id": 66,
    "played_label": "Strike",
@@ -1027,7 +1027,7 @@
    "regret": 0.0,
    "severity": 0.0,
    "turn": 1,
-   "verdict": "uncertain",
+   "verdict": "best",
    "visits": 5
   },
   {
@@ -1103,7 +1103,7 @@
    "severity": 0.0,
    "turn": 2,
    "verdict": "uncertain",
-   "visits": 5
+   "visits": 4
   },
   {
    "act": 1,
@@ -1232,28 +1232,28 @@
   },
   {
    "act": 1,
-   "best_label": "Strike",
+   "best_label": "Defend",
    "best_line": [],
    "best_mean_hp": null,
    "best_win_prob": 1.0,
-   "drop_pct": 0,
+   "drop_pct": 12,
    "floor": 7,
    "hp_drop": null,
    "idx": 79,
    "is_blunder": false,
-   "matched_best": true,
-   "message": "Turn 4: Strike matched the MCTS line (P(win) 100%)",
+   "matched_best": false,
+   "message": "Turn 4: Strike instead of Defend dropped P(win) 100%→88% (−12 pts)",
    "n_actions": 3,
    "node_id": 79,
    "played_label": "Strike",
    "played_mean_hp": null,
-   "played_win_prob": 1.0,
-   "player_rank": 0,
-   "regret": 0.0,
-   "severity": 0.0,
+   "played_win_prob": 0.875,
+   "player_rank": 1,
+   "regret": 0.125,
+   "severity": 12.5,
    "turn": 4,
-   "verdict": "best",
-   "visits": 8
+   "verdict": "uncertain",
+   "visits": 13
   },
   {
    "act": 1,
@@ -1303,7 +1303,7 @@
    "severity": 0.0,
    "turn": 4,
    "verdict": "uncertain",
-   "visits": 8
+   "visits": 9
   },
   {
    "act": 1,
@@ -1383,7 +1383,7 @@
  ],
  "summary": {
   "blunder_count": 0,
-  "cumulative_drop_pct": 3,
+  "cumulative_drop_pct": 16,
   "cumulative_hp_drop": 0,
   "total_decisions": 55,
   "worst_drop_pct": 0

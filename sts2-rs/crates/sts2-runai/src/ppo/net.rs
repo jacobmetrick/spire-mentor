@@ -506,11 +506,35 @@ fn champion_entry(character: CharacterId) -> (&'static str, &'static str) {
 /// * otherwise — the committed champion, at the spec `champions.toml` records
 ///   for it. `STS2_PPO_FEATURES` is deliberately IGNORED here: it is
 ///   process-wide and the fleet is not.
+///
+/// Only a caller that also loads its net through the same env lane
+/// ([`onnx_model_path_for`]) may use this. A caller that loads the committed
+/// champion file itself, by name, must use [`champion_features`]: pairing
+/// that file with `STS2_RUNAI_PPO`'s schema serves it observations it never
+/// trained on (GH #1949).
 #[must_use]
 pub fn features_for(character: CharacterId) -> Features {
     if std::env::var_os("STS2_RUNAI_PPO").is_some() {
         return Features::active();
     }
+    champion_features(character)
+}
+
+/// The encoder feature set `champions.toml` records for `character`'s
+/// committed champion ([`champion_onnx_filename`]), whatever the environment
+/// says.
+///
+/// This is the schema for a caller that opens the champion file by name
+/// rather than through [`onnx_model_path_for`]: the live advisor's
+/// `PolicyCache` loads `<data root>/data/ppo/<champion>`, never the
+/// `STS2_RUNAI_PPO` override, so [`features_for`]'s env lane would hand that
+/// champion another net's schema. That happened: a pytest run that left
+/// `STS2_RUNAI_PPO` set reached a `SimAdvisor` subprocess, which then scored
+/// the Ironclad champion (`card_mods,reward_upgrade`) without either
+/// feature, moving its shop and card-reward probabilities by up to 1.5 pp
+/// (GH #1949).
+#[must_use]
+pub fn champion_features(character: CharacterId) -> Features {
     Features::parse(champion_entry(character).1)
 }
 

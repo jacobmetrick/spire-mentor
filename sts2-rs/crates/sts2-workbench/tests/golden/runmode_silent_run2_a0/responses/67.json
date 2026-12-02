@@ -1,8 +1,32 @@
 {
  "debug": {
-  "action": "Play Snakebite → Seapunk",
+  "action": "Play Neutralize → Seapunk",
   "combat_search": {
    "actions": [
+    {
+     "action": {
+      "action": "play",
+      "card_index": 0,
+      "target_index": 0
+     },
+     "bucket": "likely-win",
+     "hp_n": 3,
+     "hp_sd": 0.0,
+     "is_best": true,
+     "losses": 0,
+     "low_confidence": false,
+     "mean_final_hp": 45.0,
+     "p_loss": 0.0,
+     "p_tie": 0.0,
+     "p_win": 1.0,
+     "q": 1.1605,
+     "q_saturated": false,
+     "ties": 0,
+     "value": 1.0,
+     "value_sum": 3.4816,
+     "visits": 3,
+     "wins": 3
+    },
     {
      "action": {
       "action": "play",
@@ -10,135 +34,63 @@
       "target_index": 0
      },
      "bucket": "likely-win",
-     "hp_n": 2,
-     "hp_sd": 0.0,
-     "is_best": true,
-     "losses": 0,
-     "low_confidence": false,
-     "mean_final_hp": 49.0,
-     "p_loss": 0.0,
-     "p_tie": 0.0,
-     "p_win": 1.0,
-     "q": 1.1749,
-     "q_saturated": false,
-     "ties": 0,
-     "value": 1.0,
-     "value_sum": 2.3497,
-     "visits": 2,
-     "wins": 2
-    },
-    {
-     "action": {
-      "action": "play",
-      "card_index": 1,
-      "target_index": 0
-     },
-     "bucket": "likely-win",
-     "hp_n": 2,
-     "hp_sd": 0.0,
+     "hp_n": 3,
+     "hp_sd": 1.4142,
      "is_best": false,
      "losses": 0,
      "low_confidence": false,
-     "mean_final_hp": 49.0,
+     "mean_final_hp": 44.0,
      "p_loss": 0.0,
      "p_tie": 0.0,
      "p_win": 1.0,
-     "q": 1.1749,
+     "q": 1.157,
      "q_saturated": false,
      "ties": 0,
      "value": 1.0,
-     "value_sum": 2.3497,
-     "visits": 2,
-     "wins": 2
-    },
-    {
-     "action": {
-      "action": "play",
-      "card_index": 3,
-      "target_index": 0
-     },
-     "bucket": "likely-win",
-     "hp_n": 2,
-     "hp_sd": 0.0,
-     "is_best": false,
-     "losses": 0,
-     "low_confidence": false,
-     "mean_final_hp": 45.0,
-     "p_loss": 0.0,
-     "p_tie": 0.0,
-     "p_win": 1.0,
-     "q": 1.1605,
-     "q_saturated": false,
-     "ties": 0,
-     "value": 1.0,
-     "value_sum": 2.3211,
-     "visits": 2,
-     "wins": 2
-    },
-    {
-     "action": {
-      "action": "play",
-      "card_index": 0,
-      "target_index": null
-     },
-     "bucket": "likely-win",
-     "hp_n": 1,
-     "hp_sd": 0.0,
-     "is_best": false,
-     "losses": 0,
-     "low_confidence": false,
-     "mean_final_hp": 45.0,
-     "p_loss": 0.0,
-     "p_tie": 0.0,
-     "p_win": 1.0,
-     "q": 1.1605,
-     "q_saturated": false,
-     "ties": 0,
-     "value": 1.0,
-     "value_sum": 1.1605,
-     "visits": 1,
-     "wins": 1
+     "value_sum": 3.4709,
+     "visits": 3,
+     "wins": 3
     },
     {
      "action": {
       "action": "end_turn"
      },
      "bucket": "likely-win",
-     "hp_n": 1,
+     "hp_n": 2,
      "hp_sd": 0.0,
      "is_best": false,
      "losses": 0,
      "low_confidence": false,
-     "mean_final_hp": 37.0,
+     "mean_final_hp": 42.0,
      "p_loss": 0.0,
      "p_tie": 0.0,
      "p_win": 1.0,
-     "q": 1.132,
+     "q": 1.1498,
      "q_saturated": false,
      "ties": 0,
      "value": 1.0,
-     "value_sum": 1.132,
-     "visits": 1,
-     "wins": 1
+     "value_sum": 2.2996,
+     "visits": 2,
+     "wins": 2
     }
    ],
    "recommended": {
     "action": "play",
-    "card_index": 2,
+    "card_index": 0,
     "target_index": 0
    }
   },
   "is_combat": true,
   "phase": "combat",
   "result": "Advanced",
-  "summary": "combat MCTS → Play Snakebite → Seapunk"
+  "summary": "combat MCTS → Play Neutralize → Seapunk"
  },
  "diff": null,
  "error": null,
  "over": false,
  "played": true,
  "search": {
-  "action": "Play Snakebite → Seapunk",
+  "action": "Play Neutralize → Seapunk",
   "enemies": [
    {
     "block": 7,
@@ -182,71 +134,11 @@
   ],
   "scores": [
    {
-    "action": "Snakebite",
-    "hp_n": 2,
+    "action": "Neutralize",
+    "hp_n": 3,
     "hp_sd": 0.0,
     "in_band": false,
     "is_best": true,
-    "losses": 0,
-    "low_confidence": false,
-    "mean_final_hp": 49.0,
-    "pick_rank": null,
-    "pick_reason": null,
-    "q": 1.1749,
-    "q_saturated": false,
-    "stable_idx": 2,
-    "target_index": 0,
-    "ties": 0,
-    "visits": 2,
-    "win_prob": 1.0,
-    "wins": 2
-   },
-   {
-    "action": "Neutralize",
-    "hp_n": 2,
-    "hp_sd": 0.0,
-    "in_band": false,
-    "is_best": false,
-    "losses": 0,
-    "low_confidence": false,
-    "mean_final_hp": 49.0,
-    "pick_rank": null,
-    "pick_reason": null,
-    "q": 1.1749,
-    "q_saturated": false,
-    "stable_idx": 1,
-    "target_index": 0,
-    "ties": 0,
-    "visits": 2,
-    "win_prob": 1.0,
-    "wins": 2
-   },
-   {
-    "action": "Strike",
-    "hp_n": 2,
-    "hp_sd": 0.0,
-    "in_band": false,
-    "is_best": false,
-    "losses": 0,
-    "low_confidence": false,
-    "mean_final_hp": 45.0,
-    "pick_rank": null,
-    "pick_reason": null,
-    "q": 1.1605,
-    "q_saturated": false,
-    "stable_idx": 3,
-    "target_index": 0,
-    "ties": 0,
-    "visits": 2,
-    "win_prob": 1.0,
-    "wins": 2
-   },
-   {
-    "action": "Defend",
-    "hp_n": 1,
-    "hp_sd": 0.0,
-    "in_band": false,
-    "is_best": false,
     "losses": 0,
     "low_confidence": false,
     "mean_final_hp": 45.0,
@@ -255,31 +147,51 @@
     "q": 1.1605,
     "q_saturated": false,
     "stable_idx": 0,
-    "target_index": null,
+    "target_index": 0,
     "ties": 0,
-    "visits": 1,
+    "visits": 3,
     "win_prob": 1.0,
-    "wins": 1
+    "wins": 3
+   },
+   {
+    "action": "Strike",
+    "hp_n": 3,
+    "hp_sd": 1.4142,
+    "in_band": false,
+    "is_best": false,
+    "losses": 0,
+    "low_confidence": false,
+    "mean_final_hp": 44.0,
+    "pick_rank": null,
+    "pick_reason": null,
+    "q": 1.157,
+    "q_saturated": false,
+    "stable_idx": 2,
+    "target_index": 0,
+    "ties": 0,
+    "visits": 3,
+    "win_prob": 1.0,
+    "wins": 3
    },
    {
     "action": "end turn",
-    "hp_n": 1,
+    "hp_n": 2,
     "hp_sd": 0.0,
     "in_band": false,
     "is_best": false,
     "losses": 0,
     "low_confidence": false,
-    "mean_final_hp": 37.0,
+    "mean_final_hp": 42.0,
     "pick_rank": null,
     "pick_reason": null,
-    "q": 1.132,
+    "q": 1.1498,
     "q_saturated": false,
     "stable_idx": -1,
     "target_index": null,
     "ties": 0,
-    "visits": 1,
+    "visits": 2,
     "win_prob": 1.0,
-    "wins": 1
+    "wins": 2
    }
   ]
  },
@@ -409,12 +321,12 @@
     },
     {
      "base_cost": 1,
-     "calculated_value": 1,
+     "calculated_value": 2,
      "can_play": false,
      "color": "green",
      "cost": 1,
-     "description": "Deal 6 damage for each Attack already played this turn.\n(Hits 1 time)",
-     "description_rich": "Deal 6 damage for each Attack already played this turn.\n(Hits 1 time)",
+     "description": "Deal 6 damage for each Attack already played this turn.\n(Hits 2 times)",
+     "description_rich": "Deal 6 damage for each Attack already played this turn.\n(Hits 2 times)",
      "id": "FINISHER",
      "image": "https://assets.test/card_atlas/silent/finisher.png",
      "index": -1,
@@ -428,24 +340,45 @@
      "upgraded": false
     },
     {
-     "base_cost": 2,
+     "base_cost": 1,
      "can_play": false,
      "color": "green",
-     "cost": 2,
-     "description": "Retain.\nApply 7 Poison.",
-     "description_rich": "[gold]Retain[/gold].\nApply 7 [gold]Poison[/gold].",
-     "id": "SNAKEBITE",
-     "image": "https://assets.test/card_atlas/silent/snakebite.png",
+     "cost": 1,
+     "description": "Gain 5 Block.",
+     "description_rich": "Gain 5 [gold]Block[/gold].",
+     "id": "DEFEND_SILENT",
+     "image": "https://assets.test/card_atlas/silent/defend_silent.png",
      "index": -1,
-     "name": "Snakebite",
-     "rarity": "Common",
-     "stats": {},
+     "name": "Defend",
+     "rarity": "Basic",
+     "stats": {
+      "block": 5
+     },
      "target_type": "None",
      "type": "Skill",
      "upgraded": false
+    },
+    {
+     "base_cost": 0,
+     "can_play": false,
+     "color": "green",
+     "cost": 0,
+     "description": "Deal 3 damage.\nApply 1 Weak.",
+     "description_rich": "Deal 3 damage.\nApply 1 [gold]Weak[/gold].",
+     "id": "NEUTRALIZE",
+     "image": "https://assets.test/card_atlas/silent/neutralize.png",
+     "index": -1,
+     "name": "Neutralize",
+     "rarity": "Basic",
+     "stats": {
+      "damage": 3
+     },
+     "target_type": "None",
+     "type": "Attack",
+     "upgraded": false
     }
    ],
-   "discard_pile_count": 7,
+   "discard_pile_count": 8,
    "draw_pile": [
     {
      "base_cost": 1,
@@ -546,15 +479,15 @@
    "draw_pile_count": 5,
    "enemies": [
     {
-     "block": 7,
+     "block": 4,
      "hp": 7,
      "image": "https://assets.test/monsters/seapunk.png",
      "index": 0,
      "intents": [
       {
        "base_damage": 11,
-       "damage": 12,
-       "intent_image": "https://assets.test/intent_atlas/attack/intent_attack_3.png",
+       "damage": 9,
+       "intent_image": "https://assets.test/intent_atlas/attack/intent_attack_2.png",
        "modifiers": [
         {
          "add": 1,
@@ -563,6 +496,17 @@
          "name": "STRENGTH",
          "side": "enemy",
          "title": "Strength"
+        },
+        {
+         "image": "https://assets.test/power_atlas/weak_power.png",
+         "kind": "power",
+         "mul": [
+          3,
+          4
+         ],
+         "name": "WEAK",
+         "side": "enemy",
+         "title": "Weak"
         }
        ],
        "type": "Attack"
@@ -574,8 +518,8 @@
      "name": "Seapunk",
      "powers": [
       {
-       "amount": 11,
-       "display_amount": 11,
+       "amount": 4,
+       "display_amount": 4,
        "id": "POISON",
        "image": "https://assets.test/power_atlas/poison_power.png",
        "image_big": "https://assets.test/power_big/poison_power.png",
@@ -588,6 +532,14 @@
        "image": "https://assets.test/power_atlas/strength_power.png",
        "image_big": "https://assets.test/power_big/strength_power.png",
        "name": "Strength"
+      },
+      {
+       "amount": 1,
+       "display_amount": 1,
+       "id": "WEAK",
+       "image": "https://assets.test/power_atlas/weak_power.png",
+       "image_big": "https://assets.test/power_big/weak_power.png",
+       "name": "Weak"
       }
      ],
      "rig": "https://assets.test/monster_rigs/seapunk/seapunk",
@@ -599,57 +551,33 @@
      "uid": 2
     }
    ],
-   "energy": 0,
+   "energy": 1,
    "energy_image": "https://assets.test/sprite_fonts/silent_energy_icon.png",
    "exhaust_pile": [],
    "exhaust_pile_count": 0,
    "floor": 5,
    "hand": [
     {
-     "base_cost": 1,
+     "base_cost": 2,
      "can_play": false,
      "color": "green",
-     "cost": 1,
-     "description": "Gain 5 Block.",
-     "description_rich": "Gain 5 [gold]Block[/gold].",
-     "id": "DEFEND_SILENT",
-     "image": "https://assets.test/card_atlas/silent/defend_silent.png",
+     "cost": 2,
+     "description": "Retain.\nApply 7 Poison.",
+     "description_rich": "[gold]Retain[/gold].\nApply 7 [gold]Poison[/gold].",
+     "id": "SNAKEBITE",
+     "image": "https://assets.test/card_atlas/silent/snakebite.png",
      "index": 0,
-     "name": "Defend",
-     "rarity": "Basic",
-     "stats": {
-      "block": 5
-     },
+     "name": "Snakebite",
+     "rarity": "Common",
+     "stats": {},
      "target_type": "None",
      "type": "Skill",
      "unplayable_reason": "cost",
      "upgraded": false
     },
     {
-     "base_cost": 0,
-     "can_play": true,
-     "color": "green",
-     "cost": 0,
-     "damage_preview": {
-      "0": 3
-     },
-     "description": "Deal 3 damage.\nApply 1 Weak.",
-     "description_rich": "Deal 3 damage.\nApply 1 [gold]Weak[/gold].",
-     "id": "NEUTRALIZE",
-     "image": "https://assets.test/card_atlas/silent/neutralize.png",
-     "index": 1,
-     "name": "Neutralize",
-     "rarity": "Basic",
-     "stats": {
-      "damage": 3
-     },
-     "target_type": "AnyEnemy",
-     "type": "Attack",
-     "upgraded": false
-    },
-    {
      "base_cost": 1,
-     "can_play": false,
+     "can_play": true,
      "color": "green",
      "cost": 1,
      "damage_preview": {
@@ -659,15 +587,14 @@
      "description_rich": "Deal 6 damage.",
      "id": "STRIKE_SILENT",
      "image": "https://assets.test/card_atlas/silent/strike_silent.png",
-     "index": 2,
+     "index": 1,
      "name": "Strike",
      "rarity": "Basic",
      "stats": {
       "damage": 6
      },
-     "target_type": "None",
+     "target_type": "AnyEnemy",
      "type": "Attack",
-     "unplayable_reason": "cost",
      "upgraded": false
     }
    ],
@@ -677,63 +604,15 @@
      {
       "action": {
        "action": "play",
-       "card_index": 2,
+       "card_index": 0,
        "target_index": 0
       },
       "bucket": "likely-win",
-      "hp_n": 2,
+      "hp_n": 3,
       "hp_sd": 0.0,
       "is_best": true,
       "losses": 0,
       "low_confidence": false,
-      "mean_final_hp": 49.0,
-      "p_loss": 0.0,
-      "p_tie": 0.0,
-      "p_win": 1.0,
-      "q": 1.1749,
-      "q_saturated": false,
-      "ties": 0,
-      "value": 1.0,
-      "value_sum": 2.3497,
-      "visits": 2,
-      "wins": 2
-     },
-     {
-      "action": {
-       "action": "play",
-       "card_index": 1,
-       "target_index": 0
-      },
-      "bucket": "likely-win",
-      "hp_n": 2,
-      "hp_sd": 0.0,
-      "is_best": false,
-      "losses": 0,
-      "low_confidence": false,
-      "mean_final_hp": 49.0,
-      "p_loss": 0.0,
-      "p_tie": 0.0,
-      "p_win": 1.0,
-      "q": 1.1749,
-      "q_saturated": false,
-      "ties": 0,
-      "value": 1.0,
-      "value_sum": 2.3497,
-      "visits": 2,
-      "wins": 2
-     },
-     {
-      "action": {
-       "action": "play",
-       "card_index": 3,
-       "target_index": 0
-      },
-      "bucket": "likely-win",
-      "hp_n": 2,
-      "hp_sd": 0.0,
-      "is_best": false,
-      "losses": 0,
-      "low_confidence": false,
       "mean_final_hp": 45.0,
       "p_loss": 0.0,
       "p_tie": 0.0,
@@ -742,66 +621,66 @@
       "q_saturated": false,
       "ties": 0,
       "value": 1.0,
-      "value_sum": 2.3211,
-      "visits": 2,
-      "wins": 2
+      "value_sum": 3.4816,
+      "visits": 3,
+      "wins": 3
      },
      {
       "action": {
        "action": "play",
-       "card_index": 0,
-       "target_index": null
+       "card_index": 2,
+       "target_index": 0
       },
       "bucket": "likely-win",
-      "hp_n": 1,
-      "hp_sd": 0.0,
+      "hp_n": 3,
+      "hp_sd": 1.4142,
       "is_best": false,
       "losses": 0,
       "low_confidence": false,
-      "mean_final_hp": 45.0,
+      "mean_final_hp": 44.0,
       "p_loss": 0.0,
       "p_tie": 0.0,
       "p_win": 1.0,
-      "q": 1.1605,
+      "q": 1.157,
       "q_saturated": false,
       "ties": 0,
       "value": 1.0,
-      "value_sum": 1.1605,
-      "visits": 1,
-      "wins": 1
+      "value_sum": 3.4709,
+      "visits": 3,
+      "wins": 3
      },
      {
       "action": {
        "action": "end_turn"
       },
       "bucket": "likely-win",
-      "hp_n": 1,
+      "hp_n": 2,
       "hp_sd": 0.0,
       "is_best": false,
       "losses": 0,
       "low_confidence": false,
-      "mean_final_hp": 37.0,
+      "mean_final_hp": 42.0,
       "p_loss": 0.0,
       "p_tie": 0.0,
       "p_win": 1.0,
-      "q": 1.132,
+      "q": 1.1498,
       "q_saturated": false,
       "ties": 0,
       "value": 1.0,
-      "value_sum": 1.132,
-      "visits": 1,
-      "wins": 1
+      "value_sum": 2.2996,
+      "visits": 2,
+      "wins": 2
      }
     ],
     "recommended": {
      "action": "play",
-     "card_index": 2,
+     "card_index": 0,
      "target_index": 0
     }
    },
    "options": [],
    "player": {
-    "block": 0,
+    "block": 5,
     "deck": [
      {
       "color": "green",

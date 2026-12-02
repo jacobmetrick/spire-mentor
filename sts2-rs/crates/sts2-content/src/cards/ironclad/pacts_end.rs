@@ -20,7 +20,9 @@ pub(crate) fn play_pacts_end(state: &mut CombatState, _t: Option<CreatureUid>) -
         // fire and are NOT consumed by this Attack-type play. Flag the
         // suppression so the `after_card_played` consume gate skips it.
         // Bead `sts2-rs-pacts-no-command`.
-        state.player.attack_command_suppressed_this_play = true;
+        if let Some(card) = sts2_core::card_effects::resolving_card_uid(state) {
+            state.mark_play_issued_no_attack(card);
+        }
     }
     EffectResult::Resolved
 }

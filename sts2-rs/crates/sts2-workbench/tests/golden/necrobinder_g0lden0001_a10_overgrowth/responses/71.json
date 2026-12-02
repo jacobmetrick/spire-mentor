@@ -65,7 +65,7 @@
    "parent": null,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1255,
+   "q": 1.1256,
    "summary": {
     "enemies": [
      {
@@ -82,7 +82,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 54.0217,
+   "value_sum": 54.0291,
    "visits": 48,
    "wins": 48
   },
@@ -149,7 +149,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 13.4769,
+   "value_sum": 13.477,
    "visits": 12,
    "wins": 12
   },
@@ -199,7 +199,7 @@
    "parent": 0,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1254,
+   "q": 1.1267,
    "summary": {
     "enemies": [
      {
@@ -216,7 +216,7 @@
    },
    "target_index": 0,
    "ties": 0,
-   "value_sum": 13.5054,
+   "value_sum": 13.5198,
    "visits": 12,
    "wins": 12
   },
@@ -266,7 +266,7 @@
    "parent": 0,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.132,
+   "q": 1.1314,
    "summary": {
     "enemies": [
      {
@@ -283,7 +283,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 13.584,
+   "value_sum": 13.5769,
    "visits": 12,
    "wins": 12
   },
@@ -294,7 +294,7 @@
    "children": [
     5,
     8,
-    10,
+    21,
     36
    ],
    "edges": [
@@ -304,7 +304,7 @@
      "label": "outcome #0",
      "outcome_ordinal": 0,
      "target_index": null,
-     "visits": 3
+     "visits": 5
     },
     {
      "child": 8,
@@ -312,15 +312,15 @@
      "label": "outcome #1",
      "outcome_ordinal": 1,
      "target_index": null,
-     "visits": 3
+     "visits": 2
     },
     {
-     "child": 10,
+     "child": 21,
      "kind": "outcome",
-     "label": "outcome #2",
-     "outcome_ordinal": 2,
+     "label": "outcome #4",
+     "outcome_ordinal": 4,
      "target_index": null,
-     "visits": 2
+     "visits": 1
     },
     {
      "child": 36,
@@ -368,12 +368,14 @@
    "chance_closed": false,
    "chance_draws": 0,
    "children": [
+    10,
     28,
+    32,
     52
    ],
    "edges": [
     {
-     "child": 28,
+     "child": 10,
      "kind": "play",
      "label": "Unleash",
      "outcome_ordinal": null,
@@ -381,9 +383,25 @@
      "visits": 1
     },
     {
-     "child": 52,
+     "child": 28,
      "kind": "play",
      "label": "Sow",
+     "outcome_ordinal": null,
+     "target_index": null,
+     "visits": 1
+    },
+    {
+     "child": 32,
+     "kind": "play",
+     "label": "StrikeNecrobinder",
+     "outcome_ordinal": null,
+     "target_index": 0,
+     "visits": 1
+    },
+    {
+     "child": 52,
+     "kind": "play",
+     "label": "DefendNecrobinder",
      "outcome_ordinal": null,
      "target_index": null,
      "visits": 1
@@ -417,20 +435,20 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 3.3639,
-   "visits": 3,
-   "wins": 3
+   "value_sum": 5.6064,
+   "visits": 5,
+   "wins": 5
   },
   {
    "chance_action": null,
    "chance_closed": false,
    "chance_draws": 0,
    "children": [
-    24
+    26
    ],
    "edges": [
     {
-     "child": 24,
+     "child": 26,
      "kind": "end_turn",
      "label": "End turn",
      "outcome_ordinal": null,
@@ -466,7 +484,7 @@
    },
    "target_index": 0,
    "ties": 0,
-   "value_sum": 6.7277,
+   "value_sum": 6.7279,
    "visits": 6,
    "wins": 6
   },
@@ -524,8 +542,7 @@
    "chance_closed": false,
    "chance_draws": 0,
    "children": [
-    17,
-    21
+    17
    ],
    "edges": [
     {
@@ -534,14 +551,6 @@
      "label": "Unleash",
      "outcome_ordinal": null,
      "target_index": 0,
-     "visits": 1
-    },
-    {
-     "child": 21,
-     "kind": "play",
-     "label": "Sow",
-     "outcome_ordinal": null,
-     "target_index": null,
      "visits": 1
     }
    ],
@@ -573,20 +582,20 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 3.3639,
-   "visits": 3,
-   "wins": 3
+   "value_sum": 2.2426,
+   "visits": 2,
+   "wins": 2
   },
   {
    "chance_action": null,
    "chance_closed": false,
    "chance_draws": 0,
    "children": [
-    26
+    24
    ],
    "edges": [
     {
-     "child": 26,
+     "child": 24,
      "kind": "end_turn",
      "label": "End turn",
      "outcome_ordinal": null,
@@ -630,50 +639,39 @@
    "chance_action": null,
    "chance_closed": false,
    "chance_draws": 0,
-   "children": [
-    32
-   ],
-   "edges": [
-    {
-     "child": 32,
-     "kind": "play",
-     "label": "Bodyguard",
-     "outcome_ordinal": null,
-     "target_index": null,
-     "visits": 1
-    }
-   ],
+   "children": [],
+   "edges": [],
    "id": 10,
    "is_terminal": false,
-   "kind": "outcome",
-   "label": "outcome #2",
+   "kind": "play",
+   "label": "Unleash",
    "losses": 0,
    "node_kind": "decision",
    "outcome_cap": 0,
-   "outcome_ordinal": 2,
-   "parent": 4,
+   "outcome_ordinal": null,
+   "parent": 5,
    "proven_loss": false,
    "proven_win": false,
    "q": 1.1213,
    "summary": {
     "enemies": [
      {
-      "hp": 25,
+      "hp": 24,
       "max_hp": 45,
       "uid": 2
      }
     ],
-    "energy": 3,
+    "energy": 2,
     "player_block": 0,
     "player_hp": 34,
     "player_max_hp": 66,
     "round": 3
    },
-   "target_index": null,
+   "target_index": 0,
    "ties": 0,
-   "value_sum": 2.2426,
-   "visits": 2,
-   "wins": 2
+   "value_sum": 1.1213,
+   "visits": 1,
+   "wins": 1
   },
   {
    "chance_action": "End turn",
@@ -712,7 +710,7 @@
    "parent": 3,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.132,
+   "q": 1.1306,
    "summary": {
     "enemies": [
      {
@@ -729,7 +727,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 5.66,
+   "value_sum": 5.6528,
    "visits": 5,
    "wins": 5
   },
@@ -807,7 +805,6 @@
    "children": [
     14,
     19,
-    31,
     39
    ],
    "edges": [
@@ -817,7 +814,7 @@
      "label": "outcome #0",
      "outcome_ordinal": 0,
      "target_index": null,
-     "visits": 1
+     "visits": 3
     },
     {
      "child": 19,
@@ -826,14 +823,6 @@
      "outcome_ordinal": 1,
      "target_index": null,
      "visits": 1
-    },
-    {
-     "child": 31,
-     "kind": "outcome",
-     "label": "outcome #2",
-     "outcome_ordinal": 2,
-     "target_index": null,
-     "visits": 2
     },
     {
      "child": 39,
@@ -880,8 +869,28 @@
    "chance_action": null,
    "chance_closed": false,
    "chance_draws": 0,
-   "children": [],
-   "edges": [],
+   "children": [
+    31,
+    47
+   ],
+   "edges": [
+    {
+     "child": 31,
+     "kind": "play",
+     "label": "Unleash",
+     "outcome_ordinal": null,
+     "target_index": 0,
+     "visits": 1
+    },
+    {
+     "child": 47,
+     "kind": "play",
+     "label": "StrikeNecrobinder",
+     "outcome_ordinal": null,
+     "target_index": 0,
+     "visits": 1
+    }
+   ],
    "id": 14,
    "is_terminal": false,
    "kind": "outcome",
@@ -910,9 +919,9 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 1.1213,
-   "visits": 1,
-   "wins": 1
+   "value_sum": 3.3639,
+   "visits": 3,
+   "wins": 3
   },
   {
    "chance_action": "End turn",
@@ -960,7 +969,7 @@
    "parent": 2,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1184,
+   "q": 1.1213,
    "summary": {
     "enemies": [
      {
@@ -977,7 +986,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 5.5921,
+   "value_sum": 5.6065,
    "visits": 5,
    "wins": 5
   },
@@ -1123,7 +1132,7 @@
    "parent": 13,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1213,
+   "q": 1.1212,
    "summary": {
     "enemies": [
      {
@@ -1140,7 +1149,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 1.1213,
+   "value_sum": 1.1212,
    "visits": 1,
    "wins": 1
   },
@@ -1155,7 +1164,7 @@
     {
      "child": 46,
      "kind": "play",
-     "label": "Defy",
+     "label": "UltimateStrike",
      "outcome_ordinal": null,
      "target_index": 0,
      "visits": 1
@@ -1172,7 +1181,7 @@
    "parent": 15,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1141,
+   "q": 1.1213,
    "summary": {
     "enemies": [
      {
@@ -1189,7 +1198,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 2.2282,
+   "value_sum": 2.2426,
    "visits": 2,
    "wins": 2
   },
@@ -1201,25 +1210,25 @@
    "edges": [],
    "id": 21,
    "is_terminal": false,
-   "kind": "play",
-   "label": "Sow",
+   "kind": "outcome",
+   "label": "outcome #4",
    "losses": 0,
    "node_kind": "decision",
    "outcome_cap": 0,
-   "outcome_ordinal": null,
-   "parent": 8,
+   "outcome_ordinal": 4,
+   "parent": 4,
    "proven_loss": false,
    "proven_win": false,
    "q": 1.1213,
    "summary": {
     "enemies": [
      {
-      "hp": 23,
+      "hp": 25,
       "max_hp": 45,
       "uid": 2
      }
     ],
-    "energy": 2,
+    "energy": 3,
     "player_block": 0,
     "player_hp": 34,
     "player_max_hp": 66,
@@ -1342,127 +1351,12 @@
    "chance_draws": 4,
    "children": [
     25,
-    35,
-    43
+    34,
+    50
    ],
    "edges": [
     {
      "child": 25,
-     "kind": "outcome",
-     "label": "outcome #0",
-     "outcome_ordinal": 0,
-     "target_index": null,
-     "visits": 2
-    },
-    {
-     "child": 35,
-     "kind": "outcome",
-     "label": "outcome #1",
-     "outcome_ordinal": 1,
-     "target_index": null,
-     "visits": 1
-    },
-    {
-     "child": 43,
-     "kind": "outcome",
-     "label": "outcome #2",
-     "outcome_ordinal": 2,
-     "target_index": null,
-     "visits": 1
-    }
-   ],
-   "id": 24,
-   "is_terminal": false,
-   "kind": "end_turn",
-   "label": "End turn",
-   "losses": 0,
-   "node_kind": "chance",
-   "outcome_cap": 12,
-   "outcome_ordinal": null,
-   "parent": 6,
-   "proven_loss": false,
-   "proven_win": false,
-   "q": 1.1213,
-   "summary": {
-    "enemies": [
-     {
-      "hp": 11,
-      "max_hp": 45,
-      "uid": 2
-     }
-    ],
-    "energy": 3,
-    "player_block": 0,
-    "player_hp": 34,
-    "player_max_hp": 66,
-    "round": 3
-   },
-   "target_index": null,
-   "ties": 0,
-   "value_sum": 4.4852,
-   "visits": 4,
-   "wins": 4
-  },
-  {
-   "chance_action": null,
-   "chance_closed": false,
-   "chance_draws": 0,
-   "children": [
-    51
-   ],
-   "edges": [
-    {
-     "child": 51,
-     "kind": "play",
-     "label": "Unleash",
-     "outcome_ordinal": null,
-     "target_index": 0,
-     "visits": 1
-    }
-   ],
-   "id": 25,
-   "is_terminal": false,
-   "kind": "outcome",
-   "label": "outcome #0",
-   "losses": 0,
-   "node_kind": "decision",
-   "outcome_cap": 0,
-   "outcome_ordinal": 0,
-   "parent": 24,
-   "proven_loss": false,
-   "proven_win": false,
-   "q": 1.1213,
-   "summary": {
-    "enemies": [
-     {
-      "hp": 11,
-      "max_hp": 45,
-      "uid": 2
-     }
-    ],
-    "energy": 3,
-    "player_block": 0,
-    "player_hp": 34,
-    "player_max_hp": 66,
-    "round": 3
-   },
-   "target_index": null,
-   "ties": 0,
-   "value_sum": 2.2426,
-   "visits": 2,
-   "wins": 2
-  },
-  {
-   "chance_action": "End turn",
-   "chance_closed": false,
-   "chance_draws": 4,
-   "children": [
-    27,
-    34
-   ],
-   "edges": [
-    {
-     "child": 27,
      "kind": "outcome",
      "label": "outcome #0",
      "outcome_ordinal": 0,
@@ -1475,10 +1369,18 @@
      "label": "outcome #1",
      "outcome_ordinal": 1,
      "target_index": null,
-     "visits": 2
+     "visits": 1
+    },
+    {
+     "child": 50,
+     "kind": "outcome",
+     "label": "outcome #3",
+     "outcome_ordinal": 3,
+     "target_index": null,
+     "visits": 1
     }
    ],
-   "id": 26,
+   "id": 24,
    "is_terminal": false,
    "kind": "end_turn",
    "label": "End turn",
@@ -1527,7 +1429,7 @@
      "visits": 1
     }
    ],
-   "id": 27,
+   "id": 25,
    "is_terminal": false,
    "kind": "outcome",
    "label": "outcome #0",
@@ -1535,7 +1437,7 @@
    "node_kind": "decision",
    "outcome_cap": 0,
    "outcome_ordinal": 0,
-   "parent": 26,
+   "parent": 24,
    "proven_loss": false,
    "proven_win": false,
    "q": 1.132,
@@ -1560,6 +1462,122 @@
    "wins": 2
   },
   {
+   "chance_action": "End turn",
+   "chance_closed": false,
+   "chance_draws": 4,
+   "children": [
+    27,
+    35,
+    43
+   ],
+   "edges": [
+    {
+     "child": 27,
+     "kind": "outcome",
+     "label": "outcome #0",
+     "outcome_ordinal": 0,
+     "target_index": null,
+     "visits": 2
+    },
+    {
+     "child": 35,
+     "kind": "outcome",
+     "label": "outcome #1",
+     "outcome_ordinal": 1,
+     "target_index": null,
+     "visits": 1
+    },
+    {
+     "child": 43,
+     "kind": "outcome",
+     "label": "outcome #2",
+     "outcome_ordinal": 2,
+     "target_index": null,
+     "visits": 1
+    }
+   ],
+   "id": 26,
+   "is_terminal": false,
+   "kind": "end_turn",
+   "label": "End turn",
+   "losses": 0,
+   "node_kind": "chance",
+   "outcome_cap": 12,
+   "outcome_ordinal": null,
+   "parent": 6,
+   "proven_loss": false,
+   "proven_win": false,
+   "q": 1.1213,
+   "summary": {
+    "enemies": [
+     {
+      "hp": 11,
+      "max_hp": 45,
+      "uid": 2
+     }
+    ],
+    "energy": 3,
+    "player_block": 0,
+    "player_hp": 34,
+    "player_max_hp": 66,
+    "round": 3
+   },
+   "target_index": null,
+   "ties": 0,
+   "value_sum": 4.4853,
+   "visits": 4,
+   "wins": 4
+  },
+  {
+   "chance_action": null,
+   "chance_closed": false,
+   "chance_draws": 0,
+   "children": [
+    51
+   ],
+   "edges": [
+    {
+     "child": 51,
+     "kind": "play",
+     "label": "Unleash",
+     "outcome_ordinal": null,
+     "target_index": 0,
+     "visits": 1
+    }
+   ],
+   "id": 27,
+   "is_terminal": false,
+   "kind": "outcome",
+   "label": "outcome #0",
+   "losses": 0,
+   "node_kind": "decision",
+   "outcome_cap": 0,
+   "outcome_ordinal": 0,
+   "parent": 26,
+   "proven_loss": false,
+   "proven_win": false,
+   "q": 1.1213,
+   "summary": {
+    "enemies": [
+     {
+      "hp": 11,
+      "max_hp": 45,
+      "uid": 2
+     }
+    ],
+    "energy": 3,
+    "player_block": 0,
+    "player_hp": 34,
+    "player_max_hp": 66,
+    "round": 3
+   },
+   "target_index": null,
+   "ties": 0,
+   "value_sum": 2.2426,
+   "visits": 2,
+   "wins": 2
+  },
+  {
    "chance_action": null,
    "chance_closed": false,
    "chance_draws": 0,
@@ -1568,7 +1586,7 @@
    "id": 28,
    "is_terminal": false,
    "kind": "play",
-   "label": "Unleash",
+   "label": "Sow",
    "losses": 0,
    "node_kind": "decision",
    "outcome_cap": 0,
@@ -1580,7 +1598,7 @@
    "summary": {
     "enemies": [
      {
-      "hp": 24,
+      "hp": 23,
       "max_hp": 45,
       "uid": 2
      }
@@ -1591,7 +1609,7 @@
     "player_max_hp": 66,
     "round": 3
    },
-   "target_index": 0,
+   "target_index": null,
    "ties": 0,
    "value_sum": 1.1213,
    "visits": 1,
@@ -1614,7 +1632,7 @@
    "parent": 11,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.132,
+   "q": 1.1248,
    "summary": {
     "enemies": [
      {
@@ -1631,7 +1649,7 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 1.132,
+   "value_sum": 1.1248,
    "visits": 1,
    "wins": 1
   },
@@ -1677,50 +1695,39 @@
    "chance_action": null,
    "chance_closed": false,
    "chance_draws": 0,
-   "children": [
-    47
-   ],
-   "edges": [
-    {
-     "child": 47,
-     "kind": "play",
-     "label": "Bodyguard",
-     "outcome_ordinal": null,
-     "target_index": null,
-     "visits": 1
-    }
-   ],
+   "children": [],
+   "edges": [],
    "id": 31,
    "is_terminal": false,
-   "kind": "outcome",
-   "label": "outcome #2",
+   "kind": "play",
+   "label": "Unleash",
    "losses": 0,
    "node_kind": "decision",
    "outcome_cap": 0,
-   "outcome_ordinal": 2,
-   "parent": 13,
+   "outcome_ordinal": null,
+   "parent": 14,
    "proven_loss": false,
    "proven_win": false,
    "q": 1.1213,
    "summary": {
     "enemies": [
      {
-      "hp": 17,
+      "hp": 16,
       "max_hp": 45,
       "uid": 2
      }
     ],
-    "energy": 3,
+    "energy": 2,
     "player_block": 0,
     "player_hp": 34,
     "player_max_hp": 66,
     "round": 3
    },
-   "target_index": null,
+   "target_index": 0,
    "ties": 0,
-   "value_sum": 2.2426,
-   "visits": 2,
-   "wins": 2
+   "value_sum": 1.1213,
+   "visits": 1,
+   "wins": 1
   },
   {
    "chance_action": null,
@@ -1731,12 +1738,12 @@
    "id": 32,
    "is_terminal": false,
    "kind": "play",
-   "label": "Bodyguard",
+   "label": "StrikeNecrobinder",
    "losses": 0,
    "node_kind": "decision",
    "outcome_cap": 0,
    "outcome_ordinal": null,
-   "parent": 10,
+   "parent": 5,
    "proven_loss": false,
    "proven_win": false,
    "q": 1.1213,
@@ -1754,7 +1761,7 @@
     "player_max_hp": 66,
     "round": 3
    },
-   "target_index": null,
+   "target_index": 0,
    "ties": 0,
    "value_sum": 1.1213,
    "visits": 1,
@@ -1802,19 +1809,8 @@
    "chance_action": null,
    "chance_closed": false,
    "chance_draws": 0,
-   "children": [
-    50
-   ],
-   "edges": [
-    {
-     "child": 50,
-     "kind": "play",
-     "label": "Unleash",
-     "outcome_ordinal": null,
-     "target_index": 0,
-     "visits": 1
-    }
-   ],
+   "children": [],
+   "edges": [],
    "id": 34,
    "is_terminal": false,
    "kind": "outcome",
@@ -1823,7 +1819,7 @@
    "node_kind": "decision",
    "outcome_cap": 0,
    "outcome_ordinal": 1,
-   "parent": 26,
+   "parent": 24,
    "proven_loss": false,
    "proven_win": false,
    "q": 1.132,
@@ -1843,9 +1839,9 @@
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 2.264,
-   "visits": 2,
-   "wins": 2
+   "value_sum": 1.132,
+   "visits": 1,
+   "wins": 1
   },
   {
    "chance_action": null,
@@ -1861,7 +1857,7 @@
    "node_kind": "decision",
    "outcome_cap": 0,
    "outcome_ordinal": 1,
-   "parent": 24,
+   "parent": 26,
    "proven_loss": false,
    "proven_win": false,
    "q": 1.1213,
@@ -1898,7 +1894,7 @@
     {
      "child": 40,
      "kind": "play",
-     "label": "Defy",
+     "label": "UltimateStrike",
      "outcome_ordinal": null,
      "target_index": 0,
      "visits": 1
@@ -2075,7 +2071,7 @@
    "id": 40,
    "is_terminal": false,
    "kind": "play",
-   "label": "Defy",
+   "label": "UltimateStrike",
    "losses": 0,
    "node_kind": "decision",
    "outcome_cap": 0,
@@ -2087,13 +2083,13 @@
    "summary": {
     "enemies": [
      {
-      "hp": 25,
+      "hp": 17,
       "max_hp": 45,
       "uid": 2
      }
     ],
     "energy": 2,
-    "player_block": 6,
+    "player_block": 0,
     "player_hp": 34,
     "player_max_hp": 66,
     "round": 3
@@ -2115,9 +2111,9 @@
     {
      "child": 49,
      "kind": "play",
-     "label": "Unleash",
+     "label": "Bodyguard",
      "outcome_ordinal": null,
-     "target_index": 0,
+     "target_index": null,
      "visits": 1
     }
    ],
@@ -2167,7 +2163,7 @@
    "node_kind": "decision",
    "outcome_cap": 0,
    "outcome_ordinal": null,
-   "parent": 27,
+   "parent": 25,
    "proven_loss": false,
    "proven_win": false,
    "q": 1.132,
@@ -2205,7 +2201,7 @@
    "node_kind": "decision",
    "outcome_cap": 0,
    "outcome_ordinal": 2,
-   "parent": 24,
+   "parent": 26,
    "proven_loss": false,
    "proven_win": false,
    "q": 1.1213,
@@ -2314,7 +2310,7 @@
    "id": 46,
    "is_terminal": false,
    "kind": "play",
-   "label": "Defy",
+   "label": "UltimateStrike",
    "losses": 0,
    "node_kind": "decision",
    "outcome_cap": 0,
@@ -2322,24 +2318,24 @@
    "parent": 20,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.107,
+   "q": 1.1213,
    "summary": {
     "enemies": [
      {
-      "hp": 19,
+      "hp": 11,
       "max_hp": 45,
       "uid": 2
      }
     ],
     "energy": 2,
-    "player_block": 6,
+    "player_block": 0,
     "player_hp": 34,
     "player_max_hp": 66,
     "round": 3
    },
    "target_index": 0,
    "ties": 0,
-   "value_sum": 1.107,
+   "value_sum": 1.1213,
    "visits": 1,
    "wins": 1
   },
@@ -2352,12 +2348,12 @@
    "id": 47,
    "is_terminal": false,
    "kind": "play",
-   "label": "Bodyguard",
+   "label": "StrikeNecrobinder",
    "losses": 0,
    "node_kind": "decision",
    "outcome_cap": 0,
    "outcome_ordinal": null,
-   "parent": 31,
+   "parent": 14,
    "proven_loss": false,
    "proven_win": false,
    "q": 1.1213,
@@ -2375,7 +2371,7 @@
     "player_max_hp": 66,
     "round": 3
    },
-   "target_index": null,
+   "target_index": 0,
    "ties": 0,
    "value_sum": 1.1213,
    "visits": 1,
@@ -2428,7 +2424,7 @@
    "id": 49,
    "is_terminal": false,
    "kind": "play",
-   "label": "Unleash",
+   "label": "Bodyguard",
    "losses": 0,
    "node_kind": "decision",
    "outcome_cap": 0,
@@ -2440,7 +2436,7 @@
    "summary": {
     "enemies": [
      {
-      "hp": 14,
+      "hp": 17,
       "max_hp": 45,
       "uid": 2
      }
@@ -2451,7 +2447,7 @@
     "player_max_hp": 66,
     "round": 3
    },
-   "target_index": 0,
+   "target_index": null,
    "ties": 0,
    "value_sum": 1.132,
    "visits": 1,
@@ -2465,31 +2461,31 @@
    "edges": [],
    "id": 50,
    "is_terminal": false,
-   "kind": "play",
-   "label": "Unleash",
+   "kind": "outcome",
+   "label": "outcome #3",
    "losses": 0,
    "node_kind": "decision",
    "outcome_cap": 0,
-   "outcome_ordinal": null,
-   "parent": 34,
+   "outcome_ordinal": 3,
+   "parent": 24,
    "proven_loss": false,
    "proven_win": false,
    "q": 1.132,
    "summary": {
     "enemies": [
      {
-      "hp": 16,
+      "hp": 19,
       "max_hp": 45,
       "uid": 2
      }
     ],
-    "energy": 2,
+    "energy": 3,
     "player_block": 0,
     "player_hp": 37,
     "player_max_hp": 66,
     "round": 3
    },
-   "target_index": 0,
+   "target_index": null,
    "ties": 0,
    "value_sum": 1.132,
    "visits": 1,
@@ -2509,7 +2505,7 @@
    "node_kind": "decision",
    "outcome_cap": 0,
    "outcome_ordinal": null,
-   "parent": 25,
+   "parent": 27,
    "proven_loss": false,
    "proven_win": false,
    "q": 1.1213,
@@ -2542,7 +2538,7 @@
    "id": 52,
    "is_terminal": false,
    "kind": "play",
-   "label": "Sow",
+   "label": "DefendNecrobinder",
    "losses": 0,
    "node_kind": "decision",
    "outcome_cap": 0,
@@ -2550,24 +2546,24 @@
    "parent": 5,
    "proven_loss": false,
    "proven_win": false,
-   "q": 1.1213,
+   "q": 1.1212,
    "summary": {
     "enemies": [
      {
-      "hp": 23,
+      "hp": 25,
       "max_hp": 45,
       "uid": 2
      }
     ],
     "energy": 2,
-    "player_block": 0,
+    "player_block": 5,
     "player_hp": 34,
     "player_max_hp": 66,
     "round": 3
    },
    "target_index": null,
    "ties": 0,
-   "value_sum": 1.1213,
+   "value_sum": 1.1212,
    "visits": 1,
    "wins": 1
   }
@@ -2588,8 +2584,8 @@
   },
   {
    "action": "play",
-   "card_index": 2,
-   "target_index": 0
+   "card_index": 4,
+   "target_index": null
   }
  ],
  "root": 0,

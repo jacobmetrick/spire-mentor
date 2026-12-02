@@ -616,7 +616,7 @@ pub fn build_obs(rm: &RunManager, phase: &str, surface: Option<&str>) -> PpoObs 
                     .unwrap_or_default(),
             );
             obs.transform_select_deck_indices = Some(
-                rm.transform_eligible_deck_indices()
+                rm.transform_pick_deck_indices()
                     .into_iter()
                     .map(|i| i as i64)
                     .collect(),

@@ -19,8 +19,12 @@ fn deck(ids: &[CardId]) -> Vec<Card> {
 }
 
 fn run(screens: bool, ids: &[CardId]) -> RunManager {
+    run_seeded(0, screens, ids)
+}
+
+fn run_seeded(seed: i32, screens: bool, ids: &[CardId]) -> RunManager {
     sts2_content::relics::dispatch::ensure_installed();
-    let mut rm = RunManager::new(0, CharacterId::Ironclad)
+    let mut rm = RunManager::new(seed, CharacterId::Ironclad)
         .with_content_callbacks(sts2_content::run_callbacks::ironclad_content_callbacks());
     rm.run_state.set_agent_decisions();
     rm.run_state.deck_select_screens = screens;
@@ -238,51 +242,78 @@ fn pick_n_upgrade_is_one_select_applied_on_its_last_pick() {
 
 /// The transform-2 select offers the deck as it was: the second pick cannot
 /// take the first pick's replacement (audit row 19), and the transforms run
-/// in deck order, as in parity mode (same picks, same rolls, same deck).
+/// in deck order once the last card is picked. C# selects all N before it
+/// transforms any (`Trial.cs:192-196`), so this holds without
+/// `deck_select_screens` too: same offer, same rolls, same deck.
 #[test]
 fn pick_n_transform_offers_the_pre_transform_deck() {
-    let picked_first = 2;
-    let mut rm = run(
-        true,
-        &[
-            CardId::Bash,
-            CardId::PommelStrike,
-            CardId::Anger,
-            CardId::Bash,
-        ],
-    );
-    rm.debug_queue_deck_transforms(2, false);
-    let offered = rm.get_available_actions().len();
-    assert_eq!(offered, 4);
-    rm.take_action(RunAction::TransformDeckCard { idx: picked_first });
-    assert_eq!(rm.run_state.master_deck.len(), 4);
+    let cards = [
+        CardId::Bash,
+        CardId::PommelStrike,
+        CardId::Anger,
+        CardId::Bash,
+    ];
+    let mut decks = Vec::new();
+    for screens in [true, false] {
+        let mut rm = run(screens, &cards);
+        rm.debug_queue_deck_transforms(2, false);
+        assert_eq!(rm.get_available_actions().len(), 4);
+        rm.take_action(RunAction::TransformDeckCard { idx: 2 });
+        assert_eq!(
+            ids(&rm),
+            ids(&run(screens, &cards)),
+            "nothing transforms yet"
+        );
+        assert_eq!(rm.deck_select_picked_deck_indices(), vec![2]);
+        assert_eq!(rm.transform_eligible_deck_indices(), vec![0, 1, 2, 3]);
+        assert_eq!(rm.transform_pick_deck_indices(), vec![0, 1, 3]);
+        assert_eq!(
+            rm.get_available_actions().len(),
+            3,
+            "no replacement on offer (screens={screens})"
+        );
+        rm.take_action(RunAction::TransformDeckCard { idx: 0 });
+        assert!(rm.run_state.pending_deck_transforms.is_empty());
+        assert!(rm.deck_select_picked().is_empty());
+        decks.push(ids(&rm));
+    }
+    assert_eq!(decks[0], decks[1]);
+    // Bash (0) and Anger (2) left; their replacements are at the tail.
     assert_eq!(
-        rm.get_available_actions().len(),
-        3,
-        "no replacement on offer"
-    );
-    rm.take_action(RunAction::TransformDeckCard { idx: 0 });
-    assert!(rm.run_state.pending_deck_transforms.is_empty());
-    let screens = ids(&rm);
-
-    // Parity mode, same cards in deck order: Bash (0), then Anger (2 -> 1).
-    let mut seq = run(
-        false,
-        &[
-            CardId::Bash,
-            CardId::PommelStrike,
-            CardId::Anger,
-            CardId::Bash,
-        ],
-    );
-    seq.debug_queue_deck_transforms(2, false);
-    seq.take_action(RunAction::TransformDeckCard { idx: 0 });
-    seq.take_action(RunAction::TransformDeckCard { idx: 1 });
-    assert_eq!(screens, ids(&seq));
-    assert_eq!(
-        screens[..2],
+        decks[0][..2],
         [(CardId::PommelStrike, false), (CardId::Bash, false)]
     );
+}
+
+/// C# rolls the replacements in the order the cards were picked: the
+/// selection returns them in pick order and each `TransformToRandom` (or
+/// `CardTransformation.GetReplacement`) draws from the stream in turn. Picked
+/// Anger then Bash, the held select must roll Anger's replacement first, as
+/// two single picks in that order do (corpus compare cmp_v13, seeds 509, 891,
+/// 928, 1936: the right cards picked, different cards obtained).
+#[test]
+fn a_held_transform_rolls_its_replacements_in_pick_order() {
+    let cards = [
+        CardId::Bash,
+        CardId::PommelStrike,
+        CardId::Anger,
+        CardId::ShrugItOff,
+    ];
+    for screens in [true, false] {
+        // Seed 1: rolling Bash's replacement first gives a different deck.
+        let mut held = run_seeded(1, screens, &cards);
+        held.debug_queue_deck_transforms(2, false);
+        held.take_action(RunAction::TransformDeckCard { idx: 2 });
+        held.take_action(RunAction::TransformDeckCard { idx: 0 });
+
+        let mut single = run_seeded(1, screens, &cards);
+        single.debug_queue_deck_transforms(1, false);
+        single.take_action(RunAction::TransformDeckCard { idx: 2 });
+        single.debug_queue_deck_transforms(1, false);
+        single.take_action(RunAction::TransformDeckCard { idx: 0 });
+
+        assert_eq!(ids(&held), ids(&single), "screens={screens}");
+    }
 }
 
 #[test]
@@ -308,4 +339,27 @@ fn a_single_pick_is_unchanged() {
     rm.take_action(RunAction::UpgradeDeckCard { idx: 1 });
     assert!(rm.run_state.master_deck[1].upgraded);
     assert!(rm.deck_select_picked().is_empty());
+}
+
+/// Morphic Grove and Trial queue one entry per read of the event's stream
+/// (`skip_reads` 0, 1, …); those entries are still one select, so the first
+/// pick is held until the second (seed 180000192, Morphic Grove Group).
+#[test]
+fn an_event_stream_pick_two_transform_is_one_select() {
+    let mut rm = run(false, &THREE);
+    for skip_reads in 0..2 {
+        rm.run_state
+            .pending_deck_transforms
+            .push(sts2_core::PendingDeckTransform {
+                event_stream_roll: Some(("MORPHIC_GROVE", skip_reads)),
+                ..Default::default()
+            });
+    }
+    rm.take_action(RunAction::TransformDeckCard { idx: 0 });
+    assert_eq!(ids(&rm), ids(&run(false, &THREE)), "nothing transforms yet");
+    assert_eq!(rm.transform_pick_deck_indices(), vec![1, 2]);
+    rm.take_action(RunAction::TransformDeckCard { idx: 1 });
+    assert!(rm.run_state.pending_deck_transforms.is_empty());
+    assert_eq!(rm.run_state.master_deck[0].card_id, CardId::PommelStrike);
+    assert_eq!(rm.run_state.master_deck.len(), 3);
 }

@@ -118,65 +118,6 @@
      "actor": "The Silent",
      "actor_side": "player",
      "actor_uid": null,
-     "amount": 8,
-     "kind": "block",
-     "noun": "Block",
-     "round": 1,
-     "side": "player",
-     "source": "Survivor",
-     "source_card": "SURVIVOR",
-     "source_kind": "card",
-     "source_monster": null,
-     "source_move_id": null,
-     "source_upgraded": false,
-     "target": null,
-     "target_side": null,
-     "target_uid": null,
-     "text": "The Silent gained 8 Block.",
-     "verb": "gained"
-    }
-   ],
-   "decision": "card_select",
-   "details": [
-    "Play Survivor",
-    "You Block 0→8"
-   ],
-   "error": false,
-   "floor": 2,
-   "id": 3,
-   "idx": 3,
-   "label": "Play Survivor",
-   "parent_id": 2,
-   "turn": null,
-   "value": null
-  },
-  {
-   "act": 1,
-   "child_ids": [
-    5
-   ],
-   "combat_log": [],
-   "decision": "combat_play",
-   "details": [],
-   "error": false,
-   "floor": 2,
-   "id": 4,
-   "idx": 4,
-   "label": "Select Strike",
-   "parent_id": 3,
-   "turn": 1,
-   "value": null
-  },
-  {
-   "act": 1,
-   "child_ids": [
-    6
-   ],
-   "combat_log": [
-    {
-     "actor": "The Silent",
-     "actor_side": "player",
-     "actor_uid": null,
      "amount": 3,
      "blocked": 0,
      "hp_after": 34,
@@ -226,59 +167,17 @@
    ],
    "error": false,
    "floor": 2,
-   "id": 5,
-   "idx": 5,
+   "id": 3,
+   "idx": 3,
    "label": "Play Neutralize → Sludge Spinner",
-   "parent_id": 4,
+   "parent_id": 2,
    "turn": 1,
    "value": null
   },
   {
    "act": 1,
    "child_ids": [
-    7
-   ],
-   "combat_log": [
-    {
-     "actor": "The Silent",
-     "actor_side": "player",
-     "actor_uid": null,
-     "amount": 5,
-     "kind": "block",
-     "noun": "Block",
-     "round": 1,
-     "side": "player",
-     "source": "Defend",
-     "source_card": "DEFEND_SILENT",
-     "source_kind": "card",
-     "source_monster": null,
-     "source_move_id": null,
-     "source_upgraded": false,
-     "target": null,
-     "target_side": null,
-     "target_uid": null,
-     "text": "The Silent gained 5 Block.",
-     "verb": "gained"
-    }
-   ],
-   "decision": "combat_play",
-   "details": [
-    "Play Defend",
-    "You Block 8→13"
-   ],
-   "error": false,
-   "floor": 2,
-   "id": 6,
-   "idx": 6,
-   "label": "Play Defend",
-   "parent_id": 5,
-   "turn": 1,
-   "value": null
-  },
-  {
-   "act": 1,
-   "child_ids": [
-    8
+    5
    ],
    "combat_log": [
     {
@@ -309,6 +208,109 @@
    "details": [
     "Play Strike",
     "Sludge Spinner HP 34→28 (−6)"
+   ],
+   "error": false,
+   "floor": 2,
+   "id": 4,
+   "idx": 4,
+   "label": "Play Strike → Sludge Spinner",
+   "parent_id": 3,
+   "turn": 1,
+   "value": null
+  },
+  {
+   "act": 1,
+   "child_ids": [
+    6
+   ],
+   "combat_log": [
+    {
+     "actor": "The Silent",
+     "actor_side": "player",
+     "actor_uid": null,
+     "amount": 8,
+     "kind": "block",
+     "noun": "Block",
+     "round": 1,
+     "side": "player",
+     "source": "Survivor",
+     "source_card": "SURVIVOR",
+     "source_kind": "card",
+     "source_monster": null,
+     "source_move_id": null,
+     "source_upgraded": false,
+     "target": null,
+     "target_side": null,
+     "target_uid": null,
+     "text": "The Silent gained 8 Block.",
+     "verb": "gained"
+    }
+   ],
+   "decision": "card_select",
+   "details": [
+    "Play Survivor",
+    "You Block 0→8"
+   ],
+   "error": false,
+   "floor": 2,
+   "id": 5,
+   "idx": 5,
+   "label": "Play Survivor",
+   "parent_id": 4,
+   "turn": null,
+   "value": null
+  },
+  {
+   "act": 1,
+   "child_ids": [
+    7
+   ],
+   "combat_log": [],
+   "decision": "combat_play",
+   "details": [],
+   "error": false,
+   "floor": 2,
+   "id": 6,
+   "idx": 6,
+   "label": "Select Defend",
+   "parent_id": 5,
+   "turn": 1,
+   "value": null
+  },
+  {
+   "act": 1,
+   "child_ids": [
+    8
+   ],
+   "combat_log": [
+    {
+     "actor": "The Silent",
+     "actor_side": "player",
+     "actor_uid": null,
+     "amount": 6,
+     "blocked": 0,
+     "hp_after": 22,
+     "kind": "damage",
+     "noun": null,
+     "round": 1,
+     "side": "player",
+     "source": "Strike",
+     "source_card": "STRIKE_SILENT",
+     "source_kind": "card",
+     "source_monster": null,
+     "source_move_id": null,
+     "source_upgraded": false,
+     "target": "Sludge Spinner",
+     "target_side": "enemy",
+     "target_uid": 2,
+     "text": "The Silent dealt 6 damage to Sludge Spinner using Strike.",
+     "verb": "dealt"
+    }
+   ],
+   "decision": "combat_play",
+   "details": [
+    "Play Strike",
+    "Sludge Spinner HP 28→22 (−6)"
    ],
    "error": false,
    "floor": 2,
@@ -393,7 +395,7 @@
    ],
    "decision": "combat_play",
    "details": [
-    "You Block 13→0",
+    "You Block 8→0",
     "You +1 Weak",
     "Sludge Spinner −Weak"
    ],
@@ -418,7 +420,7 @@
      "actor_uid": null,
      "amount": 4,
      "blocked": 0,
-     "hp_after": 24,
+     "hp_after": 18,
      "kind": "damage",
      "noun": null,
      "round": 2,
@@ -439,7 +441,7 @@
    "decision": "combat_play",
    "details": [
     "Play Strike",
-    "Sludge Spinner HP 28→24 (−4)"
+    "Sludge Spinner HP 22→18 (−4)"
    ],
    "error": false,
    "floor": 2,
@@ -504,7 +506,7 @@
      "actor_uid": null,
      "amount": 4,
      "blocked": 0,
-     "hp_after": 20,
+     "hp_after": 14,
      "kind": "damage",
      "noun": null,
      "round": 2,
@@ -525,7 +527,7 @@
    "decision": "combat_play",
    "details": [
     "Play Strike",
-    "Sludge Spinner HP 24→20 (−4)"
+    "Sludge Spinner HP 18→14 (−4)"
    ],
    "error": false,
    "floor": 2,
@@ -678,50 +680,6 @@
      "actor_uid": null,
      "amount": 6,
      "blocked": 0,
-     "hp_after": 14,
-     "kind": "damage",
-     "noun": null,
-     "round": 3,
-     "side": "player",
-     "source": "Strike",
-     "source_card": "STRIKE_SILENT",
-     "source_kind": "card",
-     "source_monster": null,
-     "source_move_id": null,
-     "source_upgraded": false,
-     "target": "Sludge Spinner",
-     "target_side": "enemy",
-     "target_uid": 2,
-     "text": "The Silent dealt 6 damage to Sludge Spinner using Strike.",
-     "verb": "dealt"
-    }
-   ],
-   "decision": "combat_play",
-   "details": [
-    "Play Strike",
-    "Sludge Spinner HP 20→14 (−6)"
-   ],
-   "error": false,
-   "floor": 2,
-   "id": 14,
-   "idx": 14,
-   "label": "Play Strike → Sludge Spinner",
-   "parent_id": 13,
-   "turn": 3,
-   "value": null
-  },
-  {
-   "act": 1,
-   "child_ids": [
-    16
-   ],
-   "combat_log": [
-    {
-     "actor": "The Silent",
-     "actor_side": "player",
-     "actor_uid": null,
-     "amount": 6,
-     "blocked": 0,
      "hp_after": 8,
      "kind": "damage",
      "noun": null,
@@ -744,6 +702,50 @@
    "details": [
     "Play Strike",
     "Sludge Spinner HP 14→8 (−6)"
+   ],
+   "error": false,
+   "floor": 2,
+   "id": 14,
+   "idx": 14,
+   "label": "Play Strike → Sludge Spinner",
+   "parent_id": 13,
+   "turn": 3,
+   "value": null
+  },
+  {
+   "act": 1,
+   "child_ids": [
+    16
+   ],
+   "combat_log": [
+    {
+     "actor": "The Silent",
+     "actor_side": "player",
+     "actor_uid": null,
+     "amount": 6,
+     "blocked": 0,
+     "hp_after": 2,
+     "kind": "damage",
+     "noun": null,
+     "round": 3,
+     "side": "player",
+     "source": "Strike",
+     "source_card": "STRIKE_SILENT",
+     "source_kind": "card",
+     "source_monster": null,
+     "source_move_id": null,
+     "source_upgraded": false,
+     "target": "Sludge Spinner",
+     "target_side": "enemy",
+     "target_uid": 2,
+     "text": "The Silent dealt 6 damage to Sludge Spinner using Strike.",
+     "verb": "dealt"
+    }
+   ],
+   "decision": "combat_play",
+   "details": [
+    "Play Strike",
+    "Sludge Spinner HP 8→2 (−6)"
    ],
    "error": false,
    "floor": 2,
@@ -915,7 +917,7 @@
      "actor_uid": null,
      "amount": 6,
      "blocked": 0,
-     "hp_after": 2,
+     "hp_after": 0,
      "kind": "damage",
      "noun": null,
      "round": 4,
@@ -933,53 +935,9 @@
      "verb": "dealt"
     }
    ],
-   "decision": "combat_play",
-   "details": [
-    "Play Strike",
-    "Sludge Spinner HP 8→2 (−6)"
-   ],
-   "error": false,
-   "floor": 2,
-   "id": 19,
-   "idx": 19,
-   "label": "Play Strike → Sludge Spinner",
-   "parent_id": 18,
-   "turn": 4,
-   "value": null
-  },
-  {
-   "act": 1,
-   "child_ids": [
-    21
-   ],
-   "combat_log": [
-    {
-     "actor": "The Silent",
-     "actor_side": "player",
-     "actor_uid": null,
-     "amount": 3,
-     "blocked": 0,
-     "hp_after": 0,
-     "kind": "damage",
-     "noun": null,
-     "round": 4,
-     "side": "player",
-     "source": "Neutralize",
-     "source_card": "NEUTRALIZE",
-     "source_kind": "card",
-     "source_monster": null,
-     "source_move_id": null,
-     "source_upgraded": false,
-     "target": "Sludge Spinner",
-     "target_side": "enemy",
-     "target_uid": 2,
-     "text": "The Silent dealt 3 damage to Sludge Spinner using Neutralize.",
-     "verb": "dealt"
-    }
-   ],
    "decision": "card_reward",
    "details": [
-    "Play Neutralize",
+    "Play Strike",
     "You Block 10→0",
     "Sludge Spinner HP 2→0  ☠ defeated",
     "Gold 99→113",
@@ -987,17 +945,17 @@
    ],
    "error": false,
    "floor": 2,
-   "id": 20,
-   "idx": 20,
-   "label": "Play Neutralize → Sludge Spinner",
-   "parent_id": 19,
+   "id": 19,
+   "idx": 19,
+   "label": "Play Strike → Sludge Spinner",
+   "parent_id": 18,
    "turn": null,
    "value": 0.9607
   },
   {
    "act": 1,
    "child_ids": [
-    22
+    21
    ],
    "combat_log": [],
    "decision": "map_select",
@@ -1006,34 +964,34 @@
    ],
    "error": false,
    "floor": 2,
-   "id": 21,
-   "idx": 21,
+   "id": 20,
+   "idx": 20,
    "label": "Take Snakebite",
-   "parent_id": 20,
+   "parent_id": 19,
    "turn": null,
    "value": null
   },
   {
    "act": 1,
    "child_ids": [
-    23
+    22
    ],
    "combat_log": [],
    "decision": "shop",
    "details": [],
    "error": false,
    "floor": 3,
-   "id": 22,
-   "idx": 22,
+   "id": 21,
+   "idx": 21,
    "label": "Map → (1,2)",
-   "parent_id": 21,
+   "parent_id": 20,
    "turn": null,
    "value": 0.9603
   },
   {
    "act": 1,
    "child_ids": [
-    24
+    23
    ],
    "combat_log": [],
    "decision": "shop",
@@ -1043,9 +1001,26 @@
    ],
    "error": false,
    "floor": 3,
+   "id": 22,
+   "idx": 22,
+   "label": "Buy Finisher",
+   "parent_id": 21,
+   "turn": null,
+   "value": null
+  },
+  {
+   "act": 1,
+   "child_ids": [
+    24
+   ],
+   "combat_log": [],
+   "decision": "map_select",
+   "details": [],
+   "error": false,
+   "floor": 3,
    "id": 23,
    "idx": 23,
-   "label": "Buy Finisher",
+   "label": "leave_room",
    "parent_id": 22,
    "turn": null,
    "value": null
@@ -1056,38 +1031,21 @@
     25
    ],
    "combat_log": [],
-   "decision": "map_select",
-   "details": [],
-   "error": false,
-   "floor": 3,
-   "id": 24,
-   "idx": 24,
-   "label": "leave_room",
-   "parent_id": 23,
-   "turn": null,
-   "value": null
-  },
-  {
-   "act": 1,
-   "child_ids": [
-    26
-   ],
-   "combat_log": [],
    "decision": "event_choice",
    "details": [],
    "error": false,
    "floor": 4,
-   "id": 25,
-   "idx": 25,
+   "id": 24,
+   "idx": 24,
    "label": "Map → (2,3)",
-   "parent_id": 24,
+   "parent_id": 23,
    "turn": null,
    "value": 0.8873
   },
   {
    "act": 1,
    "child_ids": [
-    27
+    26
    ],
    "combat_log": [],
    "decision": "map_select",
@@ -1096,17 +1054,17 @@
    ],
    "error": false,
    "floor": 4,
-   "id": 26,
-   "idx": 26,
+   "id": 25,
+   "idx": 25,
    "label": "Choose: Grab the Sword",
-   "parent_id": 25,
+   "parent_id": 24,
    "turn": null,
    "value": null
   },
   {
    "act": 1,
    "child_ids": [
-    28
+    27
    ],
    "combat_log": [],
    "decision": "combat_play",
@@ -1115,17 +1073,17 @@
    ],
    "error": false,
    "floor": 5,
-   "id": 27,
-   "idx": 27,
+   "id": 26,
+   "idx": 26,
    "label": "Map → (3,4)",
-   "parent_id": 26,
+   "parent_id": 25,
    "turn": 1,
    "value": null
   },
   {
    "act": 1,
    "child_ids": [
-    29
+    28
    ],
    "combat_log": [
     {
@@ -1156,11 +1114,28 @@
    ],
    "error": false,
    "floor": 5,
+   "id": 27,
+   "idx": 27,
+   "label": "Drink Attack Potion → Seapunk",
+   "parent_id": 26,
+   "turn": null,
+   "value": null
+  },
+  {
+   "act": 1,
+   "child_ids": [
+    29
+   ],
+   "combat_log": [],
+   "decision": "combat_play",
+   "details": [],
+   "error": false,
+   "floor": 5,
    "id": 28,
    "idx": 28,
-   "label": "Drink Attack Potion → Seapunk",
+   "label": "Select Slice",
    "parent_id": 27,
-   "turn": null,
+   "turn": 1,
    "value": null
   },
   {
@@ -1170,12 +1145,14 @@
    ],
    "combat_log": [],
    "decision": "combat_play",
-   "details": [],
+   "details": [
+    "Play Finisher"
+   ],
    "error": false,
    "floor": 5,
    "id": 29,
    "idx": 29,
-   "label": "Select Slice",
+   "label": "Play Finisher → Seapunk",
    "parent_id": 28,
    "turn": 1,
    "value": null
@@ -1184,25 +1161,6 @@
    "act": 1,
    "child_ids": [
     31
-   ],
-   "combat_log": [],
-   "decision": "combat_play",
-   "details": [
-    "Play Finisher"
-   ],
-   "error": false,
-   "floor": 5,
-   "id": 30,
-   "idx": 30,
-   "label": "Play Finisher → Seapunk",
-   "parent_id": 29,
-   "turn": 1,
-   "value": null
-  },
-  {
-   "act": 1,
-   "child_ids": [
-    32
    ],
    "combat_log": [
     {
@@ -1234,17 +1192,17 @@
    ],
    "error": false,
    "floor": 5,
-   "id": 31,
-   "idx": 31,
+   "id": 30,
+   "idx": 30,
    "label": "Play Snakebite → Seapunk",
-   "parent_id": 30,
+   "parent_id": 29,
    "turn": 1,
    "value": null
   },
   {
    "act": 1,
    "child_ids": [
-    33
+    32
    ],
    "combat_log": [
     {
@@ -1278,17 +1236,17 @@
    ],
    "error": false,
    "floor": 5,
-   "id": 32,
-   "idx": 32,
+   "id": 31,
+   "idx": 31,
    "label": "Play Slice → Seapunk",
-   "parent_id": 31,
+   "parent_id": 30,
    "turn": 1,
    "value": null
   },
   {
    "act": 1,
    "child_ids": [
-    34
+    33
    ],
    "combat_log": [
     {
@@ -1367,17 +1325,17 @@
    ],
    "error": false,
    "floor": 5,
-   "id": 33,
-   "idx": 33,
+   "id": 32,
+   "idx": 32,
    "label": "End turn",
-   "parent_id": 32,
+   "parent_id": 31,
    "turn": 2,
    "value": null
   },
   {
    "act": 1,
    "child_ids": [
-    35
+    34
    ],
    "combat_log": [
     {
@@ -1409,17 +1367,17 @@
    ],
    "error": false,
    "floor": 5,
-   "id": 34,
-   "idx": 34,
+   "id": 33,
+   "idx": 33,
    "label": "Play Defend",
-   "parent_id": 33,
+   "parent_id": 32,
    "turn": 2,
    "value": null
   },
   {
    "act": 1,
    "child_ids": [
-    36
+    35
    ],
    "combat_log": [
     {
@@ -1475,9 +1433,51 @@
    ],
    "error": false,
    "floor": 5,
+   "id": 34,
+   "idx": 34,
+   "label": "Play Neutralize → Seapunk",
+   "parent_id": 33,
+   "turn": 2,
+   "value": null
+  },
+  {
+   "act": 1,
+   "child_ids": [
+    36
+   ],
+   "combat_log": [
+    {
+     "actor": "The Silent",
+     "actor_side": "player",
+     "actor_uid": null,
+     "amount": 5,
+     "kind": "block",
+     "noun": "Block",
+     "round": 2,
+     "side": "player",
+     "source": "Defend",
+     "source_card": "DEFEND_SILENT",
+     "source_kind": "card",
+     "source_monster": null,
+     "source_move_id": null,
+     "source_upgraded": false,
+     "target": null,
+     "target_side": null,
+     "target_uid": null,
+     "text": "The Silent gained 5 Block.",
+     "verb": "gained"
+    }
+   ],
+   "decision": "combat_play",
+   "details": [
+    "Play Defend",
+    "You Block 5→10"
+   ],
+   "error": false,
+   "floor": 5,
    "id": 35,
    "idx": 35,
-   "label": "Play Neutralize → Seapunk",
+   "label": "Play Defend",
    "parent_id": 34,
    "turn": 2,
    "value": null
@@ -1513,7 +1513,7 @@
    "decision": "combat_play",
    "details": [
     "Play Defend",
-    "You Block 5→10"
+    "You Block 10→15"
    ],
    "error": false,
    "floor": 5,
@@ -1528,48 +1528,6 @@
    "act": 1,
    "child_ids": [
     38
-   ],
-   "combat_log": [
-    {
-     "actor": "The Silent",
-     "actor_side": "player",
-     "actor_uid": null,
-     "amount": 5,
-     "kind": "block",
-     "noun": "Block",
-     "round": 2,
-     "side": "player",
-     "source": "Defend",
-     "source_card": "DEFEND_SILENT",
-     "source_kind": "card",
-     "source_monster": null,
-     "source_move_id": null,
-     "source_upgraded": false,
-     "target": null,
-     "target_side": null,
-     "target_uid": null,
-     "text": "The Silent gained 5 Block.",
-     "verb": "gained"
-    }
-   ],
-   "decision": "combat_play",
-   "details": [
-    "Play Defend",
-    "You Block 10→15"
-   ],
-   "error": false,
-   "floor": 5,
-   "id": 37,
-   "idx": 37,
-   "label": "Play Defend",
-   "parent_id": 36,
-   "turn": 2,
-   "value": null
-  },
-  {
-   "act": 1,
-   "child_ids": [
-    39
    ],
    "combat_log": [
     {
@@ -1718,17 +1676,17 @@
    ],
    "error": false,
    "floor": 5,
-   "id": 38,
-   "idx": 38,
+   "id": 37,
+   "idx": 37,
    "label": "End turn",
-   "parent_id": 37,
+   "parent_id": 36,
    "turn": 3,
    "value": null
   },
   {
    "act": 1,
    "child_ids": [
-    40
+    39
    ],
    "combat_log": [
     {
@@ -1762,17 +1720,17 @@
    ],
    "error": false,
    "floor": 5,
-   "id": 39,
-   "idx": 39,
+   "id": 38,
+   "idx": 38,
    "label": "Play Strike → Seapunk",
-   "parent_id": 38,
+   "parent_id": 37,
    "turn": 3,
    "value": null
   },
   {
    "act": 1,
    "child_ids": [
-    41
+    40
    ],
    "combat_log": [
     {
@@ -1804,34 +1762,34 @@
    ],
    "error": false,
    "floor": 5,
-   "id": 40,
-   "idx": 40,
+   "id": 39,
+   "idx": 39,
    "label": "Play Survivor",
-   "parent_id": 39,
+   "parent_id": 38,
    "turn": null,
    "value": null
   },
   {
    "act": 1,
    "child_ids": [
-    42
+    41
    ],
    "combat_log": [],
    "decision": "combat_play",
    "details": [],
    "error": false,
    "floor": 5,
-   "id": 41,
-   "idx": 41,
+   "id": 40,
+   "idx": 40,
    "label": "Select Strike",
-   "parent_id": 40,
+   "parent_id": 39,
    "turn": 3,
    "value": null
   },
   {
    "act": 1,
    "child_ids": [
-    43
+    42
    ],
    "combat_log": [
     {
@@ -1865,17 +1823,17 @@
    ],
    "error": false,
    "floor": 5,
-   "id": 42,
-   "idx": 42,
+   "id": 41,
+   "idx": 41,
    "label": "Play Strike → Seapunk",
-   "parent_id": 41,
+   "parent_id": 40,
    "turn": 3,
    "value": null
   },
   {
    "act": 1,
    "child_ids": [
-    44
+    43
    ],
    "combat_log": [
     {
@@ -1975,17 +1933,17 @@
    ],
    "error": false,
    "floor": 5,
-   "id": 43,
-   "idx": 43,
+   "id": 42,
+   "idx": 42,
    "label": "End turn",
-   "parent_id": 42,
+   "parent_id": 41,
    "turn": 4,
    "value": null
   },
   {
    "act": 1,
    "child_ids": [
-    45
+    44
    ],
    "combat_log": [],
    "decision": "combat_play",
@@ -1994,17 +1952,17 @@
    ],
    "error": false,
    "floor": 5,
-   "id": 44,
-   "idx": 44,
+   "id": 43,
+   "idx": 43,
    "label": "Play Finisher → Seapunk",
-   "parent_id": 43,
+   "parent_id": 42,
    "turn": 4,
    "value": null
   },
   {
    "act": 1,
    "child_ids": [
-    46
+    45
    ],
    "combat_log": [
     {
@@ -2036,17 +1994,17 @@
    ],
    "error": false,
    "floor": 5,
-   "id": 45,
-   "idx": 45,
+   "id": 44,
+   "idx": 44,
    "label": "Play Defend",
-   "parent_id": 44,
+   "parent_id": 43,
    "turn": 4,
    "value": null
   },
   {
    "act": 1,
    "child_ids": [
-    47
+    46
    ],
    "combat_log": [
     {
@@ -2102,17 +2060,17 @@
    ],
    "error": false,
    "floor": 5,
-   "id": 46,
-   "idx": 46,
+   "id": 45,
+   "idx": 45,
    "label": "Play Neutralize → Seapunk",
-   "parent_id": 45,
+   "parent_id": 44,
    "turn": 4,
    "value": null
   },
   {
    "act": 1,
    "child_ids": [
-    48
+    47
    ],
    "combat_log": [
     {
@@ -2147,17 +2105,17 @@
    ],
    "error": false,
    "floor": 5,
-   "id": 47,
-   "idx": 47,
+   "id": 46,
+   "idx": 46,
    "label": "Play Strike → Seapunk",
-   "parent_id": 46,
+   "parent_id": 45,
    "turn": 4,
    "value": null
   },
   {
    "act": 1,
    "child_ids": [
-    49
+    48
    ],
    "combat_log": [
     {
@@ -2238,16 +2196,18 @@
    ],
    "error": false,
    "floor": 5,
-   "id": 48,
-   "idx": 48,
+   "id": 47,
+   "idx": 47,
    "label": "End turn",
-   "parent_id": 47,
+   "parent_id": 46,
    "turn": 5,
    "value": null
   },
   {
    "act": 1,
-   "child_ids": [],
+   "child_ids": [
+    49
+   ],
    "combat_log": [
     {
      "actor": "Seapunk",
@@ -2278,12 +2238,56 @@
    ],
    "error": false,
    "floor": 5,
-   "id": 49,
-   "idx": 49,
+   "id": 48,
+   "idx": 48,
    "label": "Play Snakebite → Seapunk",
-   "parent_id": 48,
+   "parent_id": 47,
    "turn": 5,
    "value": null
+  },
+  {
+   "act": 1,
+   "child_ids": [],
+   "combat_log": [
+    {
+     "actor": "The Silent",
+     "actor_side": "player",
+     "actor_uid": null,
+     "amount": 6,
+     "blocked": 0,
+     "hp_after": 0,
+     "kind": "damage",
+     "noun": null,
+     "round": 5,
+     "side": "player",
+     "source": "Strike",
+     "source_card": "STRIKE_SILENT",
+     "source_kind": "card",
+     "source_monster": null,
+     "source_move_id": null,
+     "source_upgraded": false,
+     "target": "Seapunk",
+     "target_side": "enemy",
+     "target_uid": 2,
+     "text": "The Silent dealt 6 damage to Seapunk using Strike.",
+     "verb": "dealt"
+    }
+   ],
+   "decision": "card_reward",
+   "details": [
+    "Play Strike",
+    "Seapunk HP 1→0  ☠ defeated",
+    "Gold 35→49",
+    "+Potion Swift Potion"
+   ],
+   "error": false,
+   "floor": 5,
+   "id": 49,
+   "idx": 49,
+   "label": "Play Strike → Seapunk",
+   "parent_id": 48,
+   "turn": null,
+   "value": 0.8025
   }
  ]
 }

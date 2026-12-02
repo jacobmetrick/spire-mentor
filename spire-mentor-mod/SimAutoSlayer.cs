@@ -73,6 +73,7 @@ public class SimAutoSlayer
     private const string CharConfirmButtonNodePath = "Submenus/CharacterSelectScreen/ConfirmButton";
     private const string CharButtonContainerNodePath = "CharSelectButtons/ButtonContainer";
     private const string AscensionPanelUniquePath = "%AscensionPanel";
+    private const string UnlockAnimationBackstopUniquePath = "%CharacterUnlockAnimationBackstop";
     private const string AbandonPopupYesPrimaryPath = "VerticalPopup/YesButton";
     private const string AbandonPopupYesFallbackPath = "YesButton";
 
@@ -80,6 +81,8 @@ public class SimAutoSlayer
     private const int RoomSettleMs = 500;
     private const int MenuClickSettleMs = 500;
     private const int CharacterSelectSettleDelayMs = 100;
+    // The unlock animation is ~1.6 s at 1x (0.3 s wait + a 1 s charge loop + a frame).
+    private static readonly TimeSpan CharacterUnlockAnimationWait = TimeSpan.FromSeconds(15);
     private const int AbandonClickSettleDelayMs = 500;
     private const int AbandonSettleMs = 1000;
     private const int AbandonTimeoutSeconds = 15;
@@ -1095,11 +1098,12 @@ public class SimAutoSlayer
 
         Control charSelect = RequireNode<Control>(mainMenu, CharSelectScreenNodePath);
 
-        await SelectCharacterAsync(charSelect, character, ct);
+        NCharacterSelectButton pick = await SelectCharacterAsync(charSelect, character, ct);
         ApplyAscension(charSelect, ascension);
 
         NClickableControl confirm = await WaitHelper.ForNode<NClickableControl>(
             mainMenu, CharConfirmButtonNodePath, ct);
+        await EnsureCharacterStillSelectedAsync(pick, ct);
 
         // The character screen's singleplayer init wipes DebugSeedOverride,
         // so it is written only now, right before the confirm click.
@@ -1138,7 +1142,7 @@ public class SimAutoSlayer
             ct, AutoSlayConfig.nodeWaitTimeout, $"{mode} screen did not open");
         Control screen = RequireNode<Control>(mainMenu, screenPath);
 
-        await SelectCharacterAsync(screen, character, ct);
+        NCharacterSelectButton pick = await SelectCharacterAsync(screen, character, ct);
         // Blitz has its own 5-level ladder (AscensionHelper.GetLevelForBlitz);
         // a screen's panel takes the level when it has one.
         if (screen.GetNodeOrNull<NAscensionPanel>(AscensionPanelUniquePath) != null
@@ -1148,6 +1152,7 @@ public class SimAutoSlayer
         }
 
         NClickableControl embark = await WaitHelper.ForNode<NClickableControl>(screen, "ConfirmButton", ct);
+        await EnsureCharacterStillSelectedAsync(pick, ct);
         Logger.Log($"[SimAutoSlayer] Setting DebugSeedOverride: {seed}");
         NGame.Instance!.DebugSeedOverride = seed;
         Logger.Log($"[SimAutoSlayer] Embarking on a {mode} run");
@@ -1217,10 +1222,15 @@ public class SimAutoSlayer
     /// <summary>
     /// Picks the requested character: exact id match first, then substring,
     /// then (config fallback only -- never an agent decision) the first
-    /// unlocked character.
+    /// unlocked character. Waits out a pending character-unlock animation
+    /// first (<see cref="AwaitCharacterUnlockAnimationAsync"/>). Returns the
+    /// pick so the caller can re-check it right before embarking.
     /// </summary>
-    private static async Task SelectCharacterAsync(Control charSelect, string character, CancellationToken ct)
+    private static async Task<NCharacterSelectButton> SelectCharacterAsync(
+        Control charSelect, string character, CancellationToken ct)
     {
+        await AwaitCharacterUnlockAnimationAsync(charSelect, ct);
+
         Control container = RequireNode<Control>(charSelect, CharButtonContainerNodePath);
         List<NCharacterSelectButton> buttons = UiHelper.FindAll<NCharacterSelectButton>(container);
         foreach (NCharacterSelectButton button in buttons)
@@ -1234,6 +1244,54 @@ public class SimAutoSlayer
             ?? throw new InvalidOperationException("No selectable character on the character select screen");
 
         Logger.Log($"[SimAutoSlayer] Selecting character: {pick.Character.Id} (requested \"{character}\")");
+        pick.Select();
+        await Task.Delay(CharacterSelectSettleDelayMs, ct);
+        return pick;
+    }
+
+    /// <summary>
+    /// With a character unlock pending (a character's first epoch was just
+    /// revealed on the Timeline), the character screen does not preselect:
+    /// it plays the unlock animation in the background and ends it with
+    /// <c>button.Select()</c> on the new character, then clears
+    /// <c>PendingCharacterUnlock</c> (<c>PlayUnlockCharacterAnimation</c> in
+    /// NCharacterSelectScreen and NBlitzScreen, every build). A pick made
+    /// before that is overridden: the climb asked for Ironclad and embarked
+    /// the Fool (GH #2099). So wait until the flag clears. Only screens
+    /// holding the animation's backstop play it; the Dread screen does not
+    /// and would leave the flag set. A timeout only logs;
+    /// <see cref="EnsureCharacterStillSelectedAsync"/> re-checks the pick.
+    /// </summary>
+    private static async Task AwaitCharacterUnlockAnimationAsync(Control screen, CancellationToken ct)
+    {
+        ModelId pending = SaveManager.Instance.Progress.PendingCharacterUnlock;
+        if (pending == ModelId.none || screen.GetNodeOrNull<Control>(UnlockAnimationBackstopUniquePath) == null)
+            return;
+        Logger.Log($"[SimAutoSlayer] Waiting for the {pending} unlock animation before selecting a character");
+        try
+        {
+            await WaitHelper.Until(
+                () => SaveManager.Instance.Progress.PendingCharacterUnlock == ModelId.none,
+                ct, CharacterUnlockAnimationWait, "Character unlock animation did not finish");
+        }
+        // TimeoutException: the base of both builds' timeout types (see SimMapHandler).
+        catch (TimeoutException)
+        {
+            Logger.Log("[SimAutoSlayer] Unlock animation still pending after " +
+                       $"{CharacterUnlockAnimationWait.TotalSeconds:0}s; selecting anyway");
+        }
+    }
+
+    /// <summary>
+    /// The last guard before the embark click: re-selects the pick when
+    /// something (an unlock animation that outlived its wait) moved the
+    /// selection off it.
+    /// </summary>
+    private static async Task EnsureCharacterStillSelectedAsync(NCharacterSelectButton pick, CancellationToken ct)
+    {
+        if (pick.IsSelected)
+            return;
+        Logger.Log($"[SimAutoSlayer] Selection moved off {pick.Character.Id}; re-selecting it");
         pick.Select();
         await Task.Delay(CharacterSelectSettleDelayMs, ct);
     }

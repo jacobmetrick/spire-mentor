@@ -14,6 +14,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Instant;
 
 use serde_json::{json, Map, Value};
+use sts2_content::unlocks::Epoch;
 use sts2_core::game_version::GameVersion;
 
 use crate::advisor_mirror::{AdvisorMirror, Level};
@@ -474,32 +475,72 @@ fn freeze_fight_run_hp(
 
 /// HP that heals on entering the fight's room, after the last out-of-fight
 /// screen and before the first decision (the bench's `_fight_start_hp`
-/// `entry`). Pantograph heals 25 entering a boss fight
-/// (`Pantograph.BeforeCombatStart`); a boss is never event-started, so no page
-/// before it already shows the heal and the pre-fight `room_hp` is always
-/// below it. Planisphere's +5 on a `?` room is deliberately left out: that
-/// room's own event page may already carry the heal, so adding it
-/// unconditionally would double-count — the conservative choice is to omit it
-/// (minor residual on #1917; a `?`-room fight with Planisphere reads 5 low).
+/// `entry`).
+///
+/// - Pantograph heals 25 entering a boss fight (`Pantograph.BeforeCombatStart`).
+///   A boss is never event-started, so no page before it already shows the
+///   heal and the pre-fight `room_hp` is always below it.
+/// - Planisphere heals 5 entering a room at a `?` map point
+///   (`Planisphere.AfterRoomEntered`). From v0.111.0 only the point's FIRST
+///   room heals (`CurrentRoomCount <= 1`): a `?` that rolled a fight heals
+///   entering it, while a fight an event button starts is the point's second
+///   room, and the event page before it already showed the heal. v0.107.1 has
+///   no room-count check, so its event fights heal again. The mod names the
+///   point and the room count in the envelope (`map_point_type`, `room_count`,
+///   GH #1917); a mod before those fields adds nothing here, 5 HP low at
+///   worst.
 fn room_entry_heal(state: &Value) -> i64 {
+    let holds = |relic: &str| {
+        py::list(get(state, "run_state"), "relics").iter().any(|r| {
+            get(r, "id").as_str().is_some_and(|id| {
+                id.strip_prefix("RELIC.")
+                    .unwrap_or(id)
+                    .eq_ignore_ascii_case(relic)
+            }) && !truthy(get(r, "is_melted"))
+        })
+    };
     let is_boss = get(state, "room_type")
         .as_str()
         .is_some_and(|r| r.eq_ignore_ascii_case("boss"));
-    if !is_boss {
-        return 0;
-    }
-    let holds_unmelted_pantograph = py::list(get(state, "run_state"), "relics").iter().any(|r| {
-        get(r, "id").as_str().is_some_and(|id| {
-            id.strip_prefix("RELIC.")
-                .unwrap_or(id)
-                .eq_ignore_ascii_case("PANTOGRAPH")
-        }) && !truthy(get(r, "is_melted"))
-    });
-    if holds_unmelted_pantograph {
+    let pantograph = if is_boss && holds("PANTOGRAPH") {
         25
     } else {
         0
-    }
+    };
+    let at_unknown = get(state, "map_point_type")
+        .as_str()
+        .is_some_and(|t| t.eq_ignore_ascii_case("unknown"));
+    let first_room = match get(state, "room_count").as_i64() {
+        Some(n) => n <= 1 || legacy_build(state),
+        None => false,
+    };
+    let planisphere = if at_unknown && first_room && holds("PLANISPHERE") {
+        5
+    } else {
+        0
+    };
+    pantograph + planisphere
+}
+
+/// v0.107.1, the build whose Planisphere heals on every room at its point.
+fn legacy_build(state: &Value) -> bool {
+    matches!(crate::headless::game_version(state), Ok(None))
+}
+
+/// The epochs `msg`'s save has not revealed, and the board's build: `None`
+/// without `run_state.unlocked_epochs` (an old mod, or a message that is not
+/// about a run) or for an unsupported build, which the request reports.
+fn unlocks_from_wire(msg: &Value) -> Option<(Vec<Epoch>, GameVersion)> {
+    let Value::Array(revealed) = get(get(msg, "run_state"), "unlocked_epochs") else {
+        return None;
+    };
+    let version = match crate::headless::game_version(msg).ok()? {
+        None => GameVersion::V0_107_1,
+        Some(v) => v.parse().ok()?,
+    };
+    let locked =
+        sts2_content::unlocks::locked_from_revealed(revealed.iter().filter_map(Value::as_str));
+    Some((locked, version))
 }
 
 /// Everything one advisor process carries across connections.
@@ -526,6 +567,9 @@ pub struct Advisor {
     coach_executor: Option<Arc<dyn Executor>>,
     link: Option<Arc<dyn Link>>,
     warmed: Arc<Mutex<BTreeSet<String>>>,
+    /// The unlock state last installed off the wire, to re-install only
+    /// when the save or build changes.
+    unlocks: Option<(Vec<Epoch>, GameVersion)>,
 }
 
 impl std::fmt::Debug for Advisor {
@@ -598,7 +642,33 @@ impl Advisor {
             coach_executor: None,
             link: None,
             warmed: Arc::new(Mutex::new(BTreeSet::new())),
+            unlocks: None,
         }
+    }
+
+    /// Install the save's unlock state off the wire (GH #367, #2093): the
+    /// cards, relics and potions behind epochs it has not revealed leave the
+    /// engine's pools, as C#'s `GetUnlocked*` leave them out of the game's.
+    /// A message without `run_state.unlocked_epochs` (an old mod) leaves the
+    /// state as it is, which by default locks nothing.
+    fn install_unlocks(&mut self, msg: &Value) {
+        let Some((locked, version)) = unlocks_from_wire(msg) else {
+            return;
+        };
+        if self.unlocks.as_ref() == Some(&(locked.clone(), version)) {
+            return;
+        }
+        sts2_content::unlocks::set_locked_epochs(&locked, version);
+        self.info(&format!(
+            "unlock state ({}): {} epoch(s) locked, {} card(s), {} relic(s) and {} potion(s) pruned: {}",
+            version.as_str(),
+            locked.len(),
+            sts2_content::unlocks::locked_cards().len(),
+            sts2_content::unlocks::locked_relics().len(),
+            sts2_content::unlocks::locked_potions().len(),
+            locked.iter().map(|e| e.id()).collect::<Vec<_>>().join(", "),
+        ));
+        self.unlocks = Some((locked, version));
     }
 
     fn info(&self, msg: &str) {
@@ -855,6 +925,7 @@ impl Advisor {
             r.write(msg, &self.log);
         }
         self.warm_policy(get(get(msg, "run_state"), "character"));
+        self.install_unlocks(msg);
         self.control.note_message(msg);
 
         if mtype == "advice_request"
@@ -1441,6 +1512,33 @@ pub fn prune_tree(tree: &Value, min_visits: i64, max_nodes: usize) -> Value {
 mod tests {
     use super::*;
 
+    /// GH #2093: the save's revealed epochs invert to the engine's locks, by
+    /// the board's build; no field means "leave the state alone".
+    #[test]
+    fn the_wire_unlock_state_is_the_complement_by_build() {
+        let all: Vec<&str> = Epoch::ALL.iter().map(|e| e.id()).collect();
+        let revealed: Vec<&str> = all
+            .iter()
+            .copied()
+            .filter(|id| !matches!(*id, "FOOL2_EPOCH" | "RELIC1_EPOCH"))
+            .collect();
+        let msg = json!({"game_version": "v0.114.0",
+                         "run_state": {"unlocked_epochs": revealed}});
+        assert_eq!(
+            unlocks_from_wire(&msg),
+            Some((vec![Epoch::Fool2, Epoch::Relic1], GameVersion::V0_114_0))
+        );
+        let legacy = json!({"run_state": {"unlocked_epochs": all}});
+        assert_eq!(
+            unlocks_from_wire(&legacy),
+            Some((vec![], GameVersion::V0_107_1))
+        );
+        assert_eq!(unlocks_from_wire(&json!({"run_state": {}})), None);
+        let unsupported = json!({"game_version": "v0.99.0",
+                                 "run_state": {"unlocked_epochs": []}});
+        assert_eq!(unlocks_from_wire(&unsupported), None);
+    }
+
     fn fight_msg(hp: i64) -> Value {
         json!({"run_state": {"hp": hp, "max_hp": 80}, "combat": {"player": {"hp": hp}}})
     }
@@ -1522,6 +1620,83 @@ mod tests {
         let mut boss2 = boss_msg(50, json!([{"id": "BURNING_BLOOD"}]));
         freeze_fight_run_hp(&mut room3, &mut fight3, &mut boss2);
         assert_eq!(fight3, Some((50, 80)));
+    }
+
+    fn unknown_fight_msg(hp: i64, room_count: Value, relics: Value) -> Value {
+        json!({"room_type": "Monster", "map_point_type": "Unknown",
+               "room_count": room_count, "game_version": "v0.111.0",
+               "run_state": {"hp": hp, "max_hp": 80, "relics": relics},
+               "combat": {"player": {"hp": hp}}})
+    }
+
+    #[test]
+    fn a_fight_a_question_mark_rolled_adds_planispheres_heal() {
+        // GH #1917: the fight is the `?` point's first room, so Planisphere
+        // healed entering it, after the map screen's HP.
+        let (mut room, mut fight) = (Some((50, 80)), None);
+        let mut m = unknown_fight_msg(50, json!(1), json!([{"id": "RELIC.PLANISPHERE"}]));
+        freeze_fight_run_hp(&mut room, &mut fight, &mut m);
+        assert_eq!(fight, Some((55, 80)));
+        // Capped at max HP.
+        let (mut room2, mut fight2) = (Some((78, 80)), None);
+        let mut m2 = unknown_fight_msg(78, json!(1), json!([{"id": "PLANISPHERE"}]));
+        freeze_fight_run_hp(&mut room2, &mut fight2, &mut m2);
+        assert_eq!(fight2, Some((80, 80)));
+    }
+
+    #[test]
+    fn an_event_started_fight_adds_no_planisphere_heal_from_v0_111() {
+        // The event's page (the point's first room) already showed the heal;
+        // the fight is its second room.
+        let relics = json!([{"id": "PLANISPHERE"}]);
+        let (mut room, mut fight) = (Some((55, 80)), None);
+        let mut m = unknown_fight_msg(55, json!(2), relics.clone());
+        freeze_fight_run_hp(&mut room, &mut fight, &mut m);
+        assert_eq!(fight, Some((55, 80)));
+        // v0.107.1's Planisphere heals on every room at the point.
+        let (mut room2, mut fight2) = (Some((55, 80)), None);
+        let mut legacy = unknown_fight_msg(55, json!(2), relics);
+        legacy["game_version"] = json!("v0.107.1");
+        freeze_fight_run_hp(&mut room2, &mut fight2, &mut legacy);
+        assert_eq!(fight2, Some((60, 80)));
+    }
+
+    #[test]
+    fn no_planisphere_heal_off_a_question_mark_melted_or_from_an_older_mod() {
+        let planisphere = json!([{"id": "PLANISPHERE"}]);
+        let cases = [
+            // A plain monster node.
+            {
+                let mut m = unknown_fight_msg(50, json!(1), planisphere.clone());
+                m["map_point_type"] = json!("Monster");
+                m
+            },
+            // Melted.
+            unknown_fight_msg(
+                50,
+                json!(1),
+                json!([{"id": "PLANISPHERE", "is_melted": true}]),
+            ),
+            // Not held.
+            unknown_fight_msg(50, json!(1), json!([{"id": "PANTOGRAPH"}])),
+            // A mod before `room_count`.
+            {
+                let mut m = unknown_fight_msg(50, json!(1), planisphere.clone());
+                m.as_object_mut().unwrap().remove("room_count");
+                m
+            },
+            // A mod before `map_point_type`.
+            {
+                let mut m = unknown_fight_msg(50, json!(1), planisphere);
+                m.as_object_mut().unwrap().remove("map_point_type");
+                m
+            },
+        ];
+        for mut m in cases {
+            let (mut room, mut fight) = (Some((50, 80)), None);
+            freeze_fight_run_hp(&mut room, &mut fight, &mut m);
+            assert_eq!(fight, Some((50, 80)), "{m}");
+        }
     }
 
     #[test]

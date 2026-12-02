@@ -21,7 +21,11 @@ repos:
     hooks:
       - id: ty
         name: ty type checker
-        entry: uv run --frozen ty check
+        # Skipped where sts2-pycli/.venv has no ty (a fresh worktree): building
+        # it compiles the Rust engine, minutes and GBs for one commit. `just
+        # gate` still type-checks. `--no-sync`: never rebuild the engine wheel
+        # either; ty checks against the venv as it is.
+        entry: bash -c '[ -x .venv/bin/ty ] || [ -x .venv/Scripts/ty.exe ] || { echo "ty skipped, no .venv here (just gate checks it)"; exit 0; }; exec uv run --frozen --no-sync ty check'
         language: system
         types: [python]
         pass_filenames: false

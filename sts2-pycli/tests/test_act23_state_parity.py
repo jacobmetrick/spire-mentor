@@ -116,6 +116,28 @@ def test_diff_nav_clean_when_aligned() -> None:
 
 
 # --------------------------------------------------------------------------- #
+# --force-event (GH #1522)
+# --------------------------------------------------------------------------- #
+def test_force_event_spec_names_the_event_and_its_clicks() -> None:
+    assert a23.parse_force_event("WUPPY_IN_TROUBLE:1") == ("WUPPY_IN_TROUBLE", (1,))
+    assert a23.parse_force_event("wuppy_in_trouble") == ("WUPPY_IN_TROUBLE", ())
+    assert a23.parse_force_event("TABLET_OF_TRUTH:0,0") == ("TABLET_OF_TRUTH", (0, 0))
+
+
+def test_a_forced_event_replays_from_the_recorded_calls() -> None:
+    """A checkpoint rebuilds the Rust run from its mutator log, so the forced
+    event has to be in it."""
+
+    class _Inner:
+        def enter_event(self, name: str) -> dict:
+            return {"decision": "event_choice", "name": name}
+
+    rec = a23._RustRecorder(_Inner())
+    rec.enter_event("WUPPY_IN_TROUBLE")
+    assert rec.calls == [["enter_event", ["WUPPY_IN_TROUBLE"], {}]]
+
+
+# --------------------------------------------------------------------------- #
 # HP oracle-artifact classifier (issue #158 step 3)
 # --------------------------------------------------------------------------- #
 # --------------------------------------------------------------------------- #
@@ -620,8 +642,7 @@ def test_combat_past_the_round_cap_ends_as_a_harness_terminal(
 ) -> None:
     out, acts = _run_capped(monkeypatch, a23.COMBAT_ROUND_CAP + 1)
     assert out.result.terminal == "combat_round_cap"
-    assert out.result.divergence is not None
-    assert out.result.divergence.kind == "harness"
+    assert out.result.divergence is None
     assert acts == []
 
 

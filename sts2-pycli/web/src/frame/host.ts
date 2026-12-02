@@ -198,7 +198,9 @@ export function hotkeyAction(e: Pick<KeyboardEvent, "key" | "ctrlKey" | "shiftKe
     case "F7":
       return e.shiftKey ? "autobattle" : "ai_auto";
     case "F8":
-      return e.shiftKey ? "toggle_brain" : "toggle_advisor";
+      // Shift+F8 does nothing, as in the mod: it was the Search / Instinct
+      // switch (0.11.7 and older), and the old chord must not turn the AI off.
+      return e.shiftKey ? null : "toggle_advisor";
     case "F9":
       return "speed_down";
     case "F10":

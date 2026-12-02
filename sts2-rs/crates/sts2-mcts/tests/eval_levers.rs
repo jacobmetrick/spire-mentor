@@ -110,10 +110,12 @@ fn pin_cases() -> Vec<(CombatState, MctsConfig)> {
 /// the card cost model (`CardEnergyCost`) stopped leaving zero-valued cost
 /// keys in `combat_vars`, which the search hash (and the streams seeded from
 /// it) folds in. The bit-identity pin is unaffected: both knobs are off here.
+/// Re-captured again when the belief view's unknown draw pile began
+/// sorting by card content (GH #1969): the searches here run BeliefDraw.
 const PRE_CHANGE_FINGERPRINTS: [u64; 4] = [
-    0xb2b7_6fd7_8bda_b76f,
-    0x1fcb_f661_aac3_eeb0,
-    0x85b8_ecec_60e3_05b4,
+    0x1265_3a57_da2a_ba89,
+    0x869a_55af_71da_c618,
+    0xbabd_0d41_a260_e045,
     0xefbf_179c_ce3b_1533,
 ];
 
