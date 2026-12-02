@@ -3152,20 +3152,21 @@ fn orange_dough_generates_two_distinct_colorless_into_hand_via_card_generation()
     );
 }
 
+/// C# `DualWield.OnPlay`: `CardSelectCmd.FromHand(prefs(1), filter: Attack or
+/// Power)`. With 2+ candidates the player picks; the clone is of the pick, not
+/// the leftmost candidate. Skills are not offered.
 #[test]
-fn play_dual_wield_clones_leftmost_attack_or_power() {
+fn play_dual_wield_lets_the_player_pick_the_card() {
     use sts2_core::cards::{Card, CardType, TargetType};
     use sts2_core::CardUid;
     install_pool();
     let (mut state, _euid) = fresh_state(CardId::DualWield, 0, 0);
-    // Seed hand with a Skill (non-clonable), a Power (target), and an
-    // Attack — the Power should be picked because it comes first.
-    let push_card = |state: &mut CombatState, ct: CardType| -> CardUid {
+    let push_card = |state: &mut CombatState, id: CardId, ct: CardType| -> CardUid {
         let raw = u32::try_from(state.cards.len() + 1).unwrap();
         let uid = CardUid(NonZeroU32::new(raw).unwrap());
         state.cards.push(Card {
             uid,
-            card_id: CardId::StrikeIronclad,
+            card_id: id,
             cost: sts2_core::CardEnergyCost::new(1),
             card_type: ct,
             target_type: TargetType::Self_,
@@ -3177,24 +3178,87 @@ fn play_dual_wield_clones_leftmost_attack_or_power() {
         state.player.hand.push(uid);
         uid
     };
-    let _skill_uid = push_card(&mut state, CardType::Skill);
-    let power_uid = push_card(&mut state, CardType::Power);
-    let _attack_uid = push_card(&mut state, CardType::Attack);
+    let _skill_uid = push_card(&mut state, CardId::DefendIronclad, CardType::Skill);
+    let power_uid = push_card(&mut state, CardId::Inflame, CardType::Power);
+    let attack_uid = push_card(&mut state, CardId::StrikeIronclad, CardType::Attack);
     let hand_before = state.player.hand.len();
-    let cards_before = state.cards.len();
     let f = lookup(CardId::DualWield).expect("registered");
     f(&mut state, None);
+    let pc = state
+        .pending_choice
+        .as_ref()
+        .expect("Dual Wield opens a choice with 2+ Attacks/Powers in hand");
+    assert_eq!(pc.kind, sts2_core::ChoiceKind::CloneChosenCardNextTurn);
+    let offered: Vec<_> = pc.options.iter().map(|o| o.card_uid).collect();
+    assert_eq!(
+        offered,
+        vec![Some(power_uid), Some(attack_uid)],
+        "the Skill is not offered"
+    );
+    assert_eq!(
+        state.player.hand.len(),
+        hand_before,
+        "nothing copied before the pick"
+    );
+
+    // Pick the Attack, the second option.
+    let selection = [1u8].into_iter().collect();
+    let res = sts2_core::apply(&mut state, sts2_core::Action::ResolveChoice { selection });
+    assert_eq!(res, sts2_core::StepResult::Advanced);
+    assert!(state.pending_choice.is_none(), "choice cleared on resolve");
     assert_eq!(
         state.player.hand.len(),
         hand_before + 1,
-        "DualWield adds one clone to hand"
+        "one copy added to hand"
     );
-    assert_eq!(state.cards.len(), cards_before + 1, "one new card minted");
-    let cloned_idx = state.cards.len() - 1;
+    let copy = *state.player.hand.last().expect("copy in hand");
+    assert_ne!(copy, attack_uid, "a new card, not the original");
     assert_eq!(
-        state.cards[cloned_idx].card_type,
-        state.cards[power_uid.0.get() as usize - 1].card_type,
-        "clone matches the picked Power card type"
+        state.cards[copy.0.get() as usize - 1].card_id,
+        CardId::StrikeIronclad,
+        "the copy is of the picked Attack, not the leftmost Power"
+    );
+    assert!(
+        state
+            .powers
+            .iter()
+            .all(|p| p.kind != sts2_core::powers::PowerKind::Nightmare),
+        "Dual Wield's pick applies no Nightmare power"
+    );
+}
+
+/// `FromHand` returns a lone candidate without a prompt.
+#[test]
+fn play_dual_wield_copies_a_lone_candidate_without_a_choice() {
+    use sts2_core::cards::{Card, CardType, TargetType};
+    use sts2_core::CardUid;
+    install_pool();
+    let (mut state, _euid) = fresh_state(CardId::DualWield, 0, 0);
+    let raw = u32::try_from(state.cards.len() + 1).unwrap();
+    let uid = CardUid(NonZeroU32::new(raw).unwrap());
+    state.cards.push(Card {
+        uid,
+        card_id: CardId::Inflame,
+        cost: sts2_core::CardEnergyCost::new(1),
+        card_type: CardType::Power,
+        target_type: TargetType::Self_,
+        upgraded: false,
+        base_damage: 0,
+        base_block: 0,
+        ..Card::pod_defaults()
+    });
+    state.player.hand.push(uid);
+    let hand_before = state.player.hand.len();
+    let f = lookup(CardId::DualWield).expect("registered");
+    f(&mut state, None);
+    assert!(
+        state.pending_choice.is_none(),
+        "no prompt for one candidate"
+    );
+    assert_eq!(
+        state.player.hand.len(),
+        hand_before + 1,
+        "the lone Power is copied"
     );
 }
 

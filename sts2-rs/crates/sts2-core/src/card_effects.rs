@@ -4149,6 +4149,21 @@ pub fn spawn_card_into_draw_pile_bottom(
     uid
 }
 
+/// Add `copies` `CreateClone()` copies of in-combat card `uid` to hand (C#
+/// `CardPileCmd.AddGeneratedCardToCombat(card.CreateClone(), Hand)`); a copy
+/// past the hand cap goes to discard. Each copy keeps the source's
+/// single-turn Retain / Sly flags. Dual Wield's effect.
+pub fn clone_into_hand(state: &mut CombatState, uid: CardUid, copies: u8) {
+    let idx = uid.0.get() as usize - 1;
+    for _ in 0..copies {
+        let Some(template) = state.cards.get(idx).map(crate::cards::Card::create_clone) else {
+            return;
+        };
+        let copy = spawn_card_into_hand(state, template);
+        state.inherit_clone_flags(uid, copy);
+    }
+}
+
 /// Allocate a fresh [`CardUid`] for `card` and append it to the player's
 /// hand. If the hand is already at [`crate::cards::HAND_LIMIT`] (Python's
 /// `MAX_HAND_SIZE = 10`), the new card is routed to the discard pile

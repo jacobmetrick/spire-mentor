@@ -14031,6 +14031,19 @@ fn resolve_clone_chosen_card_next_turn(
     let Some(uid) = selected_card_uid(pc, selection) else {
         return;
     };
+    // Dual Wield reuses this kind for its own pick (see `play_dual_wield`): the
+    // card awaiting the select sits at the Play-pile tail. Its copies go to
+    // hand now, `CardsVar` of them (1, or 2 upgraded).
+    let source = state
+        .player
+        .play
+        .last()
+        .and_then(|u| state.cards.get(u.0.get() as usize - 1));
+    if let Some(src) = source.filter(|c| c.card_id == crate::cards::CardId::DualWield) {
+        let copies = if src.upgraded { 2 } else { 1 };
+        crate::card_effects::clone_into_hand(state, uid, copies);
+        return;
+    }
     // C# `Nightmare.cs:44`: Apply trails the select and precedes SetSelectedCard.
     apply_post_choice_effect(state, pc.post_effect);
     state.set_nightmare_selected_card(uid);
