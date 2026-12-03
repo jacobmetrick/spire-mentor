@@ -2118,6 +2118,13 @@ pub struct RunState {
     /// recorded player's clicks). Taken (emptied) when the sphere is played.
     pub crystal_sphere_clicks: Vec<(bool, i32, i32)>,
 
+    /// When `true`, combats play the game's real turn-start selection screens
+    /// (Entropy's transform pick and the like; `CombatState::
+    /// interactive_turn_start_picks`) even outside agent mode. The game always
+    /// shows them, so a replay of a recorded run needs them to feed the
+    /// recorded pick. Agent mode turns them on anyway.
+    pub interactive_turn_start_picks: bool,
+
     /// When `true`, an event option whose only effect is to end the run is
     /// not offered (GH #1605). The one such option is Trial's Double Down
     /// (`Trial.cs:121`): it opens the abandon-run confirm and is flagged
@@ -2770,6 +2777,7 @@ impl Default for RunState {
             direct_event_relic_grant: false,
             crystal_sphere_digger: false,
             crystal_sphere_clicks: Vec::new(),
+            interactive_turn_start_picks: false,
             withhold_abandon_run_options: false,
             offer_lethal_event_options: false,
             ooc_potion_actions: false,

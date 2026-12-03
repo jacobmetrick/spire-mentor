@@ -420,7 +420,7 @@ pub fn enter_combat_from_roster_for_encounter(
         rng: sts2_core::dotnet_rng::Rng::from_seed(rs.rng.seed),
         run_rng: rs.rng.clone(),
         // Agent mode plays the game's real turn-start screens (GH #1642).
-        interactive_turn_start_picks: rs.has_agent_decisions(),
+        interactive_turn_start_picks: rs.has_agent_decisions() || rs.interactive_turn_start_picks,
         ..CombatState::default()
     };
 

@@ -218,6 +218,14 @@ impl PyRunManager {
         })
     }
 
+    /// Play the game's real turn-start selection screens (Entropy's transform
+    /// pick and the like) outside agent mode, from the next combat on: a replay
+    /// of a recorded run feeds the recorded pick instead of the engine taking
+    /// the first cards.
+    fn set_interactive_turn_start_picks(&mut self, on: bool) {
+        self.inner.run_state.interactive_turn_start_picks = on;
+    }
+
     /// Script the next Crystal Sphere's clicks: `[(tool, x, y), ...]` with
     /// `tool` `"Big"` or `"Small"`, played in order instead of the built-in
     /// policy (a replay feeding a recorded player's clicks).
