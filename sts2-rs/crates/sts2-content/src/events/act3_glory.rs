@@ -368,11 +368,20 @@ fn grant_neow_relic(state: &mut RunState, relic: RelicId) {
 }
 
 fn neow_positive_1(state: &mut RunState) -> EventOutcome {
-    if state.game_mode.is_blitz() {
+    if state.game_mode.is_blitz() && state.event_state.page == 0 {
         // The lone BLITZ option (`Neow.cs:218-223` -> `OnBlitzOptionSelected`,
         // `:295-307`): `BlitzRunModel.GiveNeowRewards`, then the event is
-        // done (`GenerateNeowModifiers()` is empty with no modifiers).
+        // done (`GenerateNeowModifiers()` is empty with no modifiers). With a
+        // modifier, the event goes on to the modifier's option (page 1).
         crate::blitz::give_neow_rewards(state);
+        if crate::modifiers::neow_option(state).is_some() {
+            state.event_state.page = 1;
+            return EventOutcome {
+                finished: false,
+                description: "Chose 3 cards to add to the deck.".to_string(),
+                effects: Vec::new(),
+            };
+        }
         return EventOutcome::finished("Chose 3 cards to add to the deck.");
     }
     if let Some(modifier) = crate::modifiers::neow_option(state) {
@@ -447,7 +456,7 @@ pub(super) fn neow_apply_visible(state: &mut RunState, option_id: &str) -> bool 
 ///
 /// Bead `sts2-rs-14cid`.
 fn neow_generate_options(state: &RunState, spec: &EventSpec) -> Vec<sts2_core::EventOptionInfo> {
-    if state.game_mode.is_blitz() {
+    if state.game_mode.is_blitz() && state.event_state.page == 0 {
         // C# `Neow.GenerateInitialOptions` returns one option, before any
         // `Rng` draw, when the run has a `BlitzRunModel` (`Neow.cs:218-223`).
         return vec![sts2_core::EventOptionInfo {
