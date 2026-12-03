@@ -1257,10 +1257,11 @@ fn darv_relic_options(state: &RunState) -> [RelicId; 3] {
         (true, &[RelicId::BlackStar]),
         (true, &[RelicId::CallingBell]),
         (true, &[RelicId::EmptyCage]),
-        // C# `!Modifiers.Any(ClearsPlayerDeck)`; no run-modifier surface
-        // clears the deck in this driver, so the set always survives
-        // (faithful for every reachable state today).
-        (true, &[RelicId::PandorasBox]),
+        // C# `!Modifiers.Any(ClearsPlayerDeck)` (Sealed Deck).
+        (
+            !state.modifiers.iter().any(|m| m.clears_player_deck()),
+            &[RelicId::PandorasBox],
+        ),
         (true, &[RelicId::RunicPyramid]),
         (true, &[RelicId::SneckoEye]),
         (act == 2, &[RelicId::Ectoplasm, RelicId::Sozu]),

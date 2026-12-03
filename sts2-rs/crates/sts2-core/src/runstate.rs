@@ -5567,8 +5567,8 @@ impl RunState {
             // SeaGlass pick draws from the 4 that aren't the player's.
             num_other_characters: 4,
             orobas_pool3: self.orobas_pool3(),
-            // Standard runs carry no deck-clearing modifier.
-            pandoras_allowed: true,
+            // `Darv.cs`: `!Modifiers.Any(ClearsPlayerDeck)` (Sealed Deck).
+            pandoras_allowed: !self.modifiers.iter().any(|m| m.clears_player_deck()),
             tezcatara_basic_strike,
             blitz: self.game_mode.is_blitz(),
         }
