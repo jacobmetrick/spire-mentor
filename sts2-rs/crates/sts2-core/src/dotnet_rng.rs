@@ -433,6 +433,13 @@ impl Rng {
         self.counter
     }
 
+    /// The generator's raw xoshiro state `[s0, s1, s2, s3]`, as the game's
+    /// `SerializableRng` stores it (mentor-accuracy save export).
+    #[must_use]
+    pub const fn mega_state(&self) -> [u64; 4] {
+        [self.base.s0, self.base.s1, self.base.s2, self.base.s3]
+    }
+
     /// Advance the underlying sample stream `target_count - self.counter`
     /// times. Panics if `target_count < self.counter`.
     pub fn fast_forward_counter(&mut self, target_count: u32) {
