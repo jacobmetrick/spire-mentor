@@ -438,7 +438,20 @@ pub(super) fn add_curse_to_deck(state: &mut RunState, curse: CardId) {
 pub(super) fn play_headless_and_offer(state: &mut RunState, rng: &mut Rng, divinations: u32) {
     let mut game = CrystalSphereMinigame::new(rng, divinations);
     game.set_tool(CrystalSphereTool::Big);
-    if state.crystal_sphere_digger {
+    let scripted = std::mem::take(&mut state.crystal_sphere_clicks);
+    if !scripted.is_empty() {
+        for (big, cx, cy) in scripted {
+            if game.divinations() == 0 {
+                break;
+            }
+            game.set_tool(if big {
+                CrystalSphereTool::Big
+            } else {
+                CrystalSphereTool::Small
+            });
+            click(state, &mut game, cx, cy);
+        }
+    } else if state.crystal_sphere_digger {
         while game.divinations() > 0 {
             let Some((cx, cy)) = pick(&game.view(divinations)) else {
                 break;

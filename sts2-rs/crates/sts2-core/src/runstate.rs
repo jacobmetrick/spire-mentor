@@ -2113,6 +2113,11 @@ pub struct RunState {
     /// click, so it plays the sweep, and the parity suite pins that.
     pub crystal_sphere_digger: bool,
 
+    /// Scripted Crystal Sphere clicks `(big_tool, x, y)` for the next sphere,
+    /// played in order instead of the sweep or the digger (a replay feeding a
+    /// recorded player's clicks). Taken (emptied) when the sphere is played.
+    pub crystal_sphere_clicks: Vec<(bool, i32, i32)>,
+
     /// When `true`, an event option whose only effect is to end the run is
     /// not offered (GH #1605). The one such option is Trial's Double Down
     /// (`Trial.cs:121`): it opens the abandon-run confirm and is flagged
@@ -2760,6 +2765,7 @@ impl Default for RunState {
             potions_overflow_dropped: 0,
             direct_event_relic_grant: false,
             crystal_sphere_digger: false,
+            crystal_sphere_clicks: Vec::new(),
             withhold_abandon_run_options: false,
             offer_lethal_event_options: false,
             ooc_potion_actions: false,

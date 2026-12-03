@@ -215,6 +215,16 @@ impl PyRunManager {
         })
     }
 
+    /// Script the next Crystal Sphere's clicks: `[(tool, x, y), ...]` with
+    /// `tool` `"Big"` or `"Small"`, played in order instead of the built-in
+    /// policy (a replay feeding a recorded player's clicks).
+    fn set_crystal_sphere_clicks(&mut self, clicks: Vec<(String, i32, i32)>) {
+        self.inner.run_state.crystal_sphere_clicks = clicks
+            .into_iter()
+            .map(|(t, x, y)| (t.eq_ignore_ascii_case("big"), x, y))
+            .collect();
+    }
+
     #[getter]
     fn seed(&self) -> i32 {
         self.seed
