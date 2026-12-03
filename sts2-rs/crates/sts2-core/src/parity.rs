@@ -418,6 +418,12 @@ fn card_to_bridge_value(card: &Card, state: &CombatState) -> Value {
     }
     obj.insert("base_damage".into(), json!(card.base_damage));
     obj.insert("base_block".into(), json!(card.base_block));
+    // mentor-accuracy: name the enchantment so a replay can tell enchanted
+    // copies of one card apart (only emitted when there is one).
+    if let Some((id, amount)) = card.enchantments.first() {
+        obj.insert("enchantment".into(), Value::String(id.python_name().into()));
+        obj.insert("enchantment_amount".into(), json!(amount));
+    }
     Value::Object(obj)
 }
 
