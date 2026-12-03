@@ -29,6 +29,7 @@ pub mod enchantments;
 pub mod encounters;
 pub mod events;
 pub mod monster_dispatch;
+pub mod modifiers;
 pub mod monsters;
 pub mod names;
 pub mod potions;

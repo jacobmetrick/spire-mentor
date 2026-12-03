@@ -98,6 +98,7 @@ fn at_the_fake_merchant(seed: &str, version: &str) -> RunManager {
         game_version: Some(version),
         mode: None,
         game_mode: None,
+        modifiers: &[],
     })
     .expect("builds");
     for _ in 0..50 {

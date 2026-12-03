@@ -340,6 +340,7 @@ pub mod boss_ancient_offers;
 // (../sts2-wiki/decompiled/v0.103.2/MegaCrit.Sts2.Core.Models.Events/Neow.cs:213-296).
 // Lives in sts2-core (not sts2-content) so `runstate::RunState` can
 // cache the rolled offers as a typed field (sub-bead `sts2-rs-14cid`).
+pub mod modifiers;
 pub mod neow_offers;
 pub use neow_offers::{roll_neow_offers, NeowOffers, NeowRelic};
 

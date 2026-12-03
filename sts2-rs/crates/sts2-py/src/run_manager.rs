@@ -153,7 +153,7 @@ impl PyRunManager {
 #[pymethods]
 impl PyRunManager {
     #[new]
-    #[pyo3(signature = (seed = 0, character = "Ironclad", deck = None, max_hp = None, string_seed = None, ascension_level = 0, neow_start = false, interactive_card_removal = None, direct_event_relic_grant = None, interactive_card_upgrade = None, interactive_card_transform = None, interactive_potion_swap = false, act1 = "roll", game_version = None, mode = None, game_mode = None, ooc_potion_actions = false, deck_select_screens = false, reward_screen = false))]
+    #[pyo3(signature = (seed = 0, character = "Ironclad", deck = None, max_hp = None, string_seed = None, ascension_level = 0, neow_start = false, interactive_card_removal = None, direct_event_relic_grant = None, interactive_card_upgrade = None, interactive_card_transform = None, interactive_potion_swap = false, act1 = "roll", game_version = None, mode = None, game_mode = None, ooc_potion_actions = false, deck_select_screens = false, reward_screen = false, modifiers = None))]
     // A PyO3 constructor mirroring the optional-kwarg surface; the arg list
     // tracks the run's configurable knobs (seed forms, deck/hp overrides,
     // neow-start, C#-faithful UI toggles) rather than a bundled options struct.
@@ -181,7 +181,9 @@ impl PyRunManager {
         ooc_potion_actions: bool,
         deck_select_screens: bool,
         reward_screen: bool,
+        modifiers: Option<Vec<String>>,
     ) -> PyResult<Self> {
+        let modifiers = modifiers.unwrap_or_default();
         // The one constructor, shared with the native advisor (GH #1426):
         // `sts2_wire::run_builder` carries the rationale for every knob.
         let (inner, effective_seed) =
@@ -205,6 +207,7 @@ impl PyRunManager {
                 game_version,
                 mode,
                 game_mode,
+                modifiers: &modifiers,
             })
             .map_err(PyValueError::new_err)?;
         Ok(Self {

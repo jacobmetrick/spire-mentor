@@ -42,6 +42,10 @@ pub struct RunOptions<'a> {
     pub mode: Option<&'a str>,
     /// The run's game mode: `"standard"` / `"dread"` / `"blitz"` (GH #1346).
     pub game_mode: Option<&'a str>,
+    /// Run modifiers by C# id (`"SEALED_DECK"` or `"MODIFIER.SEALED_DECK"`),
+    /// in the run's order. One the engine doesn't model is an error, never
+    /// ignored: the run would differ from its first room.
+    pub modifiers: &'a [String],
 }
 
 impl Default for RunOptions<'_> {
@@ -66,6 +70,7 @@ impl Default for RunOptions<'_> {
             game_version: None,
             mode: None,
             game_mode: None,
+            modifiers: &[],
         }
     }
 }
@@ -111,6 +116,7 @@ pub fn build_run(o: &RunOptions<'_>) -> Result<(RunManager, i32), String> {
         game_version,
         mode,
         game_mode,
+        modifiers,
     } = *o;
     // GH #981: `mode` names the whole deck-decision bundle at once, so a
     // host cannot turn on three flags and forget the fourth. It and the
@@ -243,6 +249,14 @@ pub fn build_run(o: &RunOptions<'_>) -> Result<(RunManager, i32), String> {
         .with_game_version(game_version)
         .with_game_mode(game_mode)
         .with_run_seed(master_seed);
+    let modifiers = modifiers
+        .iter()
+        .map(|m| {
+            sts2_core::modifiers::Modifier::from_id(m)
+                .ok_or_else(|| format!("modifier {m:?} is not modelled by the engine"))
+        })
+        .collect::<Result<Vec<_>, String>>()?;
+    let inner = if modifiers.is_empty() { inner } else { inner.with_modifiers(&modifiers) };
     // Bead `sts2-rs-g24zv`: opt-in Neow-start. When `neow_start=True`,
     // the run lands in `Phase::Event` with `current_event=Neow` and
     // the 3-relic offers cached on `run_state.neow_offers`. Required

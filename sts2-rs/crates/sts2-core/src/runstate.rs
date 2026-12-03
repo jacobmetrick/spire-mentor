@@ -2282,6 +2282,10 @@ pub struct RunState {
     /// [`crate::GameMode::Standard`].
     pub game_mode: crate::GameMode,
 
+    /// The run's modifiers (C# `RunState.Modifiers`), in the run's order.
+    /// Set by `RunManager::with_modifiers`; empty for a standard run.
+    pub modifiers: Vec<crate::modifiers::Modifier>,
+
     /// Storage for the current act's map. Populated by
     /// [`Self::generate_map`] (the immediate-regen primitive) and
     /// — when the run-loop driver runs — by the act-advance flow
@@ -2785,6 +2789,7 @@ impl Default for RunState {
             ascension_level: 0,
             game_version: crate::GameVersion::V0_107_1,
             game_mode: crate::GameMode::Standard,
+            modifiers: Vec::new(),
             current_act_map: None,
             spoils_quest_coord: None,
             pinned_act_boss: None,
@@ -5232,9 +5237,15 @@ impl RunState {
         }
     }
 
+    /// True when the run has `modifier`.
+    #[must_use]
+    pub fn has_modifier(&self, modifier: crate::modifiers::Modifier) -> bool {
+        self.modifiers.contains(&modifier)
+    }
+
     /// Strip `relic_id` from both grab bags: the bag half of C#
     /// `RelicCmd.Obtain` (`RelicCmd.cs:41-45`), for a debug graft that owns a
-    /// relic without obtaining it.
+    /// relic without obtaining it (and `SealedDeck`'s Pandora's Box removal).
     pub fn remove_relic_from_grab_bags(&mut self, relic_id: RelicId) {
         self.remove_relic_from_player_grab_bag(relic_id);
         self.remove_relic_from_shared_grab_bag(relic_id);

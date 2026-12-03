@@ -1406,8 +1406,10 @@ impl RunManager {
     #[must_use]
     pub fn with_neow_start(mut self) -> Self {
         // A Blitz Neow offers its one BLITZ option before any `Rng` draw
-        // (`Neow.cs:218-223`), so its relic offers are never rolled.
-        if !self.run_state.game_mode.is_blitz() {
+        // (`Neow.cs:218-223`), so its relic offers are never rolled; with any
+        // modifier it offers the modifiers' options instead, also before any
+        // draw (`GenerateInitialOptions` -> `GenerateNeowModifiers`).
+        if !self.run_state.game_mode.is_blitz() && self.run_state.modifiers.is_empty() {
             self.run_state.roll_neow_offers_if_needed();
         }
         self.run_state
@@ -1422,6 +1424,35 @@ impl RunManager {
         // RoomFullOfCheese).
         self.run_state.acts[0].events_visited += 1;
         self.phase = Phase::Event;
+        self
+    }
+
+    /// Create the run with `modifiers` (C# `RunState.Modifiers`, in order).
+    /// Chain before [`Self::with_neow_start`], which reads them, and after
+    /// [`Self::with_game_mode`].
+    ///
+    /// What runs here is `ModifierModel.OnRunCreated`, which C#
+    /// `RunManager.InitializeNewRun` calls before `ApplyAscensionEffects`: a
+    /// modifier that `ClearsPlayerDeck` (`SealedDeck`) empties the starting
+    /// deck, so of the deck only the ascension's Ascender's Bane is left.
+    /// The rest of each modifier lives where C# runs it (Neow's options).
+    ///
+    /// # Panics
+    ///
+    /// If the run has started (`with_game_mode`'s rule).
+    #[must_use]
+    pub fn with_modifiers(mut self, modifiers: &[crate::modifiers::Modifier]) -> Self {
+        assert!(
+            self.phase == Phase::MapChoice && self.combat.is_none(),
+            "RunManager::with_modifiers must be chained before the run starts (phase = {:?})",
+            self.phase
+        );
+        self.run_state.modifiers = modifiers.to_vec();
+        if modifiers.iter().any(|m| m.clears_player_deck()) {
+            self.run_state
+                .master_deck
+                .retain(|c| c.card_id == crate::cards::CardId::AscendersBane);
+        }
         self
     }
 
