@@ -4389,50 +4389,35 @@ mod tests {
         );
     }
 
-    /// The custom-pool candidate filter (1851:54) must keep ONLY cards
-    /// whose rarity EQUALS the rolled rarity. We pass an all-Uncommon
-    /// custom pool and 12 rolls: in the regular context Common dominates,
-    /// so under the correct `==` filter a card is produced ONLY on the
-    /// (few) Uncommon rolls — a small slate. The `==`→`!=` mutant inverts
-    /// this: it admits the Uncommon pool on every NON-Uncommon roll, so
-    /// nearly every roll yields a card and the slate balloons.
-    ///
-    /// v0.107.1: re-seeded to `RunRngSet::new(2)` (the default seed 0 now
-    /// rolls 7/12 Uncommon under MegaRandom — Common no longer dominates that
-    /// seed, which would invert the discrimination). Seed 2 produces 1 card
-    /// under the correct filter; we assert `<= 5` (well under the ~11 the
-    /// inverting mutant would emit).
+    /// A custom pool with one rarity: C# `CardFactory.CreateForReward`
+    /// (`Factories/CardFactory.cs`, v0.114.0) collects the rarities the
+    /// options hold and `RollForRarity` moves a rolled rarity the pool lacks
+    /// on to the next one it has (`GetNextAllowedRarity`). So an all-Uncommon
+    /// pool fills every slot with a distinct Uncommon card, whatever was
+    /// rolled. (Before the wrap was modelled, a Common roll yielded nothing.)
     #[test]
-    fn roll_card_reward_cards_custom_pool_filters_to_rolled_rarity() {
+    fn roll_card_reward_cards_custom_pool_wraps_to_the_pools_rarity() {
         let uncommons: Vec<CardId> = specs_for_character(CharacterId::Ironclad)
             .iter()
             .map(|f| f())
             .filter(|s| s.rarity == CardRarity::Uncommon && !is_multiplayer_only(s.id))
             .map(|s| s.id)
             .collect();
-        assert!(
-            uncommons.len() >= 10,
-            "need a large distinct Uncommon pool so the mutant can balloon the slate"
-        );
+        assert!(uncommons.len() >= 12, "need at least 12 distinct Uncommons");
         let mut rs = RunState::new();
         rs.rng = sts2_core::run_rng_set::RunRngSet::new(2);
         let opts = sts2_core::runstate::CardRewardGenerationOptions {
             has_custom_card_pool: true,
-            custom_card_ids: uncommons,
+            custom_card_ids: uncommons.clone(),
             num_cards: 12,
             roll_upgrade: false,
             ..Default::default()
         };
         let cards = roll_card_reward_cards(&mut rs, opts, CharacterId::Ironclad);
-        // Every produced card is Uncommon (pool is all-Uncommon) — the
-        // discriminating signal is the COUNT, not the rarity.
-        assert!(
-            cards.len() <= 5,
-            "Common-dominated rolls should yield only the few Uncommon-roll \
-             slots ({} cards) — a ballooned slate means the rarity filter \
-             admitted off-rarity cards (== → != mutant)",
-            cards.len()
-        );
+        assert_eq!(cards.len(), 12);
+        let ids: std::collections::HashSet<CardId> = cards.iter().map(|c| c.card_id).collect();
+        assert_eq!(ids.len(), 12, "the slate's cards are distinct");
+        assert!(ids.iter().all(|id| uncommons.contains(id)));
     }
 
     /// The upgrade short-circuit `roll_upgrade && roll_for_upgrade(...)`
