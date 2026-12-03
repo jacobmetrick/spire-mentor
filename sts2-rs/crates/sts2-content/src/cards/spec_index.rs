@@ -2922,18 +2922,37 @@ pub fn roll_card_reward_cards(
         let rarity = rs
             .card_rarity_odds
             .roll_with_dotnet(&mut rs.rng.rewards, context);
-        let cr = reward_rarity_to_card_rarity(rarity);
+        let mut cr = reward_rarity_to_card_rarity(rarity);
         // 2. Candidates for the rolled rarity, minus already-picked.
-        let mut candidates: Vec<CardId> = if has_custom {
-            custom_ids
-                .iter()
-                .copied()
-                .filter(|&id| rarity_for_card_id_in(id, version) == Some(cr))
-                .collect()
-        } else {
-            eligible_ids_for_rarity_in(&character_ids, include_colorless, cr, RunCardFilter::of(rs))
+        let candidates_of = |rs: &RunState, cr: CardRarity| -> Vec<CardId> {
+            let mut ids: Vec<CardId> = if has_custom {
+                custom_ids
+                    .iter()
+                    .copied()
+                    .filter(|&id| rarity_for_card_id_in(id, version) == Some(cr))
+                    .collect()
+            } else {
+                eligible_ids_for_rarity_in(&character_ids, include_colorless, cr, RunCardFilter::of(rs))
+            };
+            ids.retain(|id| !chosen_ids.contains(id));
+            ids
         };
-        candidates.retain(|id| !chosen_ids.contains(id));
+        let mut candidates = candidates_of(rs, cr);
+        // C# `GetNextAllowedRarity` (`CardFactory.cs`, v0.114.0): a rolled
+        // rarity the pool no longer has (every card of it already offered)
+        // moves up, Rare wrapping to Common, to the first one it has. Only a
+        // long slate meets it (SealedDeck's thirty).
+        for _ in 0..2 {
+            if !candidates.is_empty() {
+                break;
+            }
+            cr = match cr {
+                CardRarity::Common => CardRarity::Uncommon,
+                CardRarity::Uncommon => CardRarity::Rare,
+                _ => CardRarity::Common,
+            };
+            candidates = candidates_of(rs, cr);
+        }
         if candidates.is_empty() {
             continue;
         }
