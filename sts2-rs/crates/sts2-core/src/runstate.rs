@@ -5133,6 +5133,22 @@ impl RunState {
         self.pop_relic_from_grab_bag_where(rarity, |_| true)
     }
 
+    /// C# `RelicGrabBag.RemoveDisallowedRelicsFromDeques` (`RelicGrabBag.cs:250`), which
+    /// `GetAvailableDeque` runs before every front or back pull: every relic whose `IsAllowed` fails
+    /// now (a floor-gated relic such as Meal Ticket late in the run) leaves the bag for good. The
+    /// pulls skip such relics either way; removing them keeps the bag a save holds (and the state
+    /// checksum's `relicGrabBag`) equal to the game's.
+    fn remove_disallowed_relics_from_player_grab_bag(&mut self) {
+        let floor = self.csharp_total_floor();
+        let mode = self.game_mode;
+        let allowed = |id: &RelicId| relic_is_allowed_in(*id, floor, mode);
+        for bucket in self.relic_grab_bag_by_rarity.values_mut() {
+            bucket.retain(allowed);
+        }
+        self.relic_grab_bag_fallback.retain(allowed);
+        self.relic_grab_bag.retain(allowed);
+    }
+
     /// [`Self::pop_relic_from_grab_bag`] with C#'s `filter` argument wired.
     ///
     /// `RelicFactory.PullNextRelicFromFront(player, rarity, filter)` takes a
@@ -5145,6 +5161,7 @@ impl RunState {
         rarity: RelicRarity,
         filter: impl Fn(RelicId) -> bool,
     ) -> Option<RelicId> {
+        self.remove_disallowed_relics_from_player_grab_bag();
         let (bucket, idx, picked) = self.find_relic_in_grab_bag(rarity, &filter, &[])?;
         match bucket {
             Some(bucket_rarity) => {
@@ -5276,6 +5293,10 @@ impl RunState {
         let owned: std::collections::BTreeSet<RelicId> = self.relics.iter().copied().collect();
         let floor = self.csharp_total_floor();
         let mode = self.game_mode;
+        // C# `RelicGrabBag.GetAvailableDeque` → `RemoveDisallowedRelicsFromDeques` on the shared bag.
+        for bucket in self.shared_relic_grab_bag_by_rarity.values_mut() {
+            bucket.retain(|&id| relic_is_allowed_in(id, floor, mode));
+        }
         for &candidate_rarity in rarity.fallback_order() {
             let Some(bucket) = self
                 .shared_relic_grab_bag_by_rarity
@@ -5318,6 +5339,7 @@ impl RunState {
         rarity: RelicRarity,
         filter: impl Fn(RelicId) -> bool,
     ) -> Option<(RelicId, RelicRarity)> {
+        self.remove_disallowed_relics_from_player_grab_bag();
         let owned: std::collections::BTreeSet<RelicId> = self.relics.iter().copied().collect();
         let floor = self.csharp_total_floor();
         let mode = self.game_mode;
@@ -7442,6 +7464,37 @@ mod tests {
             rs.pop_relic_from_grab_bag_back(RelicRarity::Common, |_| true),
             Some((RelicId::WarPaint, RelicRarity::Common)),
         );
+    }
+
+    /// A pull removes every disallowed relic from the bag it draws from, not
+    /// just skips it (`RelicGrabBag.RemoveDisallowedRelicsFromDeques`,
+    /// `RelicGrabBag.cs:250`): the saved bag must match the game's.
+    /// N5WQALPVD6BR: the game's bag lost all 16 late-act-3 relics at the
+    /// floor-43 elite's relic reward; the engine's kept them.
+    #[test]
+    fn a_pull_removes_disallowed_relics_from_the_bag() {
+        let mut rs = RunState {
+            act_index: 3,
+            total_floor: 38,
+            ..Default::default()
+        };
+        rs.relic_grab_bag_by_rarity.insert(
+            RelicRarity::Common,
+            vec![RelicId::WarPaint, RelicId::MealTicket, RelicId::Strawberry],
+        );
+        rs.relic_grab_bag_by_rarity
+            .insert(RelicRarity::Rare, vec![RelicId::Girya, RelicId::Kunai]);
+        rs.relic_grab_bag = vec![RelicId::WarPaint, RelicId::MealTicket, RelicId::Girya];
+        rs.shared_relic_grab_bag_by_rarity
+            .insert(RelicRarity::Rare, vec![RelicId::Shovel, RelicId::Kunai]);
+        assert_eq!(rs.pop_relic_from_grab_bag(RelicRarity::Common), Some(RelicId::WarPaint));
+        assert_eq!(rs.relic_grab_bag_by_rarity[&RelicRarity::Common], vec![RelicId::Strawberry]);
+        assert_eq!(rs.relic_grab_bag_by_rarity[&RelicRarity::Rare], vec![RelicId::Kunai]);
+        assert!(rs.relic_grab_bag.is_empty());
+        // The shared bag is its own RelicGrabBag: cleaned only by its own pull.
+        assert_eq!(rs.shared_relic_grab_bag_by_rarity[&RelicRarity::Rare].len(), 2);
+        assert_eq!(rs.pop_relic_from_shared_grab_bag(RelicRarity::Rare), Some(RelicId::Kunai));
+        assert!(rs.shared_relic_grab_bag_by_rarity[&RelicRarity::Rare].is_empty());
     }
 
     /// Obtaining a relic strips it from the shared bag too
