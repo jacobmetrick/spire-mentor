@@ -713,7 +713,22 @@ impl PyRunManager {
     /// reward bridge (`RunManager::resolve_combat_fast(0.0, true)`), for
     /// tests that are about the rooms rather than the fights. Returns the
     /// action result (`"advanced"`), or `"invalid_for_phase"` outside combat.
+    ///
+    /// The fight's combat-end listeners run first, as a real end runs them
+    /// (`combat_loop` after the victory hooks): they clear the per-fight
+    /// state its opening turn may have set, which the run would otherwise
+    /// carry into the next fight (Centennial Puzzle's spent draw, Red
+    /// Skull's latch: mentor-accuracy TM5BGJYGSK9W floor 45 to 48). The
+    /// victory listeners are not run: the fight was not played, and their
+    /// effects (Burning Blood's heal) are the caller's to set.
     fn debug_win_combat(&mut self) -> &'static str {
+        if let Some(state) = self.inner.combat.as_mut() {
+            sts2_core::hooks::dispatch_after_combat_end(
+                state,
+                &sts2_core::hooks::CombatLifecycleCtx::default(),
+            );
+            let _ = sts2_core::relic_effects::dispatch_after_combat_end(state);
+        }
         sts2_wire::emit::names::result_str(&self.inner.resolve_combat_fast(0.0, true))
     }
 
