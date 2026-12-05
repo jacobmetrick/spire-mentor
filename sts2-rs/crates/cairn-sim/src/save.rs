@@ -1014,6 +1014,8 @@ impl Export {
             "shared_relic_grab_bag": grab(get(&p, "shared_relic_grab_bag")),
             "start_time": now, "visited_map_coords": coords, "win_time": 0,
         });
+        let mut run = run;
+        for_build(&mut run, &py_str(get(hdr, "build_id")), truthy(get(hdr, "daily")));
         if !engine_hist.is_empty() {
             gaps.push(format!(
                 "engine history has {} more entries than the tape floors",
@@ -1032,6 +1034,34 @@ impl Export {
 /// `save_export.apply_unlocks`: fill the player's `unlock_state` from the loading profile's `progress.save`
 /// (or a run save from it). Unlocks decide which cards and relics can appear, so they must be the loading
 /// profile's.
+/// Shapes a v0.114 `SerializableRun` (schema 22) as the tape's build writes it, so that build's game can load it.
+/// Before v0.113 (SerializableRun schema 20): no `PlayerRngType.NonCombatGeneration` (added in v0.113), and a
+/// custom run is `game_mode: "custom"` without `is_custom_game` (`SerializableRunV20ToV21` makes the change the
+/// other way). v0.114's renamed card ids (`SerializableRunV21ToV22`) need nothing: the engine already names a
+/// v0.111 run's cards with that build's ids. Other builds are left as they are.
+pub fn for_build(run: &mut Value, build: &str, daily: bool) {
+    use sts2_core::GameVersion;
+    let Ok(v) = build.parse::<GameVersion>() else { return };
+    if v >= GameVersion::V0_113_0 {
+        return;
+    }
+    let Some(o) = run.as_object_mut() else { return };
+    o.insert("schema_version".into(), json!(20));
+    let custom = o.remove("is_custom_game").is_some_and(|c| truthy(&c));
+    if daily {
+        o.insert("game_mode".into(), json!("daily"));
+    } else if custom {
+        o.insert("game_mode".into(), json!("custom"));
+    }
+    if let Some(players) = o.get_mut("players").and_then(Value::as_array_mut) {
+        for p in players {
+            if let Some(rngs) = p.pointer_mut("/rng/rngs").and_then(Value::as_object_mut) {
+                rngs.remove("non_combat_generation");
+            }
+        }
+    }
+}
+
 pub fn apply_unlocks(save: &mut Value, unlocks_from: Option<&Value>, note: &mut Value) {
     let Some(r) = unlocks_from else {
         if let Some(g) = note.get_mut("gaps").and_then(Value::as_array_mut) {
@@ -1077,6 +1107,37 @@ pub fn apply_unlocks(save: &mut Value, unlocks_from: Option<&Value>, note: &mut 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn run_v0114(custom: bool) -> Value {
+        json!({"game_mode": "standard", "is_custom_game": custom, "schema_version": 22,
+               "players": [{"rng": {"seed": 1, "rngs": {"rewards": 3, "non_combat_generation": 2}}}]})
+    }
+
+    #[test]
+    fn v0111_saves_use_schema_20() {
+        let mut r = run_v0114(true);
+        for_build(&mut r, "v0.111.0", false);
+        assert_eq!(r["schema_version"], 20);
+        assert_eq!(r["game_mode"], "custom");
+        assert!(r.get("is_custom_game").is_none());
+        assert_eq!(r["players"][0]["rng"]["rngs"], json!({"rewards": 3}));
+
+        let mut r = run_v0114(false);
+        for_build(&mut r, "v0.111.0", false);
+        assert_eq!(r["game_mode"], "standard");
+        let mut r = run_v0114(false);
+        for_build(&mut r, "v0.111.0", true);
+        assert_eq!(r["game_mode"], "daily");
+    }
+
+    #[test]
+    fn v0114_saves_are_unchanged() {
+        for build in ["v0.114.0", "not a build"] {
+            let mut r = run_v0114(true);
+            for_build(&mut r, build, false);
+            assert_eq!(r, run_v0114(true));
+        }
+    }
 
     #[test]
     fn snake_follows_save_export() {
