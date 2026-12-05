@@ -767,7 +767,11 @@ fn listener_venerable_tea_set_consume(state: &mut CombatState) -> EffectResult {
 
 /// `BookOfFiveRings::on_card_added_to_deck` — increment a per-run
 /// counter on every card append; on every `CARDS_THRESHOLD=5`th add,
-/// reset the counter and `heal(HEAL=15)` (alive-gated). Python pin
+/// `heal(HEAL=20)`. The counter is the game's `[SavedProperty] CardsAdded`,
+/// a running total that is never reset: the game heals when `CardsAdded % 5`
+/// is 0, and a dead owner counts nothing (v0.114.0
+/// `Models.Relics/BookOfFiveRings.cs`, `AfterCardChangedPiles`). The save
+/// writer (cairn-sim) writes it as is; displays reduce it mod 5. Python pin
 /// `sts2-rl-agent@01c094d:sts2_env/relics/common.py::BookOfFiveRings`.
 /// Counter persistence rides on `RunState.relic_counters[BookOfFiveRings]`
 /// (same scratchpad pattern as DreamCatcher / WongosMysteryTicket in
@@ -780,16 +784,15 @@ fn listener_book_of_five_rings(rs: &mut RunState, _ctx: &CardAddedRunCtx) -> Eff
     if !rs.owns_active_relic(RelicId::BookOfFiveRings) {
         return EffectResult::NotImplemented;
     }
+    if rs.current_hp <= 0 {
+        return EffectResult::Resolved;
+    }
     let counter = rs
         .relic_counters
         .entry(RelicId::BookOfFiveRings)
         .or_insert(0);
     *counter += 1;
-    if *counter < BOOK_OF_FIVE_RINGS_CARDS_THRESHOLD {
-        return EffectResult::Resolved;
-    }
-    *counter = 0;
-    if rs.current_hp <= 0 {
+    if *counter % BOOK_OF_FIVE_RINGS_CARDS_THRESHOLD != 0 {
         return EffectResult::Resolved;
     }
     rs.heal(BOOK_OF_FIVE_RINGS_HEAL);
@@ -2479,9 +2482,10 @@ mod tests {
         );
     }
 
-    /// The 5th card add triggers the heal and resets the counter.
+    /// The 5th card add triggers the heal; the counter keeps the running
+    /// total (`CardsAdded`), so the 10th heals again and the save carries 10.
     #[test]
-    fn listener_book_of_five_rings_heals_at_threshold_and_resets() {
+    fn listener_book_of_five_rings_heals_at_threshold_and_keeps_the_total() {
         crate::relics::dispatch::ensure_installed();
         let mut rs = RunState::new();
         rs.current_hp = rs.max_hp - 50;
@@ -2492,10 +2496,21 @@ mod tests {
             let _ = sts2_core::run_effects::dispatch_on_card_added_to_deck(&mut rs, &ctx);
         }
         assert_eq!(rs.current_hp, before_hp + BOOK_OF_FIVE_RINGS_HEAL);
-        assert_eq!(rs.relic_counters.get(&RelicId::BookOfFiveRings), Some(&0));
+        assert_eq!(
+            rs.relic_counters.get(&RelicId::BookOfFiveRings),
+            Some(&BOOK_OF_FIVE_RINGS_CARDS_THRESHOLD)
+        );
+        for _ in 0..BOOK_OF_FIVE_RINGS_CARDS_THRESHOLD {
+            let _ = sts2_core::run_effects::dispatch_on_card_added_to_deck(&mut rs, &ctx);
+        }
+        assert_eq!(rs.current_hp, before_hp + 2 * BOOK_OF_FIVE_RINGS_HEAL);
+        assert_eq!(
+            rs.relic_counters.get(&RelicId::BookOfFiveRings),
+            Some(&(2 * BOOK_OF_FIVE_RINGS_CARDS_THRESHOLD))
+        );
     }
 
-    /// Alive-gate: dead player accrues counter resets but no heal.
+    /// Alive-gate: a dead player neither counts nor heals.
     #[test]
     fn listener_book_of_five_rings_alive_gate_blocks_heal_when_dead() {
         crate::relics::dispatch::ensure_installed();
@@ -2507,7 +2522,8 @@ mod tests {
             let _ = sts2_core::run_effects::dispatch_on_card_added_to_deck(&mut rs, &ctx);
         }
         assert_eq!(rs.current_hp, 0);
-        assert_eq!(rs.relic_counters.get(&RelicId::BookOfFiveRings), Some(&0));
+        // A dead owner counts nothing (`BookOfFiveRings.AfterCardChangedPiles`).
+        assert_eq!(rs.relic_counters.get(&RelicId::BookOfFiveRings), None);
     }
 
     /// No-op when the relic is not owned: counter must not be created.
