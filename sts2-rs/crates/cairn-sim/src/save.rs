@@ -221,22 +221,34 @@ pub fn card_props(card: &sts2_core::cards::Card) -> Option<Value> {
 
 /// Relics whose `[SavedProperty]` values the engine doesn't model (v0.114.0 `Models.Relics`): their props
 /// stay a gap when owned.
-const RELIC_PROPS_UNMODELLED: [(&str, &str); 11] = [
+const RELIC_PROPS_UNMODELLED: [(&str, &str); 9] = [
     ("ARCHAIC_TOOTH", "StarterCard, AncientCard"),
     ("BYRDINE", "Hair"),
-    ("BYRDPIP", "Skin"),
     ("DUSTY_TOME", "AncientCard"),
     (
         "FUR_COAT",
         "FurCoatCoordCols, FurCoatCoordRows, FurCoatCoordsSet",
     ),
     ("GOLDEN_COMPASS", "GoldenPathAct"),
-    ("PAELS_LEGION", "Skin"),
     ("PAELS_TOOTH", "SerializableCards"),
     ("PAELS_WING", "RewardsSacrificed"),
     ("SEA_GLASS", "CharacterId"),
     ("TOUCH_OF_OROBAS", "StarterRelic, UpgradedRelic"),
 ];
+
+/// The skin a pet relic picks when obtained: `Skin = new Rng(Owner, Id, 0).NextItem(SkinOptions)` (v0.114.0
+/// `Models.Relics/PaelsLegion.cs:122`, `Byrdpip.cs:78`), a stream off the run's seed that the engine's
+/// [`sts2_core::run_rng_set::RunRngSet::named`] computes for player slot 0. Cosmetic, but saved and in the state
+/// checksum: 2Q8ER2S6B9XM from floor 20 loaded the default `eyes` where the game had `spikes`.
+#[must_use]
+pub fn relic_skin(rs: &sts2_core::runstate::RunState, relic: &str) -> &'static str {
+    const PAELS_LEGION: [&str; 4] = ["eyes", "horns", "spikes", "wings"];
+    const BYRDPIP: [&str; 4] = ["version1", "version2", "version3", "version4"];
+    let options: &[&'static str] = if relic == "BYRDPIP" { &BYRDPIP } else { &PAELS_LEGION };
+    let n = i32::try_from(options.len()).unwrap_or(1);
+    let i = rs.rng.named(relic).next_int(0, n);
+    options[usize::try_from(i).unwrap_or(0)]
+}
 
 /// Every owned relic's `props` (`SerializableRelic.Props`) the engine can supply, and the gaps left.
 ///
@@ -260,6 +272,7 @@ pub fn relic_props_full(
         let name = rid.to_python_name();
         let c = counter(name);
         let mut ints_: Vec<(&str, i64)> = Vec::new();
+        let mut strings: Vec<(&str, &str)> = Vec::new();
         let mut bools: Vec<(&str, bool)> = Vec::new();
         if let Some((prop, m)) = relic_prop(name) {
             if let Some(v) = c {
@@ -289,7 +302,10 @@ pub fn relic_props_full(
                 ints_.push(("CurrentHp", i64::from(rs.wuppy_current_hp())));
                 ints_.push(("MaxHp", i64::from(rs.wuppy_max_hp())));
             }
-            "BYRDPIP" => ints_.push(("SwoopsPlayed", c.unwrap_or(0))),
+            "BYRDPIP" => {
+                ints_.push(("SwoopsPlayed", c.unwrap_or(0)));
+                strings.push(("Skin", relic_skin(rs, name)));
+            }
             "FUR_COAT" => {
                 if let Some(a) = rs.fur_coat_act_index {
                     ints_.push(("FurCoatActIndex", i64::from(a)));
@@ -308,6 +324,7 @@ pub fn relic_props_full(
                 bools.push(("GainEnergyInNextCombat", c == Some(1)));
             }
             "LAVA_LAMP" => bools.push(("TookDamageThisCombat", false)),
+            "PAELS_LEGION" => strings.push(("Skin", relic_skin(rs, name))),
             _ => {}
         }
         if rs.wax_relics.contains(&rid) {
@@ -329,6 +346,13 @@ pub fn relic_props_full(
                 .map(|(n, v)| json!({"name": n, "value": v}))
                 .collect();
             o.insert("bools".into(), Value::Array(l));
+        }
+        if !strings.is_empty() {
+            let l: Vec<Value> = strings
+                .iter()
+                .map(|(n, v)| json!({"name": n, "value": v}))
+                .collect();
+            o.insert("strings".into(), Value::Array(l));
         }
         if !o.is_empty() {
             props.insert(format!("RELIC.{name}"), Value::Object(o));
@@ -1354,6 +1378,26 @@ mod tests {
             props["RELIC.BOOK_OF_FIVE_RINGS"],
             json!({"ints": [{"name": "CardsAdded", "value": 7}]})
         );
+    }
+
+    /// Pael's Legion's skin from the run's seed: 2Q8ER2S6B9XM (v0.114.0, run seed 6376045096788590120 as the
+    /// engine hashes the seed string) had `spikes` in the game's checksum dump.
+    #[test]
+    fn pet_relic_skin_follows_the_run_seed() {
+        use sts2_core::relics::RelicId;
+        let mut rs = sts2_core::runstate::RunState::new();
+        rs.rng = sts2_core::run_rng_set::RunRngSet::new_for(
+            sts2_core::GameVersion::V0_114_0,
+            6_376_045_096_788_590_120,
+        );
+        rs.relics = vec![RelicId::PaelsLegion];
+        assert_eq!(relic_skin(&rs, "PAELS_LEGION"), "spikes");
+        let (props, gaps) = relic_props_full(&rs, &Map::new());
+        assert_eq!(
+            props["RELIC.PAELS_LEGION"],
+            json!({"strings": [{"name": "Skin", "value": "spikes"}]})
+        );
+        assert!(gaps.is_empty(), "{gaps:?}");
     }
 
     #[test]
