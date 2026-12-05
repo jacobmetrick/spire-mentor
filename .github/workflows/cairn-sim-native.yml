@@ -1,14 +1,16 @@
-# cairn-sim as a native library for Cairn Playback's seek by simulation, on Linux and macOS.
-# (Windows: Playback's tools/build-cairn-sim.ps1 builds cairn_sim.dll locally.)
+# cairn-sim as a native library for Cairn Playback's seek by simulation, on Windows, Linux and macOS.
 #
 # Fork-only (jacobmetrick/spire-mentor), runs on pushes to cairn/* branches that touch the engine. Per commit:
+#   cairn-sim-<sha>-win-x64         cairn_sim.dll      x86_64, static C runtime: imports only system DLLs, so it
+#                                                       loads without the Visual C++ redistributable (Nano Server)
 #   cairn-sim-<sha>-linux-x64       libcairn_sim.so    x86_64, glibc >= 2.28 (zig linker), so it loads on
 #                                                       Ubuntu 20.04, SteamOS 3 and the Steam Linux Runtime
 #   cairn-sim-<sha>-osx-universal   libcairn_sim.dylib arm64 + x86_64 (lipo), macOS >= 11
 # each with commit.txt. Playback's tools/fetch-cairn-sim.ps1 downloads them for the commit native/cairn-sim.lock pins.
 # Every library is checked as the game would use it: dlopen() from C, and NativeLibrary.TryLoad on its full path
-# from .NET (as SimSeek.cs does), with `version` and a `seek` on tests/fixtures/first-floors.jsonl. The Linux one
-# also runs in Debian 10 (glibc 2.28), the macOS one on Apple Silicon and on Intel.
+# from .NET (as SimSeek.cs does; the DLL from .NET only), with `version` and a `seek` on tests/fixtures/first-floors.jsonl.
+# The Windows one also runs in Nano Server, the Linux one
+# in Debian 10 (glibc 2.28), the macOS one on Apple Silicon and on Intel.
 name: cairn-sim-native
 
 on:
@@ -80,6 +82,74 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: cairn-sim-${{ github.sha }}-linux-x64
+          path: out/
+          if-no-files-found: error
+          retention-days: 90
+
+  windows:
+    name: win-x64 (build, nextest, imports, checks)
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.99.1
+          targets: x86_64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: sts2-rs
+          key: cairn-sim-native
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-nextest
+      - name: nextest
+        working-directory: sts2-rs
+        run: cargo nextest run -p cairn-sim
+      # The static C runtime: the game ships no Visual C++ redistributable, so VCRUNTIME140.dll may be missing.
+      # Scoped to this build (and, with an explicit --target, to the library's own crates, not build scripts or
+      # proc macros), as Cairn Playback's tools/build-cairn-sim.ps1 does; the rest of the workspace keeps /MD.
+      - name: build (static CRT)
+        working-directory: sts2-rs
+        env:
+          RUSTFLAGS: -C target-feature=+crt-static
+        run: |
+          cargo build -p cairn-sim --lib --profile pyext --target x86_64-pc-windows-msvc
+          New-Item -ItemType Directory -Force ../out | Out-Null
+          Copy-Item target/x86_64-pc-windows-msvc/pyext/cairn_sim.dll ../out/
+          Set-Content ../out/commit.txt $env:GITHUB_SHA -Encoding ascii
+      - name: imports and exports
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath
+          $dumpbin = Get-ChildItem "$vs\VC\Tools\MSVC\*\bin\Hostx64\x64\dumpbin.exe" | Select-Object -Last 1
+          $deps = & $dumpbin /nologo /dependents out/cairn_sim.dll
+          $deps
+          & $dumpbin /nologo /exports out/cairn_sim.dll | Select-String 'cairn_sim_(call|free)$'
+          $dlls = $deps | Where-Object { $_ -match '^\s+\S+\.dll\s*$' } | ForEach-Object { $_.Trim() }
+          $bad = $dlls | Where-Object { $_ -match '^(vcruntime|msvcp|api-ms-win-crt-|ucrtbase|concrt)' }
+          if ($bad) { throw "C runtime imports: $($bad -join ', ')" }
+          if (-not $dlls) { throw 'no imports read' }
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+      - name: .NET NativeLibrary.TryLoad check
+        run: dotnet run --project sts2-rs/crates/cairn-sim/ffi-check/dotnet -- "$PWD/out/cairn_sim.dll" "$env:FIXTURE" 6 v0.114.0
+      # A clean Windows without the Visual C++ redistributable: Nano Server (the runner's build), process isolation,
+      # the harness published self-contained.
+      - name: load check in Nano Server (no VC++ redistributable)
+        run: |
+          dotnet publish sts2-rs/crates/cairn-sim/ffi-check/dotnet -c Release -r win-x64 --self-contained -o pub
+          $build = [Environment]::OSVersion.Version.Build
+          $tag = if ($build -ge 26100) { 'ltsc2025' } else { 'ltsc2022' }
+          docker run --rm --isolation process -v "${PWD}:C:\w" mcr.microsoft.com/windows/nanoserver:$tag `
+            cmd /c "dir C:\Windows\System32\vcruntime140.dll & C:\w\pub\FfiCheck.exe C:\w\out\cairn_sim.dll C:\w\$($env:FIXTURE -replace '/','\') 6 v0.114.0"
+          if ($LASTEXITCODE -ne 0) { throw "check in nanoserver:$tag failed ($LASTEXITCODE)" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cairn-sim-${{ github.sha }}-win-x64
           path: out/
           if-no-files-found: error
           retention-days: 90
