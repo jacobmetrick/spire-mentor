@@ -1592,8 +1592,23 @@ pub fn roll_uniform_pool_cards(
 /// no upgrade roll. `None` for an empty pool.
 #[must_use]
 pub fn roll_uniform_colorless_card(rs: &mut RunState) -> Option<sts2_core::cards::Card> {
+    roll_uniform_pool_card(rs, COLORLESS_SPECS)
+}
+
+/// [`roll_uniform_colorless_card`] over the run's character pool
+/// (`ForNonCombatWithUniformOdds([Character.CardPool])`: the `Specialized` and
+/// `Insanity` modifiers' Neow cards).
+#[must_use]
+pub fn roll_uniform_character_card(rs: &mut RunState) -> Option<sts2_core::cards::Card> {
+    roll_uniform_pool_card(rs, specs_for_character(rs.character_id))
+}
+
+fn roll_uniform_pool_card(
+    rs: &mut RunState,
+    specs: &'static [fn() -> super::types::CardSpec],
+) -> Option<sts2_core::cards::Card> {
     let run = RunCardFilter::of(rs);
-    let pool: Vec<CardId> = specs_in(COLORLESS_SPECS, run.version)
+    let pool: Vec<CardId> = specs_in(specs, run.version)
         .filter(|spec| {
             !matches!(spec.rarity, CardRarity::Basic | CardRarity::Ancient) && run.allows(spec.id)
         })
@@ -3032,6 +3047,7 @@ pub fn roll_card_reward_cards(
             include_colorless,
             custom_ids: has_custom.then(|| custom_ids.clone()),
             is_from_combat: opts.is_from_combat,
+            uniform_rares: big_game_hunter_rares,
         };
         append_lasting_candy_power_reward_v0111(
             rs,
@@ -3242,6 +3258,10 @@ struct LastingCandyPool {
     include_colorless: bool,
     custom_ids: Option<Vec<CardId>>,
     is_from_combat: bool,
+    /// Big Game Hunter changed the reward's options in place (uniform odds,
+    /// Rares only) before Lasting Candy reads them: its Power card then rolls
+    /// no rarity and is a Rare.
+    uniform_rares: bool,
 }
 
 /// v0.111.0 `LastingCandy.TryModifyCardRewardOptions` (decomp
@@ -3320,7 +3340,11 @@ fn append_lasting_candy_power_reward_v0111(
         }
         v
     };
-    let rarities = [CardRarity::Common, CardRarity::Uncommon, CardRarity::Rare];
+    let rarities: &[CardRarity] = if pool.uniform_rares {
+        &[CardRarity::Rare]
+    } else {
+        &[CardRarity::Common, CardRarity::Uncommon, CardRarity::Rare]
+    };
     // `allowDupes` only when no un-offered Power exists at all (:126-133).
     let dedup = rarities
         .iter()
@@ -3335,13 +3359,17 @@ fn append_lasting_candy_power_reward_v0111(
     // `GetNextAllowedRarity` walks `GetNextHighestRarityWithWrapping`
     // (Common -> Uncommon -> Rare -> Common, CardRarityExtensions.cs:14-30)
     // until a rarity with candidates; one exists, checked above.
-    let mut rarity = rs.card_rarity_odds.roll_with_base_odds_with_dotnet_for(
-        rs.game_version,
-        &mut rs.rng.rewards,
-        context,
-    );
+    let mut rarity = if pool.uniform_rares {
+        sts2_core::card_rewards::RewardRarity::Rare
+    } else {
+        rs.card_rarity_odds.roll_with_base_odds_with_dotnet_for(
+            rs.game_version,
+            &mut rs.rng.rewards,
+            context,
+        )
+    };
     let mut candidates = Vec::new();
-    for _ in 0..rarities.len() {
+    for _ in 0..3 {
         candidates = power_pool_for_rarity(reward_rarity_to_card_rarity(rarity), dedup);
         if !candidates.is_empty() {
             break;

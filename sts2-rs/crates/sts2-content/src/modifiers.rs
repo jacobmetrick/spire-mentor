@@ -3,7 +3,8 @@
 
 use sts2_core::cards::Card;
 use sts2_core::modifiers::{
-    Modifier, ALL_STAR_CARDS, DEADLY_EVENTS_ELITE_ODDS, SEALED_DECK_CARDS, SEALED_DECK_PICKS,
+    Modifier, ALL_STAR_CARDS, DEADLY_EVENTS_ELITE_ODDS, DRAFT_REWARDS, DRAFT_REWARD_CARDS,
+    INSANITY_CARDS, SEALED_DECK_CARDS, SEALED_DECK_PICKS, SPECIALIZED_COPIES,
 };
 use sts2_core::runstate::{CardRewardGenerationOptions, RunState};
 use sts2_core::RelicId;
@@ -30,6 +31,9 @@ pub fn take_neow_option(state: &mut RunState, modifier: Modifier) {
     match modifier {
         Modifier::SealedDeck => sealed_deck_choose_cards(state),
         Modifier::AllStar => all_star_obtain_cards(state),
+        Modifier::Specialized => specialized_obtain_cards(state),
+        Modifier::Insanity => insanity_obtain_cards(state),
+        Modifier::Draft => draft_offer_rewards(state),
         Modifier::Flight
         | Modifier::Terminal
         | Modifier::DeadlyEvents
@@ -70,6 +74,63 @@ pub fn all_star_obtain_cards(state: &mut RunState) {
         };
         state.add_card_to_deck_with_hooks(card, sts2_core::relic_effects::AddSource::Other);
     }
+}
+
+/// C# `Specialized.ObtainCards` (`Models.Modifiers/Specialized.cs`, v0.111.0
+/// to v0.114.0): one `CardFactory.CreateForReward(player, 1,
+/// ForNonCombatWithUniformOdds([Character.CardPool]))` card (one
+/// `PlayerRng.Rewards` `NextItem` over the character pool minus Basic and
+/// Ancient cards, no rarity or upgrade roll), then five clones of it added to
+/// the deck one by one.
+pub fn specialized_obtain_cards(state: &mut RunState) {
+    let Some(card) = crate::cards::spec_index::roll_uniform_character_card(state) else {
+        return;
+    };
+    for _ in 0..SPECIALIZED_COPIES {
+        state.add_card_to_deck_with_hooks(card, sts2_core::relic_effects::AddSource::Other);
+    }
+}
+
+/// C# `Insanity.ObtainCards` (`Models.Modifiers/Insanity.cs`, v0.111.0 to
+/// v0.114.0): thirty times one uniform character-pool card (as
+/// [`specialized_obtain_cards`]'s, each with its own empty blacklist, so they
+/// can repeat), each added to the deck; then Pandora's Box leaves the
+/// player's and the shared grab bags.
+pub fn insanity_obtain_cards(state: &mut RunState) {
+    for _ in 0..INSANITY_CARDS {
+        let Some(card) = crate::cards::spec_index::roll_uniform_character_card(state) else {
+            break;
+        };
+        state.add_card_to_deck_with_hooks(card, sts2_core::relic_effects::AddSource::Other);
+    }
+    state.remove_relic_from_grab_bags(RelicId::PandorasBox);
+}
+
+/// C# `Draft.OfferRewards` (`Models.Modifiers/Draft.cs`, v0.111.0 to
+/// v0.114.0): ten `new CardReward(new CardCreationOptions([Character.CardPool],
+/// Other, RegularEncounter).WithFlags(NoUpgradeRoll), 3, player) { CanSkip =
+/// false }`, each populated and picked in turn: per card a base-odds rarity
+/// roll (source `Other`: no pity), a pick, no upgrade roll, all on
+/// `PlayerRng.Rewards`. A pick draws nothing, so the ten slates are rolled up
+/// front and queued as one-card grants. Then Pandora's Box leaves the grab
+/// bags.
+pub fn draft_offer_rewards(state: &mut RunState) {
+    for _ in 0..DRAFT_REWARDS {
+        let mut cards = crate::cards::spec_index::roll_noncombat_card_reward_cards_no_upgrade(
+            state,
+            DRAFT_REWARD_CARDS,
+        );
+        let _ = sts2_core::run_effects::dispatch_modify_card_reward_options_late(state, &mut cards);
+        if cards.is_empty() {
+            continue;
+        }
+        state.pending_card_grants.push(sts2_core::runstate::PendingCardGrant {
+            options: cards,
+            pick: 1,
+            min_pick: 1,
+        });
+    }
+    state.remove_relic_from_grab_bags(RelicId::PandorasBox);
 }
 
 /// C# `SealedDeck.ChooseCards` (`Models.Modifiers/SealedDeck.cs`, v0.114.0):

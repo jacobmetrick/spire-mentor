@@ -70,3 +70,37 @@ fn flight_allows_free_travel() {
     assert!(run(&["FLIGHT"]).run_state.free_travel());
     assert!(!run(&[]).run_state.free_travel());
 }
+
+#[test]
+fn specialized_adds_five_copies_of_one_card() {
+    let mut rm = run(&["SPECIALIZED"]);
+    let before = rm.run_state.master_deck.len();
+    let _ = rm.take_action(RunAction::EventChoice { idx: 0 });
+    let deck = &rm.run_state.master_deck;
+    assert_eq!(deck.len(), before + 5);
+    let added = &deck[before..];
+    assert!(added.iter().all(|c| c.card_id == added[0].card_id), "{added:?}");
+}
+
+#[test]
+fn insanity_replaces_the_deck_with_thirty_cards() {
+    let mut rm = run(&["INSANITY"]);
+    assert!(rm.run_state.master_deck.is_empty(), "Insanity clears the deck");
+    let _ = rm.take_action(RunAction::EventChoice { idx: 0 });
+    assert_eq!(rm.run_state.master_deck.len(), 30);
+    assert!(!rm.run_state.relic_grab_bag.contains(&RelicId::PandorasBox));
+}
+
+#[test]
+fn draft_offers_ten_three_card_picks() {
+    let mut rm = run(&["DRAFT"]);
+    assert!(rm.run_state.master_deck.is_empty(), "Draft clears the deck");
+    let _ = rm.take_action(RunAction::EventChoice { idx: 0 });
+    assert_eq!(rm.run_state.pending_card_grants.len(), 10);
+    assert!(rm.run_state.pending_card_grants.iter().all(|g| g.options.len() == 3 && g.pick == 1));
+    for _ in 0..10 {
+        let _ = rm.take_action(RunAction::GrantDeckCard { idx: 0 });
+    }
+    assert_eq!(rm.run_state.master_deck.len(), 10);
+    assert!(rm.run_state.pending_card_grants.is_empty());
+}

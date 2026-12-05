@@ -347,14 +347,29 @@
   "ascension": 4,
   "build": "v0.111.0",
   "character": "REGENT",
+  "checks": 465,
   "claimed_floor": 48,
-  "divergences": [],
+  "decisions": 143,
+  "divergences": [
+   {
+    "engine": "[\"COSMICCONCOCTION\", \"DEXTERITYPOTION\"]",
+    "field": "potions at room exit",
+    "floor": 27,
+    "kind": "state",
+    "recorded": "[\"COSMICCONCOCTION\", \"CUREALL\", \"DEXTERITYPOTION\", \"DEXTERITYPOTION\"]",
+    "row": "Action_NetMoveToMapCoordAction",
+    "s": 1530
+   }
+  ],
+  "floor": 27,
+  "last_s": 1530,
   "mode": "daily + draft + flight + terminal",
+  "plays": 271,
   "records": 2997,
   "result": "Victory",
+  "rows": 2991,
   "seed": "29_09_2026_1P",
-  "status": "skipped",
-  "why": "modifiers: DRAFT, FLIGHT, TERMINAL"
+  "status": "diverged"
  },
  {
   "ascension": 1,
@@ -1198,14 +1213,19 @@
   "ascension": 7,
   "build": "v0.113.1",
   "character": "IRONCLAD",
+  "checks": 820,
   "claimed_floor": 48,
+  "decisions": 203,
   "divergences": [],
+  "floor": 48,
+  "last_s": 2826,
   "mode": "daily + specialized + draft + big game hunter",
+  "plays": 562,
   "records": 2827,
   "result": "Victory",
+  "rows": 2828,
   "seed": "19_11_2026_1P",
-  "status": "skipped",
-  "why": "modifiers: SPECIALIZED, DRAFT, BIG_GAME_HUNTER"
+  "status": "end"
  },
  {
   "ascension": 0,
