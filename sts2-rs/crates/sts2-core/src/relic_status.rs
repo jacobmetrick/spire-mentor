@@ -344,7 +344,7 @@ fn live_display(
         // ---- counters that only count (Status never written) ----
         // `CombatRewardsSeen % 2` (v0.107.1: `CombatsSeen % 2`).
         RelicKind::LastingCandy => (Normal, Some(c.rem_euclid(2))),
-        // `CardsAdded % 5`; the engine stores it already reduced.
+        // `CardsAdded % 5`; the engine stores the running total `CardsAdded`.
         RelicKind::BookOfFiveRings => (Normal, Some(c.rem_euclid(5))),
         // `CombatsSeen % 3`.
         RelicKind::FishingRod => (Normal, Some(c.rem_euclid(3))),

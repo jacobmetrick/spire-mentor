@@ -323,6 +323,11 @@ mod tests {
         );
         // Floors 1-5 are in the history; the move into 6 is the last visited coord.
         assert_eq!(save["map_point_history"][0].as_array().unwrap().len(), 5);
+        // The last fight's leftover player combat state, outside the game's schema (Cairn Playback restores it).
+        let left = &save["cairn_player_combat"][0];
+        assert_eq!(left["net_id"], 1);
+        assert!(left["turn_number"].as_i64().unwrap() >= 1, "{left}");
+        assert!(left["energy"].as_i64().unwrap() >= 0, "{left}");
         assert_eq!(
             v["record"],
             seek::pick(

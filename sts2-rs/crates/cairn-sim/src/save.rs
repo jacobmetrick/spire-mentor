@@ -564,6 +564,8 @@ pub struct Export {
     pub last: Option<(i64, i64, i64)>,
     /// floor -> what the engine shows happened on it.
     pub stats: BTreeMap<i64, FloorStats>,
+    /// The player's combat state as the last fight left it: (turn number, energy, stars).
+    pub combat_leftover: Option<(i64, i64, i64)>,
 }
 
 /// The hook that feeds an [`Export`] (shared with the caller, which reads the saves after the run).
@@ -609,6 +611,13 @@ impl Export {
                 .add(before, now, d.phase(), row_t(&d.j.rows[ri]));
         }
         self.last = Some(now);
+        if let Some(c) = &d.rm.combat {
+            self.combat_leftover = Some((
+                i64::from(c.turn_number()),
+                i64::from(c.player.energy),
+                i64::from(c.player.stars),
+            ));
+        }
         let ids = deck_ids(d);
         let deck: Vec<String> = emit_rm::master_deck_detailed(&d.rm)
             .into_iter()
@@ -998,7 +1007,7 @@ impl Export {
                 json!({"id": if m.starts_with("MODIFIER.") { m } else { format!("MODIFIER.{m}") }})
             })
             .collect();
-        let run = json!({
+        let mut run = json!({
             "acts": acts, "ascension": get(hdr, "ascension"), "current_act_index": act_index,
             "events_seen": items(get(&p, "visited_event_ids")).iter()
                 .map(|e| json!(format!("EVENT.{}", snake(&py_str(e))))).collect::<Vec<_>>(),
@@ -1014,6 +1023,15 @@ impl Export {
             "shared_relic_grab_bag": grab(get(&p, "shared_relic_grab_bag")),
             "start_time": now, "visited_map_coords": coords, "win_time": 0,
         });
+        // Not part of the game's save (the game skips unknown keys, `MegaCritSerializerContext`'s
+        // `UnmappedMemberHandling.Skip`): the player's combat state as the last fight left it. The game keeps
+        // `Player.PlayerCombatState` until the next fight resets it, and the state checksum reads its turn number,
+        // energy and stars (`NetFullCombatState`), so a checksum before the next fight (an event's exit) differs
+        // after a load, which has none. Cairn Playback sets it from here.
+        if let Some((turn, energy, stars)) = self.combat_leftover {
+            run["cairn_player_combat"] =
+                json!([{"net_id": 1, "turn_number": turn, "energy": energy, "stars": stars}]);
+        }
         if !engine_hist.is_empty() {
             gaps.push(format!(
                 "engine history has {} more entries than the tape floors",
@@ -1244,6 +1262,37 @@ mod tests {
         assert_eq!(
             matching_blocks(&s(&["S", "D", "S", "C"]), &s(&["S", "D", "C"])),
             vec![(0, 0, 2), (3, 2, 1)]
+        );
+    }
+
+    /// Book of Five Rings saves `CardsAdded`, a running total the game never resets (it heals when the total is a
+    /// multiple of 5, v0.114.0 `Models.Relics/BookOfFiveRings.cs`). The engine used to reset its counter at 5, so a
+    /// save after the fifth card wrote 0 and every state checksum after loading it differed (29DK4U7SKR7L from floor
+    /// 40: `CardsAdded=5` in the game, 0 in the save).
+    #[test]
+    fn book_of_five_rings_saves_the_running_total() {
+        use sts2_core::relics::RelicId;
+        use sts2_core::run_effects::{dispatch_on_card_added_to_deck, CardAddedRunCtx};
+        sts2_content::relics::dispatch::ensure_installed();
+        let mut rs = sts2_core::runstate::RunState::new();
+        rs.relics = vec![RelicId::BookOfFiveRings];
+        let ctx = CardAddedRunCtx {
+            card_id: sts2_core::cards::CardId::StrikeIronclad,
+            card_type: sts2_core::cards::CardType::Attack,
+            source: sts2_core::relic_effects::AddSource::Reward,
+        };
+        for _ in 0..7 {
+            let _ = dispatch_on_card_added_to_deck(&mut rs, &ctx);
+        }
+        let counters: Map<String, Value> = rs
+            .relic_counters
+            .iter()
+            .map(|(id, v)| (id.to_python_name().to_string(), json!(v)))
+            .collect();
+        let (props, _) = relic_props_full(&rs, &counters);
+        assert_eq!(
+            props["RELIC.BOOK_OF_FIVE_RINGS"],
+            json!({"ints": [{"name": "CardsAdded", "value": 7}]})
         );
     }
 
