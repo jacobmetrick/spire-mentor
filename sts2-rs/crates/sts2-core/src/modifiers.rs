@@ -16,6 +16,21 @@ pub enum Modifier {
     /// thirty card-reward cards and adds the ten the player picks; then
     /// Pandora's Box leaves every relic grab bag.
     SealedDeck,
+    /// `Flight` (`Models.Modifiers/Flight.cs`): `ShouldAllowFreeTravel`, so
+    /// from a map node the player may move to any node of the next row
+    /// (`MapTravel.GetTravelablePointsFrom`), as Winged Boots allow.
+    Flight,
+    /// `Terminal` (`Models.Modifiers/Terminal.cs`): each time the player
+    /// enters a base room (a map room, Neow's, an act's Ancient) they lose 1
+    /// max HP, and in a combat room they get 5 Plating.
+    Terminal,
+    /// `AllStar` (`Models.Modifiers/AllStar.cs`): a Neow option adding five
+    /// random colorless cards to the deck.
+    AllStar,
+    /// `DeadlyEvents` (`Models.Modifiers/DeadlyEvents.cs`): Juzu Bracelet
+    /// leaves the grab bags, a `?` room can be an Elite (base odds 0.1), and
+    /// an unrolled Treasure's odds grow twice as fast.
+    DeadlyEvents,
 }
 
 impl Modifier {
@@ -25,6 +40,10 @@ impl Modifier {
     pub fn from_id(id: &str) -> Option<Self> {
         match id.strip_prefix("MODIFIER.").unwrap_or(id) {
             "SEALED_DECK" => Some(Self::SealedDeck),
+            "FLIGHT" => Some(Self::Flight),
+            "TERMINAL" => Some(Self::Terminal),
+            "ALL_STAR" => Some(Self::AllStar),
+            "DEADLY_EVENTS" => Some(Self::DeadlyEvents),
             _ => None,
         }
     }
@@ -34,6 +53,10 @@ impl Modifier {
     pub const fn id(self) -> &'static str {
         match self {
             Self::SealedDeck => "SEALED_DECK",
+            Self::Flight => "FLIGHT",
+            Self::Terminal => "TERMINAL",
+            Self::AllStar => "ALL_STAR",
+            Self::DeadlyEvents => "DEADLY_EVENTS",
         }
     }
 
@@ -47,12 +70,16 @@ impl Modifier {
     /// a function).
     #[must_use]
     pub const fn has_neow_option(self) -> bool {
-        matches!(self, Self::SealedDeck)
+        matches!(self, Self::SealedDeck | Self::AllStar)
     }
 }
 
 /// `SealedDeck.ChooseCards`: thirty cards on offer.
 pub const SEALED_DECK_CARDS: usize = 30;
+/// `AllStar.ObtainCards`: five colorless cards.
+pub const ALL_STAR_CARDS: usize = 5;
+/// `DeadlyEvents.AfterRunCreated`: a `?` room's Elite odds, current and base.
+pub const DEADLY_EVENTS_ELITE_ODDS: f32 = 0.1;
 /// `new CardSelectorPrefs(prompt, 10)`, not cancelable: exactly ten are taken.
 pub const SEALED_DECK_PICKS: usize = 10;
 
@@ -66,5 +93,8 @@ mod tests {
         assert_eq!(Modifier::from_id("SEALED_DECK"), Some(Modifier::SealedDeck));
         assert_eq!(Modifier::from_id("DRAFT"), None);
         assert_eq!(Modifier::SealedDeck.id(), "SEALED_DECK");
+        for m in [Modifier::Flight, Modifier::Terminal, Modifier::AllStar, Modifier::DeadlyEvents] {
+            assert_eq!(Modifier::from_id(m.id()), Some(m));
+        }
     }
 }

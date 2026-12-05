@@ -10,11 +10,10 @@
 //! ## What this module lands
 //!
 //! - [`UnknownMapPointOdds`] — the rolling per-room-type odds with
-//!   reset-on-roll / grow-on-skip semantics. Boost path (Elite via the
-//!   `modify_odds_increase_for_unrolled_room_type` modifier chain) is
-//!   deferred — the modifier list isn't ported yet, and Elite starts
-//!   at the Python `BASE_ELITE = -1.00` (impossible until boosted) so
-//!   the base resolver path never returns Elite anyway.
+//!   reset-on-roll / grow-on-skip semantics. Elite starts at
+//!   `BASE_ELITE = -1.00` (never rolled); the `DeadlyEvents` modifier sets
+//!   it to 0.1 and doubles an unrolled Treasure's growth
+//!   (`ModifyOddsIncreaseForUnrolledRoomType`, its only listener).
 //! - [`RunState::resolve_unknown_room`] — runs the modify-room-types
 //!   channel (bead `sts2-rs-vuxmm`, JuzuBracelet's downstream consumer)
 //!   then rolls the odds to produce a concrete [`RoomType`].
@@ -29,10 +28,6 @@
 //!   `player.deck` cards before relics. No card today has that hook in
 //!   the Rust port; relic-side is the only listener that matters at
 //!   the pin.
-//! - **`modify_odds_increase_for_unrolled_room_type` modifier chain**
-//!   — Python's `RunState.modifiers: list[Modifier]` isn't ported.
-//!   This affects only the per-roll growth rate (a 1-2 relic interaction
-//!   today); the unmodified growth rate is the parity-default.
 
 use std::collections::BTreeMap;
 use std::collections::BTreeSet;
@@ -151,6 +146,24 @@ impl UnknownMapPointOdds {
     /// `unlock_state` early-out and minus the per-modifier
     /// `modify_odds_increase_for_unrolled_room_type` chain.
     pub fn roll(&mut self, rng: &mut Rng, room_types: &BTreeSet<RoomType>) -> RoomType {
+        self.roll_with(rng, room_types, 1.0)
+    }
+
+    /// C# `SetBaseOdds(roomType, baseOdds)`: what `room_type` snaps back to
+    /// when rolled and grows by when not.
+    pub fn set_base_odds(&mut self, room_type: RoomType, odds: f32) {
+        self.base.insert(room_type, odds);
+    }
+
+    /// [`Self::roll`] with an unrolled Treasure's growth scaled by
+    /// `treasure_increase` (C# `Hook.ModifyOddsIncreaseForUnrolledRoomType`,
+    /// whose one listener is the `DeadlyEvents` modifier's ×2).
+    pub fn roll_with(
+        &mut self,
+        rng: &mut Rng,
+        room_types: &BTreeSet<RoomType>,
+        treasure_increase: f32,
+    ) -> RoomType {
         // Default fallback. Python: if EVENT in room_types → result =
         // EVENT, else result = min(room_types, key=C# order).
         let mut result = if room_types.contains(&RoomType::Event) {
@@ -201,7 +214,12 @@ impl UnknownMapPointOdds {
                 self.current.insert(rt, base_odds);
             } else if room_types.contains(&rt) {
                 let cur = *self.current.get(&rt).unwrap_or(&0.0);
-                self.current.insert(rt, cur + base_odds);
+                let increase = if rt == RoomType::Treasure {
+                    base_odds * treasure_increase
+                } else {
+                    base_odds
+                };
+                self.current.insert(rt, cur + increase);
             }
         }
 
@@ -232,9 +250,9 @@ impl RunState {
     ///
     /// Steps:
     /// 1. Build the candidate set
-    ///    `{Monster, Treasure, Shop, Event} − blacklist`. Elite is
-    ///    excluded by base-odds = -1.00 (no modifier-boost path lands
-    ///    today; see module docs).
+    ///    `{Monster, Elite, Treasure, Shop, Event} − blacklist`. Elite's
+    ///    base odds are -1.00, so it is never rolled unless `DeadlyEvents`
+    ///    sets them to 0.1.
     /// 2. Walk
     ///    [`crate::run_effects::dispatch_modify_unknown_map_point_room_types`]
     ///    so JuzuBracelet (and any future listener) can drop
@@ -245,12 +263,12 @@ impl RunState {
     ///
     /// Bead `sts2-rs-khzyk` (P9.2.f bounded slice).
     pub fn resolve_unknown_room(&mut self, blacklist: BTreeSet<RoomType>) -> RoomType {
-        // Default candidate set: monster + treasure + shop + event,
-        // minus blacklist. Elite is intentionally absent — its base
-        // odds are -1 (never positive without a modifier-boost) and
-        // the modifier chain isn't ported.
+        // C# starts from every `_nonEventOdds` key plus Event, Elite
+        // included (`UnknownMapPointOdds.Roll`); Elite only lands when a
+        // modifier (`DeadlyEvents`) makes its odds non-negative.
         let mut room_types: BTreeSet<RoomType> = [
             RoomType::Monster,
+            RoomType::Elite,
             RoomType::Treasure,
             RoomType::Shop,
             RoomType::Event,
@@ -275,9 +293,15 @@ impl RunState {
             room_types.remove(&RoomType::Elite);
         }
 
-        // Roll.
-        self.unknown_map_point_odds
-            .roll(&mut self.rng.unknown_map_point, &room_types)
+        // Roll. `DeadlyEvents.ModifyOddsIncreaseForUnrolledRoomType`
+        // doubles an unrolled Treasure's growth.
+        let treasure_increase =
+            if self.has_modifier(crate::modifiers::Modifier::DeadlyEvents) { 2.0 } else { 1.0 };
+        self.unknown_map_point_odds.roll_with(
+            &mut self.rng.unknown_map_point,
+            &room_types,
+            treasure_increase,
+        )
     }
 }
 

@@ -764,6 +764,7 @@ pub fn build_scenario_state_with_run_rng(
         total_floor: 0,
         game_mode: sts2_core::GameMode::Standard,
         dominion: None,
+        terminal_plating: false,
         active_attack: None,
         energy_wasted: 0,
         cards_drawn: 0,

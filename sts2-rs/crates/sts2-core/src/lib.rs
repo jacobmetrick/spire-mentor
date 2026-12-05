@@ -5638,6 +5638,12 @@ pub struct CombatState {
     /// removes it (`DreadRunModel.cs:53-69`).
     pub dominion: Option<Dominion>,
 
+    /// The `Terminal` run modifier is on (`Models.Modifiers/Terminal.cs`):
+    /// its `AfterRoomEntered` gives every player creature 5 Plating when the
+    /// room is a combat room. `start_combat` applies it after the room-entry
+    /// relics (C# walks relics, then potions, then modifiers). Setup-only.
+    pub terminal_plating: bool,
+
     /// The player's master deck — the run-scoped card collection that
     /// persists across combats. Bead `sts2-rs-anx` (P7-surf): deck-add
     /// event-bus surface required by the `BingBong` / `DarkstonePeriapt`
@@ -5864,6 +5870,7 @@ impl Clone for CombatState {
             game_version,
             game_mode,
             dominion,
+            terminal_plating,
             master_deck,
             active_attack,
             last_added_card,
@@ -5927,6 +5934,7 @@ impl Clone for CombatState {
             game_version: *game_version,
             game_mode: *game_mode,
             dominion: *dominion,
+            terminal_plating: *terminal_plating,
             master_deck: master_deck.clone(),
             active_attack: active_attack.clone(),
             last_added_card: *last_added_card,
@@ -6019,6 +6027,7 @@ impl Default for CombatState {
             total_floor: 0,
             game_mode: crate::GameMode::Standard,
             dominion: None,
+            terminal_plating: false,
             active_attack: None,
             energy_wasted: 0,
             cards_drawn: 0,

@@ -3213,7 +3213,7 @@ impl RunManager {
         // unchanged, matching C# (the override lives inside the
         // `currentPoint != null` branch, gated on uses remaining).
         if let Some(coord) = cur {
-            if self.run_state.winged_boots_uses_remaining() {
+            if self.run_state.free_travel() {
                 let row_cols: Vec<i32> = act_map
                     .points_in_row(coord.row + 1)
                     .iter()
@@ -3281,7 +3281,7 @@ impl RunManager {
                         // to any grid-live next-row node, spending one
                         // ignore-paths use. Mirrors C# `DoMapSelect`'s
                         // `IsOffPathChoice` + `_wingedBootsOffPathUsed++`.
-                        let off_target = if self.run_state.winged_boots_uses_remaining() {
+                        let off_target = if self.run_state.free_travel() {
                             act_map
                                 .points_in_row(coord.row + 1)
                                 .into_iter()
@@ -3327,7 +3327,10 @@ impl RunManager {
         let Some(point) = target_point else {
             return ActionResult::InvalidForPhase;
         };
-        if off_path {
+        // Winged Boots spend a use on an off-path move whether or not Flight
+        // also allows it (`WingedBoots.AfterRoomEntered` counts any room not
+        // among the previous node's children).
+        if off_path && self.run_state.winged_boots_uses_remaining() {
             self.run_state.winged_boots_record_off_path();
         }
         let coord = point.coord;
@@ -8379,6 +8382,8 @@ impl RunManager {
             &mut self.run_state,
             crate::runstate::RoomType::Event,
         );
+        // The Ancient's EventRoom is the act's first base room.
+        self.run_state.terminal_after_base_room_entered();
     }
 
     /// Handle the final-boss kill — Act-3 boss-clear is the run-end

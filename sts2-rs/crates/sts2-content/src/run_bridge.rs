@@ -601,6 +601,7 @@ pub fn enter_combat_from_roster_for_encounter(
     } else {
         rs.act_dominion()
     };
+    state.terminal_plating = rs.has_modifier(sts2_core::modifiers::Modifier::Terminal);
     // `start_combat` keeps this note across its log reset; only a dominion
     // reads it.
     state.combat_log.dread_weak_encounter = encounter_is_weak && state.dominion.is_some();

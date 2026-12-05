@@ -385,10 +385,18 @@ fn neow_positive_1(state: &mut RunState) -> EventOutcome {
         return EventOutcome::finished("Chose 3 cards to add to the deck.");
     }
     if let Some(modifier) = crate::modifiers::neow_option(state) {
-        // With modifiers Neow offers their options alone (`Neow.cs`
-        // `GenerateNeowModifiers` -> `OnModifierOptionSelected`); with one
-        // such option, taking it ends the event.
+        // With modifiers Neow offers their options alone, one at a time
+        // (`Neow.cs` `GenerateNeowModifiers` -> `OnModifierOptionSelected`):
+        // taking one offers the next, and taking the last ends the event.
         crate::modifiers::take_neow_option(state, modifier);
+        state.event_state.page += 1;
+        if crate::modifiers::neow_option(state).is_some() {
+            return EventOutcome {
+                finished: false,
+                description: "Took the modifier's Neow option.".to_string(),
+                effects: Vec::new(),
+            };
+        }
         return EventOutcome::finished("Took the modifier's Neow option.");
     }
     let relic = state.neow_offers.map_or(NEOW_FALLBACK_POSITIVE_1, |o| {
@@ -478,6 +486,8 @@ fn neow_generate_options(state: &RunState, spec: &EventSpec) -> Vec<sts2_core::E
             label: modifier.id().to_string(),
             description: match modifier {
                 sts2_core::modifiers::Modifier::SealedDeck => "Choose 10 of 30 cards for your Deck.".to_string(),
+                sts2_core::modifiers::Modifier::AllStar => "Add 5 random Colorless cards to your Deck.".to_string(),
+                _ => String::new(),
             },
             enabled: true,
         }];

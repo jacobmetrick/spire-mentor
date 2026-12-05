@@ -3476,6 +3476,30 @@ impl RunState {
         self.current_room = Some(room);
         self.in_ancient_room = false;
         let _ = crate::run_effects::dispatch_after_room_entered(self, room_type);
+        self.terminal_after_base_room_entered();
+    }
+
+    /// C# `Terminal.AfterRoomEntered` when the room is `RunState.BaseRoom`
+    /// (`Models.Modifiers/Terminal.cs`): the player loses 1 max HP (the
+    /// guard `CurrentHp > 1 || MaxHp > 1` keeps the last point). Modifiers
+    /// follow the relics in the hook walk, so this runs after
+    /// [`crate::run_effects::dispatch_after_room_entered`]. Its combat half,
+    /// 5 Plating, is `CombatState::terminal_plating`. A no-op without the
+    /// modifier.
+    pub fn terminal_after_base_room_entered(&mut self) {
+        if self.has_modifier(crate::modifiers::Modifier::Terminal)
+            && (self.current_hp > 1 || self.max_hp > 1)
+        {
+            self.lose_max_hp(1);
+        }
+    }
+
+    /// Free travel on the map (C# `Hook.ShouldAllowFreeTravel`): the
+    /// `Flight` modifier, or Winged Boots with uses left. From a map node the
+    /// next move may be any node of the next row.
+    #[must_use]
+    pub fn free_travel(&self) -> bool {
+        self.has_modifier(crate::modifiers::Modifier::Flight) || self.winged_boots_uses_remaining()
     }
 
     /// Whether C# `RunState.CurrentRoom` is a non-combat room (shop, rest

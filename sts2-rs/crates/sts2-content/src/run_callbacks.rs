@@ -495,6 +495,9 @@ pub fn initialize_run_setup(rm: &mut sts2_core::run_manager::RunManager) {
     }
     rm.run_state
         .populate_relic_grab_bag_by_rarity(by_rarity, fallback, boss);
+    // C# `ModifierModel.OnRunCreated` runs right after the grab bags fill
+    // (`RunManager.InitializeNewRun`), before the rooms are generated.
+    crate::modifiers::after_run_created(&mut rm.run_state);
 
     // (4) GenerateRooms: pre-roll every act's room contents off `up_front`
     // (events shuffle, encounters, boss, ancient). A10 DoubleBoss threads

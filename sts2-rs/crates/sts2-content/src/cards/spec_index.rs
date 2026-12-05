@@ -1584,6 +1584,28 @@ pub fn roll_uniform_pool_cards(
     out
 }
 
+/// One card of `CardFactory.CreateForReward(player, 1,
+/// ForNonCombatWithUniformOdds([ColorlessCardPool]))` (the `AllStar`
+/// modifier's Neow cards): one `PlayerRng.Rewards` `NextItem` over the
+/// colorless pool in pool order, Basic and Ancient cards left out (the
+/// uniform-odds branch of `CardFactory.CreateForReward`), no rarity roll and
+/// no upgrade roll. `None` for an empty pool.
+#[must_use]
+pub fn roll_uniform_colorless_card(rs: &mut RunState) -> Option<sts2_core::cards::Card> {
+    let run = RunCardFilter::of(rs);
+    let pool: Vec<CardId> = specs_in(COLORLESS_SPECS, run.version)
+        .filter(|spec| {
+            !matches!(spec.rarity, CardRarity::Basic | CardRarity::Ancient) && run.allows(spec.id)
+        })
+        .map(|spec| spec.id)
+        .collect();
+    if pool.is_empty() {
+        return None;
+    }
+    let idx = rs.rng.rewards.next_int_exclusive(0, pool.len() as i32) as usize;
+    super::v0111::card_pod_for(pool[idx], false, rs.game_version)
+}
+
 /// Populate a single-rarity, uniform-odds `CardReward` — C#
 /// `CardReward.Populate` → `CardFactory.CreateForReward(owner, count,
 /// new CardCreationOptions([pool], CardCreationSource.Other,

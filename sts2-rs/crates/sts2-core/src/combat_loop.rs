@@ -374,6 +374,26 @@ pub fn effective_max_energy(state: &CombatState) -> i32 {
 // than an `intersects` against a one-kind mask; see the `PowerKindSet` docs
 // in lib.rs.
 
+/// C# `Terminal.AfterRoomEntered` for a combat room
+/// (`Models.Modifiers/Terminal.cs`, v0.111.0 to v0.114.0): 5 `PlatingPower`
+/// on the seated player. Its max-HP half is run-side
+/// (`RunState::enter_room`). A no-op without the modifier.
+fn terminal_after_room_entered(state: &mut CombatState) {
+    /// `PowerCmd.Apply<PlatingPower>(.., 5m, ..)`.
+    const TERMINAL_PLATING: i32 = 5;
+    if !state.terminal_plating {
+        return;
+    }
+    if let Some(uid) = state.player.creature_uid {
+        crate::card_effects::apply_power_to_creature(
+            state,
+            uid,
+            crate::PowerKind::Plating,
+            TERMINAL_PLATING,
+        );
+    }
+}
+
 /// v0.113.0 `RingingTriangle.AfterRoomEntered(CombatRoom)`
 /// (RingingTriangle.cs:19-25): apply 1 RetainHand to the owner, the seated
 /// player. C# fires it from `CombatRoom.StartCombat` after `SetUpCombat`
@@ -559,14 +579,22 @@ pub fn start_combat(state: &mut CombatState) -> StepResult {
     // start powers and `BeforeCombatStart` (`CombatRoom.cs:200-234`). So a
     // Dread combat fires the room-entry relics of the `before_combat_start`
     // channel here, then the dominion, and the rest of the channel below.
+    // The Terminal modifier's Plating is the same kind of late
+    // `AfterRoomEntered` listener (modifiers follow relics and potions), so it
+    // splits the channel the same way.
     let dread = state.dominion.is_some();
+    let terminal = state.terminal_plating;
+    let split_room_entry = dread || terminal;
     let dread_marks = dread.then(|| crate::dread::enemy_power_marks(state));
     ringing_triangle_after_room_entered_v0113(state);
-    if let Some(marks) = dread_marks {
+    if split_room_entry {
         let _ = crate::relic_effects::dispatch_before_combat_start_where(
             state,
             crate::dread::is_room_entry_relic,
         );
+        terminal_after_room_entered(state);
+    }
+    if let Some(marks) = dread_marks {
         crate::dread::after_room_entered_enemies(state, &marks);
         crate::dread::after_room_entered_player(state);
     }
@@ -594,7 +622,7 @@ pub fn start_combat(state: &mut CombatState) -> StepResult {
     // listener bodies registered by `sts2-content`'s P7 pool beads.
     // Both must fire so future retrofits (bead `sts2-rs-01o`) light up.
     let _ = crate::relic_effects::dispatch_before_combat_start_where(state, |id| {
-        !dread || !crate::dread::is_room_entry_relic(id)
+        !split_room_entry || !crate::dread::is_room_entry_relic(id)
     });
     // Co-op: every teammate's own combat start, seated — their deck shuffle,
     // fresh log and orb slots, then their relics' `BeforeCombatStart`.
@@ -615,15 +643,18 @@ pub fn start_combat(state: &mut CombatState) -> StepResult {
             state.player.orbs = crate::orbs::OrbSlots::with_default_capacity();
         }
         ringing_triangle_after_room_entered_v0113(state);
-        if dread {
+        if split_room_entry {
             let _ = crate::relic_effects::dispatch_before_combat_start_where(
                 state,
                 crate::dread::is_room_entry_relic,
             );
+            terminal_after_room_entered(state);
+        }
+        if dread {
             crate::dread::after_room_entered_player(state);
         }
         let _ = crate::relic_effects::dispatch_before_combat_start_where(state, |id| {
-            !dread || !crate::dread::is_room_entry_relic(id)
+            !split_room_entry || !crate::dread::is_room_entry_relic(id)
         });
     });
     // Dread: the dominion's `BeforeCombatStart` is the last of the first

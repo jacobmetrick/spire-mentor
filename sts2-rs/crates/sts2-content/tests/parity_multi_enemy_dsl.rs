@@ -358,6 +358,7 @@ fn build_state(fixture_initial: &Value, encounter: &str, seed: u64) -> CombatSta
         total_floor: 0,
         game_mode: sts2_core::GameMode::Standard,
         dominion: None,
+        terminal_plating: false,
         active_attack: None,
         energy_wasted: 0,
         cards_drawn: 0,
