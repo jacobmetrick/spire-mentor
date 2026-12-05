@@ -58,7 +58,7 @@ fn version() -> Value {
         "engine_commit": seek::engine_commit(),
         "crate_version": env!("CARGO_PKG_VERSION"),
         "builds": builds(),
-        "modifiers": crate::run_all::MODELLED_MODIFIERS,
+        "modifiers": crate::run_all::modelled_modifiers(),
     })
 }
 

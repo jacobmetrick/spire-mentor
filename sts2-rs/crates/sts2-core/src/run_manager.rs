@@ -1453,6 +1453,15 @@ impl RunManager {
                 .master_deck
                 .retain(|c| c.card_id == crate::cards::CardId::AscendersBane);
         }
+        // The act-1 map was built before the run had its modifiers; one that
+        // rebuilds maps (`ModifyGeneratedMap`) gets it built again from a
+        // fresh `act_1_map` stream, as the game builds it once with them.
+        if modifiers.contains(&crate::modifiers::Modifier::BigGameHunter)
+            && self.run_state.current_act_map.is_some()
+        {
+            self.run_state.rng.map_rngs.clear();
+            self.run_state.generate_map();
+        }
         self
     }
 

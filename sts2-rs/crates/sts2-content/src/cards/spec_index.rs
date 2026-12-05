@@ -2899,16 +2899,29 @@ pub fn roll_card_reward_cards(
     // single fold is RNG- and option-equivalent for the idempotent
     // listeners at this pin.
     let opts = rs.modify_card_reward_creation_options(opts);
+    let big_game_hunter_rares = big_game_hunter_rares(rs, &opts);
 
     let has_custom = opts.has_custom_card_pool;
     let custom_ids = opts.custom_card_ids.clone();
     let include_colorless = opts.include_colorless;
-    let character_ids: Vec<CharacterId> = if !opts.character_ids.is_empty() {
+    let mut character_ids: Vec<CharacterId> = if !opts.character_ids.is_empty() {
         opts.character_ids.clone()
     } else if opts.use_default_character_pool {
         vec![default_character]
     } else {
         Vec::new()
+    };
+    let (has_custom, include_colorless) = if big_game_hunter_rares
+        && !has_custom
+        && eligible_ids_for_rarity_in(&character_ids, include_colorless, CardRarity::Rare, RunCardFilter::of(rs))
+            .is_empty()
+    {
+        // `BigGameHunter.ModifyCardRewardCreationOptions`: no Rare in the
+        // pools falls back to the character's own pool.
+        character_ids = vec![default_character];
+        (false, false)
+    } else {
+        (has_custom, include_colorless)
     };
     let num_cards = usize::from(opts.num_cards);
     let roll_upgrade = opts.roll_upgrade;
@@ -2940,10 +2953,13 @@ pub fn roll_card_reward_cards(
     // same seed/floor/deck — breaking same-seed deck-parity replay.
     let version = rs.game_version;
     for _ in 0..num_cards {
-        // 1. Rarity (consumes Rewards; updates the pity counter).
-        let rarity = rs
-            .card_rarity_odds
-            .roll_with_dotnet(&mut rs.rng.rewards, context);
+        // 1. Rarity (consumes Rewards; updates the pity counter). Big Game
+        // Hunter's uniform odds roll none: the pick is over the Rares.
+        let rarity = if big_game_hunter_rares {
+            sts2_core::card_rewards::RewardRarity::Rare
+        } else {
+            rs.card_rarity_odds.roll_with_dotnet(&mut rs.rng.rewards, context)
+        };
         let mut cr = reward_rarity_to_card_rarity(rarity);
         // 2. Candidates for the rolled rarity, minus already-picked.
         let candidates_of = |rs: &RunState, cr: CardRarity| -> Vec<CardId> {
@@ -2965,7 +2981,7 @@ pub fn roll_card_reward_cards(
         // moves up, Rare wrapping to Common, to the first one it has. Only a
         // long slate meets it (SealedDeck's thirty).
         for _ in 0..2 {
-            if !candidates.is_empty() {
+            if !candidates.is_empty() || big_game_hunter_rares {
                 break;
             }
             cr = match cr {
@@ -3041,6 +3057,24 @@ pub fn roll_card_reward_cards(
 
     let _ = sts2_core::run_effects::dispatch_modify_card_reward_options_late(rs, &mut cards);
     cards
+}
+
+/// C# `BigGameHunter.ModifyCardRewardCreationOptions`
+/// (`Models.Modifiers/BigGameHunter.cs`, v0.111.0 to v0.114.0): an elite
+/// encounter's card reward, unless it opts out of pool or rarity
+/// modifications, takes uniform odds filtered to Rare cards
+/// (`CardFactory.CreateForReward` then rolls no rarity and picks among the
+/// Rares; the upgrade roll stays).
+fn big_game_hunter_rares(
+    rs: &RunState,
+    opts: &sts2_core::runstate::CardRewardGenerationOptions,
+) -> bool {
+    rs.has_modifier(sts2_core::modifiers::Modifier::BigGameHunter)
+        && opts.card_creation_source == "encounter"
+        && sts2_core::card_rewards::RarityContext::from_python_str(opts.context)
+            == sts2_core::card_rewards::RarityContext::Elite
+        && opts.allow_card_pool_modifications
+        && opts.rarity_modifications_allowed()
 }
 
 /// `LastingCandy.TryModifyCardRewardOptions` (sts2-wiki v0.103.2
@@ -4440,6 +4474,45 @@ mod tests {
         let ids: std::collections::HashSet<CardId> = cards.iter().map(|c| c.card_id).collect();
         assert_eq!(ids.len(), 12, "the slate's cards are distinct");
         assert!(ids.iter().all(|id| uncommons.contains(id)));
+    }
+
+    /// Big Game Hunter: an elite fight's card reward is all Rares, with no
+    /// rarity roll; a normal fight's and an elite reward that opts out of
+    /// rarity modifications keep the rolled rarities.
+    #[test]
+    fn big_game_hunter_elite_card_rewards_are_rare() {
+        use sts2_core::modifiers::Modifier;
+        let rare = |c: &sts2_core::cards::Card| {
+            rarity_for_card_id_in(c.card_id, sts2_core::GameVersion::default())
+                == Some(CardRarity::Rare)
+        };
+        let elite = sts2_core::runstate::CardRewardGenerationOptions {
+            context: "elite",
+            num_cards: 10,
+            ..Default::default()
+        };
+        let mut rs = RunState::new();
+        rs.modifiers = vec![Modifier::BigGameHunter];
+        let cards = roll_card_reward_cards(&mut rs, elite.clone(), CharacterId::Ironclad);
+        assert_eq!(cards.len(), 10);
+        assert!(cards.iter().all(rare), "{cards:?}");
+        let pity = rs.card_rarity_odds.clone();
+        assert_eq!(pity, RunState::new().card_rarity_odds, "no rarity roll moved the pity");
+
+        let mut rs = RunState::new();
+        rs.modifiers = vec![Modifier::BigGameHunter];
+        let regular = sts2_core::runstate::CardRewardGenerationOptions { num_cards: 10, ..Default::default() };
+        let cards = roll_card_reward_cards(&mut rs, regular, CharacterId::Ironclad);
+        assert!(!cards.iter().all(rare));
+
+        let mut rs = RunState::new();
+        rs.modifiers = vec![Modifier::BigGameHunter];
+        let opted_out = sts2_core::runstate::CardRewardGenerationOptions {
+            allow_rarity_modifications: false,
+            ..elite
+        };
+        let cards = roll_card_reward_cards(&mut rs, opted_out, CharacterId::Ironclad);
+        assert!(!cards.iter().all(rare));
     }
 
     /// The upgrade short-circuit `roll_upgrade && roll_for_upgrade(...)`

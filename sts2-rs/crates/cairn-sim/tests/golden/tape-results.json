@@ -16,14 +16,29 @@
   "ascension": 7,
   "build": "v0.111.0",
   "character": "SILENT",
+  "checks": 369,
   "claimed_floor": 48,
-  "divergences": [],
+  "decisions": 103,
+  "divergences": [
+   {
+    "engine": "13",
+    "field": "relic count at room exit",
+    "floor": 22,
+    "kind": "state",
+    "recorded": "14",
+    "row": "Action_NetMoveToMapCoordAction",
+    "s": 1472
+   }
+  ],
+  "floor": 22,
+  "last_s": 1472,
   "mode": "daily + all star + sealed deck + big game hunter",
+  "plays": 381,
   "records": 3489,
   "result": "Victory",
+  "rows": 3490,
   "seed": "04_10_2026_1P",
-  "status": "skipped",
-  "why": "modifiers: ALL_STAR, SEALED_DECK, BIG_GAME_HUNTER"
+  "status": "diverged"
  },
  {
   "ascension": 7,

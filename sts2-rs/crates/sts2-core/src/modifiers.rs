@@ -31,9 +31,24 @@ pub enum Modifier {
     /// leaves the grab bags, a `?` room can be an Elite (base odds 0.1), and
     /// an unrolled Treasure's odds grow twice as fast.
     DeadlyEvents,
+    /// `BigGameHunter` (`Models.Modifiers/BigGameHunter.cs`):
+    /// `ModifyGeneratedMap` rebuilds a standard or Spoils act map with 2.5
+    /// times its Elites, placed ignoring the placement rules; an elite
+    /// fight's card reward offers only Rare cards, at uniform odds.
+    BigGameHunter,
 }
 
 impl Modifier {
+    /// Every modelled modifier.
+    pub const ALL: [Self; 6] = [
+        Self::SealedDeck,
+        Self::Flight,
+        Self::Terminal,
+        Self::AllStar,
+        Self::DeadlyEvents,
+        Self::BigGameHunter,
+    ];
+
     /// The modifier for a C# model id entry (`"SEALED_DECK"`, with or without
     /// the `MODIFIER.` prefix), or `None` for one the engine doesn't model.
     #[must_use]
@@ -44,6 +59,7 @@ impl Modifier {
             "TERMINAL" => Some(Self::Terminal),
             "ALL_STAR" => Some(Self::AllStar),
             "DEADLY_EVENTS" => Some(Self::DeadlyEvents),
+            "BIG_GAME_HUNTER" => Some(Self::BigGameHunter),
             _ => None,
         }
     }
@@ -57,6 +73,7 @@ impl Modifier {
             Self::Terminal => "TERMINAL",
             Self::AllStar => "ALL_STAR",
             Self::DeadlyEvents => "DEADLY_EVENTS",
+            Self::BigGameHunter => "BIG_GAME_HUNTER",
         }
     }
 
@@ -74,6 +91,9 @@ impl Modifier {
     }
 }
 
+/// `BigGameHunter.ModifyGeneratedMap`: the regenerated map's Elite count is
+/// `(int)Math.Round(elites * 2.5f)`, rounding half to even.
+pub const BIG_GAME_HUNTER_ELITE_SCALE: f32 = 2.5;
 /// `SealedDeck.ChooseCards`: thirty cards on offer.
 pub const SEALED_DECK_CARDS: usize = 30;
 /// `AllStar.ObtainCards`: five colorless cards.
@@ -93,7 +113,7 @@ mod tests {
         assert_eq!(Modifier::from_id("SEALED_DECK"), Some(Modifier::SealedDeck));
         assert_eq!(Modifier::from_id("DRAFT"), None);
         assert_eq!(Modifier::SealedDeck.id(), "SEALED_DECK");
-        for m in [Modifier::Flight, Modifier::Terminal, Modifier::AllStar, Modifier::DeadlyEvents] {
+        for m in Modifier::ALL {
             assert_eq!(Modifier::from_id(m.id()), Some(m));
         }
     }

@@ -8,14 +8,12 @@ use serde_json::{json, Map, Value};
 use crate::py::{get, py_str, truthy};
 use crate::tape::game_mode_name;
 
-/// Run modifiers the engine models (`replay.MODELLED_MODIFIERS`).
-pub const MODELLED_MODIFIERS: [&str; 5] = [
-    "SEALED_DECK",
-    "FLIGHT",
-    "TERMINAL",
-    "ALL_STAR",
-    "DEADLY_EVENTS",
-];
+/// Run modifiers the engine models (`replay.MODELLED_MODIFIERS`): the ids of
+/// [`sts2_core::modifiers::Modifier::ALL`].
+#[must_use]
+pub fn modelled_modifiers() -> Vec<&'static str> {
+    sts2_core::modifiers::Modifier::ALL.iter().map(|m| m.id()).collect()
+}
 
 /// `replay.unmodelled_modifiers`.
 #[must_use]
@@ -23,7 +21,7 @@ pub fn unmodelled_modifiers(mods: &Value) -> Vec<String> {
     crate::py::items(mods)
         .iter()
         .map(|m| py_str(m).rsplit('.').next().unwrap_or("").to_string())
-        .filter(|m| !MODELLED_MODIFIERS.contains(&m.as_str()))
+        .filter(|m| sts2_core::modifiers::Modifier::from_id(m).is_none())
         .collect()
 }
 

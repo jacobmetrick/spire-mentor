@@ -30,7 +30,10 @@ pub fn take_neow_option(state: &mut RunState, modifier: Modifier) {
     match modifier {
         Modifier::SealedDeck => sealed_deck_choose_cards(state),
         Modifier::AllStar => all_star_obtain_cards(state),
-        Modifier::Flight | Modifier::Terminal | Modifier::DeadlyEvents => {}
+        Modifier::Flight
+        | Modifier::Terminal
+        | Modifier::DeadlyEvents
+        | Modifier::BigGameHunter => {}
     }
 }
 

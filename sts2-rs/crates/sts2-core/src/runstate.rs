@@ -5729,9 +5729,65 @@ impl RunState {
     }
 
     pub fn modify_generated_map(&mut self, act_map: &mut crate::map::ActMap, act_index: u8) {
-        self.apply_spoils_map(act_map, act_index);
+        let spoils = self.apply_spoils_map(act_map, act_index);
         let _ = crate::run_effects::dispatch_modify_generated_map(self, act_map, act_index);
+        // Modifiers listen after the deck and the relics (`RunState.IterateHookListeners`).
+        if self.has_modifier(crate::modifiers::Modifier::BigGameHunter) {
+            self.big_game_hunter_map(act_map, act_index, spoils);
+        }
         let _ = crate::run_effects::dispatch_modify_generated_map_late(self, act_map, act_index);
+    }
+
+    /// C# `BigGameHunter.ModifyGeneratedMap` (`Models.Modifiers/BigGameHunter.cs`,
+    /// v0.111.0 to v0.114.0): counts from the generated map
+    /// (`new MapPointTypeCounts(map)`: its Unknowns and Rest Sites, the
+    /// modifiable ones only from v0.113.0; every Elite times 2.5, rounded half
+    /// to even; 3 Shops), Elites placed ignoring the rules, then a new map
+    /// of the same kind: a `StandardActMap` on a fresh `act_{n}_map` Rng, a
+    /// `SpoilsActMap` on its own `spoils_map` Rng. Any other map (Golden
+    /// Compass's golden path) is kept. `act_index` is 1-based.
+    fn big_game_hunter_map(
+        &mut self,
+        act_map: &mut crate::map::ActMap,
+        act_index: u8,
+        spoils: bool,
+    ) {
+        if self.golden_compass_act() == Some(act_index) {
+            return;
+        }
+        let counts = crate::map_generator::big_game_hunter_counts(act_map, self.game_version);
+        let num_rooms = act_map.map_length - 1;
+        let name = if spoils { "spoils_map".to_string() } else { format!("act_{act_index}_map") };
+        let mut rng =
+            crate::dotnet_rng::Rng::with_name_for(self.game_version, self.rng.seed, &name);
+        *act_map = if spoils {
+            let map = crate::map_generator::generate_spoils_act_map_with_counts(
+                self.game_version,
+                num_rooms,
+                &mut rng,
+                counts,
+            );
+            self.spoils_quest_coord = spoils_quest_point(&map);
+            map
+        } else {
+            crate::map_generator::generate_act_map_with_counts(
+                self.game_version,
+                num_rooms,
+                &mut rng,
+                false,
+                counts,
+            )
+        };
+    }
+
+    /// The act Golden Compass replaces with its golden path
+    /// (`GoldenCompass.ModifyGeneratedMap`), if any: the act it captured.
+    fn golden_compass_act(&self) -> Option<u8> {
+        if !self.owns_active_relic(crate::RelicId::GoldenCompass) {
+            return None;
+        }
+        let act = self.relic_counters.get(&crate::RelicId::GoldenCompass).copied().unwrap_or(0);
+        u8::try_from(act).ok().filter(|&a| a != 0)
     }
 
     /// The Spoils Map quest card's map hooks. While the card sits in the deck,
@@ -5742,7 +5798,7 @@ impl RunState {
     /// then records the first Treasure point in grid order (column-major,
     /// `ActMap.GetAllMapPoints`) as the quest node (`SpoilsMap.cs:63-79`).
     /// `act_index` is 1-based here.
-    fn apply_spoils_map(&mut self, act_map: &mut crate::map::ActMap, act_index: u8) {
+    fn apply_spoils_map(&mut self, act_map: &mut crate::map::ActMap, act_index: u8) -> bool {
         const SPOILS_ACT: u8 = 2;
         if act_index != SPOILS_ACT
             || !self
@@ -5750,7 +5806,7 @@ impl RunState {
                 .iter()
                 .any(|c| c.card_id == crate::cards::CardId::SpoilsMap)
         {
-            return;
+            return false;
         }
         let mut rng = self.rng.named("spoils_map");
         *act_map = crate::map_generator::generate_spoils_act_map_for(
@@ -5760,12 +5816,8 @@ impl RunState {
             self.map_ascension(),
             i32::from(act_index),
         );
-        self.spoils_quest_coord = act_map
-            .points
-            .iter()
-            .filter(|p| p.point_type == crate::map::MapPointType::Treasure)
-            .map(|p| p.coord)
-            .min_by_key(|c| (c.col, c.row));
+        self.spoils_quest_coord = spoils_quest_point(act_map);
+        true
     }
 
     /// C# `OneOffSynchronizer.TryHandleSpoilsMap` (`OneOffSynchronizer.cs:148-166`),
@@ -11395,4 +11447,14 @@ mod tests {
         assert!(RestSiteOption::Lift { lifts_done: 2 }.enabled());
         assert!(!RestSiteOption::Lift { lifts_done: 3 }.enabled());
     }
+}
+
+/// `SpoilsMap.ModifyGeneratedMapLate` (`SpoilsMap.cs:63-79`): the quest node
+/// is the first Treasure point in grid order (column-major).
+fn spoils_quest_point(map: &crate::map::ActMap) -> Option<crate::map::MapCoord> {
+    map.points
+        .iter()
+        .filter(|p| p.point_type == crate::map::MapPointType::Treasure)
+        .map(|p| p.coord)
+        .min_by_key(|c| (c.col, c.row))
 }
