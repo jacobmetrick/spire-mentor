@@ -47,16 +47,23 @@ pub fn snake(name: &str) -> String {
         }
         return out.to_uppercase();
     }
+    // Also split a one-letter word from the next (`ShipInABottle` -> `SHIP_IN_A_BOTTLE`), which
+    // save_export.snake runs together (`SHIP_IN_ABOTTLE`, an id the game doesn't know).
+    let chars: Vec<char> = name.chars().collect();
     let mut out = String::with_capacity(name.len() + 4);
-    let mut prev: Option<char> = None;
-    for ch in name.chars() {
+    for (i, &ch) in chars.iter().enumerate() {
+        let prev = i.checked_sub(1).map(|p| chars[p]);
+        let next = chars.get(i + 1);
         if ch.is_ascii_uppercase()
-            && prev.is_some_and(|p| p.is_ascii_lowercase() || p.is_ascii_digit())
+            && prev.is_some_and(|p| {
+                p.is_ascii_lowercase()
+                    || p.is_ascii_digit()
+                    || (p.is_ascii_uppercase() && next.is_some_and(char::is_ascii_lowercase))
+            })
         {
             out.push('_');
         }
         out.push(ch);
-        prev = Some(ch);
     }
     out.to_uppercase()
 }
@@ -151,6 +158,297 @@ pub fn relic_props(counters: &Map<String, Value>) -> (BTreeMap<String, Value>, V
         }
     }
     (props, gaps)
+}
+
+// ── card and relic SavedProperties (closing save_export.py's gaps) ───────
+
+fn ints(list: &[(&str, i64)]) -> Value {
+    let l: Vec<Value> = list
+        .iter()
+        .map(|(n, v)| json!({"name": n, "value": v}))
+        .collect();
+    json!({ "ints": l })
+}
+
+/// A deck card's `props` (`SerializableCard.Props`, `SavedProperties.From`): the `[SavedProperty]` values of
+/// the seven card classes that have any (v0.114.0 `Models.Cards/{Dowsing,GeneticAlgorithm,Guilty,MadScience,
+/// ShowOff,SpoilsMap,TheScythe}.cs`), in declaration order; enums are written as their ints. None for every
+/// other card (the game writes no props then).
+#[must_use]
+pub fn card_props(card: &sts2_core::cards::Card) -> Option<Value> {
+    use sts2_core::cards::{CardId, CardType, VarKey};
+    let generic = i64::from(card.combat_var(VarKey::Generic));
+    Some(match card.card_id {
+        // `RoomsEntered` (Dowsing.cs:31) and `CombatsSeen` (Guilty.cs:26): the engine counts both in the deck
+        // card's Generic slot (`RunState::tick_dowsing_quests_v0111`, `tick_guilty_after_combat_end`).
+        CardId::Dowsing => ints(&[("RoomsEntered", generic)]),
+        CardId::Guilty => ints(&[("CombatsSeen", generic)]),
+        // `CurrentBlock` = 1 + `IncreasedBlock` (GeneticAlgorithm.cs:16-56); the engine grows the deck card's
+        // base block.
+        CardId::GeneticAlgorithm => {
+            let b = i64::from(card.base_block);
+            ints(&[("CurrentBlock", b), ("IncreasedBlock", b - 1)])
+        }
+        // `CurrentDamage` = 13 + `IncreasedDamage` (TheScythe.cs:19-50), on the deck card's base damage.
+        CardId::TheScythe => {
+            let dmg = i64::from(card.base_damage);
+            ints(&[("CurrentDamage", dmg), ("IncreasedDamage", dmg - 13)])
+        }
+        // `CurrentAim` = 5 + `IncreasedAim` (ShowOff.cs:19-98); the engine folds IncreasedAim into Generic.
+        CardId::ShowOffCard => ints(&[("CurrentAim", 5 + generic), ("IncreasedAim", generic)]),
+        // `SpoilsActIndex`, set to 1 by `AfterCreated` (SpoilsMap.cs:43); the engine's quest act is the same
+        // (`apply_spoils_map`'s SPOILS_ACT 2, counted from 1).
+        CardId::SpoilsMap => ints(&[("SpoilsActIndex", 1)]),
+        // `TinkerTimeType` (order -1, AlwaysSave) and `TinkerTimeRider` (SaveIfNotTypeDefault), MadScience.cs:
+        // 111-136, packed `(mode << 4) | rider` in Generic (sts2-content `set_mad_science_variant`). The game's
+        // CardType counts None=0, Attack, Skill, Power; RiderEffect None=0, Sapping, ... as the engine's.
+        CardId::MadScience => {
+            let kind = match card.card_type {
+                CardType::Skill => 2,
+                CardType::Power => 3,
+                _ => 1,
+            };
+            let rider = generic & 0xF;
+            if rider == 0 {
+                ints(&[("TinkerTimeType", kind)])
+            } else {
+                ints(&[("TinkerTimeType", kind), ("TinkerTimeRider", rider)])
+            }
+        }
+        _ => return None,
+    })
+}
+
+/// Relics whose `[SavedProperty]` values the engine doesn't model (v0.114.0 `Models.Relics`): their props
+/// stay a gap when owned.
+const RELIC_PROPS_UNMODELLED: [(&str, &str); 11] = [
+    ("ARCHAIC_TOOTH", "StarterCard, AncientCard"),
+    ("BYRDINE", "Hair"),
+    ("BYRDPIP", "Skin"),
+    ("DUSTY_TOME", "AncientCard"),
+    (
+        "FUR_COAT",
+        "FurCoatCoordCols, FurCoatCoordRows, FurCoatCoordsSet",
+    ),
+    ("GOLDEN_COMPASS", "GoldenPathAct"),
+    ("PAELS_LEGION", "Skin"),
+    ("PAELS_TOOTH", "SerializableCards"),
+    ("PAELS_WING", "RewardsSacrificed"),
+    ("SEA_GLASS", "CharacterId"),
+    ("TOUCH_OF_OROBAS", "StarterRelic, UpgradedRelic"),
+];
+
+/// Every owned relic's `props` (`SerializableRelic.Props`) the engine can supply, and the gaps left.
+///
+/// - Counters in [`relic_prop`] (as `save_export.relic_props`), now written whenever the engine holds the
+///   counter, 0 included: the game saves them unconditionally (`[SavedProperty]` is AlwaysSave), and a spent
+///   Bone Tea or Ember Tea (CombatsLeft 0) must not load as fresh.
+/// - The other counter relics and run fields: Sword of Stone, Tea of Discourtesy, Silver Crucible, Wongo's
+///   Mystery Ticket, Winged Boots, Wuppy, Byrdpip's swoops, Fur Coat's act.
+/// - Latches: Lizard Tail, Maw Bank, Lava Rock, Silken Tress, Bath Robes, (Fake) Venerable Tea Set,
+///   Lava Lamp (false between fights).
+/// - `RelicModel.IsWax` / `IsMelted` (SaveIfNotTypeDefault: written only when true).
+#[must_use]
+pub fn relic_props_full(
+    rs: &sts2_core::runstate::RunState,
+    counters: &Map<String, Value>,
+) -> (BTreeMap<String, Value>, Vec<String>) {
+    let mut props: BTreeMap<String, Value> = BTreeMap::new();
+    let mut gaps = Vec::new();
+    let counter = |r: &str| counters.get(r).and_then(as_int);
+    for &rid in &rs.relics {
+        let name = rid.to_python_name();
+        let c = counter(name);
+        let mut ints_: Vec<(&str, i64)> = Vec::new();
+        let mut bools: Vec<(&str, bool)> = Vec::new();
+        if let Some((prop, m)) = relic_prop(name) {
+            if let Some(v) = c {
+                ints_.push((prop, m.map_or(v, |m| py_mod(v, m))));
+            }
+        }
+        match name {
+            "SWORD_OF_STONE" => ints_.push(("ElitesDefeated", c.unwrap_or(0))),
+            "TEA_OF_DISCOURTESY" => {
+                if let Some(v) = c {
+                    ints_.push(("CombatsLeft", v));
+                }
+            }
+            "SILVER_CRUCIBLE" => {
+                let v = c.unwrap_or(0);
+                ints_.push(("TimesUsed", v & 0xff));
+                ints_.push(("TreasureRoomsEntered", (v >> 8) & 0xff));
+            }
+            "WONGOS_MYSTERY_TICKET" => {
+                let v = c.unwrap_or(0);
+                // The engine's -1 marks "gave its relic", after 5 combats.
+                ints_.push(("CombatsFinished", if v < 0 { 5 } else { v }));
+                bools.push(("GaveRelic", v < 0));
+            }
+            "WINGED_BOOTS" => ints_.push(("TimesUsed", i64::from(rs.winged_boots_off_path_used))),
+            "WUPPY" => {
+                ints_.push(("CurrentHp", i64::from(rs.wuppy_current_hp())));
+                ints_.push(("MaxHp", i64::from(rs.wuppy_max_hp())));
+            }
+            "BYRDPIP" => ints_.push(("SwoopsPlayed", c.unwrap_or(0))),
+            "FUR_COAT" => {
+                if let Some(a) = rs.fur_coat_act_index {
+                    ints_.push(("FurCoatActIndex", i64::from(a)));
+                }
+            }
+            "LIZARD_TAIL" => bools.push(("WasUsed", c.unwrap_or(0) != 0)),
+            "MAW_BANK" => bools.push(("HasItemBeenBought", c.unwrap_or(0) != 0)),
+            "LAVA_ROCK" => bools.push(("HasTriggered", c.unwrap_or(0) != 0)),
+            "SILKEN_TRESS" => bools.push(("IsUsed", c.unwrap_or(0) != 0)),
+            "BATH_ROBES" => bools.push((
+                "WasUsed",
+                c.unwrap_or(0) & i64::from(sts2_core::relic_effects::v0113_event::BATH_ROBES_USED)
+                    != 0,
+            )),
+            "VENERABLE_TEA_SET" | "FAKE_VENERABLE_TEA_SET" => {
+                bools.push(("GainEnergyInNextCombat", c == Some(1)));
+            }
+            "LAVA_LAMP" => bools.push(("TookDamageThisCombat", false)),
+            _ => {}
+        }
+        if rs.wax_relics.contains(&rid) {
+            bools.push(("IsWax", true));
+        }
+        if rs.melted_relics.contains(&rid) {
+            bools.push(("IsMelted", true));
+        }
+        if let Some((_, what)) = RELIC_PROPS_UNMODELLED.iter().find(|(r, _)| *r == name) {
+            gaps.push(format!("relic props not modelled: {name} ({what})"));
+        }
+        let mut o = Map::new();
+        if !ints_.is_empty() {
+            o.insert("ints".into(), ints(&ints_)["ints"].clone());
+        }
+        if !bools.is_empty() {
+            let l: Vec<Value> = bools
+                .iter()
+                .map(|(n, v)| json!({"name": n, "value": v}))
+                .collect();
+            o.insert("bools".into(), Value::Array(l));
+        }
+        if !o.is_empty() {
+            props.insert(format!("RELIC.{name}"), Value::Object(o));
+        }
+    }
+    (props, gaps)
+}
+
+// ── per-floor player stats (PlayerMapPointHistoryEntry) ──────────────────
+
+/// What the engine shows happened to the player on one floor, the way the game's
+/// `PlayerMapPointHistoryEntry` counts it (v0.114.0 `Runs/PlayerMapPointHistoryEntry.cs`; `PlayerCmd.GainGold` /
+/// `LoseGold`, `CreatureCmd` damage, heal and max-HP changes), measured as differences between rows.
+#[derive(Debug, Clone, Default)]
+pub struct FloorStats {
+    pub gold_gained: i64,
+    pub gold_spent: i64,
+    pub gold_lost: i64,
+    pub gold_stolen: i64,
+    pub damage_taken: i64,
+    pub hp_healed: i64,
+    pub max_hp_lost: i64,
+    pub max_hp_gained: i64,
+    /// (hp, max hp, gold) after the floor's last row (`UpdatePlayerStatsInMapPointHistory`).
+    pub current: Option<(i64, i64, i64)>,
+    pub cards_gained: Vec<Value>,
+    pub cards_removed: Vec<Value>,
+    pub upgraded_cards: Vec<Value>,
+}
+
+impl FloorStats {
+    /// Add one row's change: `before` and `after` are (hp, max hp, gold); `phase` the engine's phase after
+    /// the row (a gold loss in a fight is a theft, in a shop or event a purchase).
+    pub fn add(
+        &mut self,
+        before: (i64, i64, i64),
+        after: (i64, i64, i64),
+        phase: &str,
+        row_t: &str,
+    ) {
+        let (dhp, dmax, dgold) = (after.0 - before.0, after.1 - before.1, after.2 - before.2);
+        if dgold > 0 {
+            self.gold_gained += dgold;
+        } else if dgold < 0 {
+            if phase == "combat" {
+                self.gold_stolen -= dgold;
+            } else if phase == "shop" || phase == "event" || row_t == "ShopBuy" {
+                self.gold_spent -= dgold;
+            } else {
+                self.gold_lost -= dgold;
+            }
+        }
+        // A max-HP gain raises HP with it and a loss can cut HP to the new max: neither is a heal or damage.
+        let mut hp = dhp;
+        if dmax > 0 {
+            self.max_hp_gained += dmax;
+            hp -= dmax.min(dhp.max(0));
+        } else if dmax < 0 {
+            self.max_hp_lost -= dmax;
+            hp -= dmax.max(dhp.min(0));
+        }
+        if hp > 0 {
+            self.hp_healed += hp;
+        } else {
+            self.damage_taken -= hp;
+        }
+        self.current = Some(after);
+    }
+
+    /// The history entry's `player_stats[0]`. Lists are written only when not empty
+    /// (`SaveIfNotCollectionEmptyOrNull`).
+    #[must_use]
+    pub fn to_value(&self, fallback: (Value, Value, Value)) -> Value {
+        let (hp, max_hp, gold) = match self.current {
+            Some((h, m, g)) => (json!(h), json!(m), json!(g)),
+            None => fallback,
+        };
+        let mut v = json!({
+            "player_id": 1, "current_hp": hp, "max_hp": max_hp, "current_gold": gold,
+            "gold_gained": self.gold_gained, "gold_spent": self.gold_spent, "gold_lost": self.gold_lost,
+            "gold_stolen": self.gold_stolen, "damage_taken": self.damage_taken, "hp_healed": self.hp_healed,
+            "max_hp_lost": self.max_hp_lost, "max_hp_gained": self.max_hp_gained,
+        });
+        for (k, l) in [
+            ("cards_gained", &self.cards_gained),
+            ("cards_removed", &self.cards_removed),
+            ("upgraded_cards", &self.upgraded_cards),
+        ] {
+            if !l.is_empty() {
+                v[k] = Value::Array(l.clone());
+            }
+        }
+        v
+    }
+}
+
+/// (hp, max hp, gold) as the game shows them: the fight's during combat, else the run's.
+fn vitals(d: &TapeDriver) -> (i64, i64, i64) {
+    let gold = i64::from(emit_rm::gold(&d.rm));
+    match (&d.rm.combat, d.phase()) {
+        (Some(c), "combat") => (
+            i64::from(c.player.current_hp),
+            i64::from(c.player.max_hp),
+            gold,
+        ),
+        _ => (
+            i64::from(d.rm.run_state.current_hp),
+            i64::from(d.rm.run_state.max_hp),
+            gold,
+        ),
+    }
+}
+
+/// The game's card ids of the deck as `master_deck_detailed` lists it.
+fn deck_ids(d: &TapeDriver) -> Vec<String> {
+    emit_rm::effective_master_deck_indices(&d.rm)
+        .into_iter()
+        .filter_map(|i| d.rm.run_state.master_deck.get(i))
+        .map(|c| format!("CARD.{}", game_card_id(c.card_id.to_python_name())))
+        .collect()
 }
 
 // ── difflib ──────────────────────────────────────────────────────────────
@@ -259,6 +557,12 @@ pub struct Export {
     pub relic_floor: HashMap<String, i64>,
     /// floor -> history entry built from the tape.
     pub rooms: BTreeMap<i64, Room>,
+    /// The game's card ids, aligned with `deck_floor`.
+    pub deck_ids: Vec<String>,
+    /// (hp, max hp, gold) after the last row.
+    pub last: Option<(i64, i64, i64)>,
+    /// floor -> what the engine shows happened on it.
+    pub stats: BTreeMap<i64, FloorStats>,
 }
 
 /// The hook that feeds an [`Export`] (shared with the caller, which reads the saves after the run).
@@ -296,6 +600,15 @@ impl Export {
     /// and what each floor's room was.
     pub fn step(&mut self, d: &TapeDriver, ri: usize) {
         let f = as_int(&d.res.floor).unwrap_or(0).max(1);
+        let now = vitals(d);
+        if let Some(before) = self.last {
+            self.stats
+                .entry(f)
+                .or_default()
+                .add(before, now, d.phase(), row_t(&d.j.rows[ri]));
+        }
+        self.last = Some(now);
+        let ids = deck_ids(d);
         let deck: Vec<String> = emit_rm::master_deck_detailed(&d.rm)
             .into_iter()
             .map(|(c, up)| if up { format!("{c}+") } else { c })
@@ -321,9 +634,33 @@ impl Export {
                 .map(|k| k.trim_end_matches('+').to_string())
                 .collect();
             let mut out: Vec<Option<(String, i64)>> = vec![None; deck.len()];
+            let mut kept = vec![false; self.deck_floor.len()];
+            let st = self.stats.entry(f).or_default();
             for (a, b, n) in matching_blocks(&old_keys, &new_keys) {
                 for k in 0..n {
                     out[b + k] = Some((deck[b + k].clone(), self.deck_floor[a + k].1));
+                    kept[a + k] = true;
+                    if !self.deck_floor[a + k].0.ends_with('+') && deck[b + k].ends_with('+') {
+                        st.upgraded_cards.push(json!(ids.get(b + k)));
+                    }
+                }
+            }
+            for (a, k) in kept.iter().enumerate() {
+                if !k {
+                    let mut c = json!({"id": self.deck_ids.get(a), "floor_added_to_deck": self.deck_floor[a].1});
+                    if self.deck_floor[a].0.ends_with('+') {
+                        c["current_upgrade_level"] = json!(1);
+                    }
+                    st.cards_removed.push(c);
+                }
+            }
+            for (b, o) in out.iter().enumerate() {
+                if o.is_none() {
+                    let mut c = json!({"id": ids.get(b), "floor_added_to_deck": f});
+                    if deck[b].ends_with('+') {
+                        c["current_upgrade_level"] = json!(1);
+                    }
+                    st.cards_gained.push(c);
                 }
             }
             self.deck_floor = out
@@ -332,6 +669,7 @@ impl Export {
                 .map(|(i, o)| o.unwrap_or_else(|| (deck[i].clone(), f)))
                 .collect();
         }
+        self.deck_ids = ids;
         for rid in emit_rm::relics(&d.rm) {
             self.relic_floor.entry(rid).or_insert(f);
         }
@@ -467,6 +805,14 @@ impl Export {
                     json!({"id": format!("ENCHANTMENT.{}", snake(&py_str(&e[0]))), "amount": e[1]}),
                 );
             }
+            if let Some(pr) = rm
+                .run_state
+                .master_deck
+                .get(deck.len())
+                .and_then(card_props)
+            {
+                card.insert("props".into(), pr);
+            }
             deck.push(Value::Object(card));
         }
 
@@ -474,7 +820,7 @@ impl Export {
             .as_object()
             .cloned()
             .unwrap_or_default();
-        let (props, mut gaps) = relic_props(&counters);
+        let (props, mut gaps) = relic_props_full(&rm.run_state, &counters);
         let mut relics = Vec::new();
         for rid in emit_rm::relics(rm) {
             let mut relic = Map::new();
@@ -578,8 +924,13 @@ impl Export {
                     v.clone()
                 }
             };
-            let stats = json!({"player_id": 1, "current_hp": num("Hp"), "max_hp": num("MaxHp"),
-                               "current_gold": num("Gold")});
+            // Floors the engine played get its own counts; a mid-run tape's earlier floors keep the tape's
+            // last state of the floor (save_export.py's values).
+            let stats = self.stats.get(&fl).cloned().unwrap_or_default().to_value((
+                num("Hp"),
+                num("MaxHp"),
+                num("Gold"),
+            ));
             history[au].push(
                 json!({"map_point_type": lower_snake(&mpt), "rooms": [Value::Object(room)],
                                     "player_stats": [stats]}),
@@ -629,7 +980,8 @@ impl Export {
             "current_hp": rm.run_state.current_hp, "max_hp": rm.run_state.max_hp, "gold": emit_rm::gold(rm),
             "deck": deck, "relics": relics, "potions": potions,
             "extra_fields": {},
-            "max_energy": 3,
+            // Player.MaxEnergy, the base the engine reads each turn (no build raises it).
+            "max_energy": sts2_core::combat_loop::BASE_MAX_ENERGY,
             "max_potion_slot_count": get(&p, "max_potion_slots"),
             "net_id": 1,
             "odds": {"card_rarity_odds_value": f32(get(&p, "card_rarity_odds").as_f64().unwrap_or(0.0)),
@@ -732,6 +1084,143 @@ mod tests {
         assert_eq!(snake("NEOW"), "NEOW");
         assert_eq!(snake("Act2Thing"), "ACT2_THING");
         assert_eq!(lower_snake("RestSite"), "rest_site");
+        // save_export.snake gave SHIP_IN_ABOTTLE, which the game doesn't know.
+        assert_eq!(snake("ShipInABottle"), "SHIP_IN_A_BOTTLE");
+        assert_eq!(snake("GhostInAJar"), "GHOST_IN_A_JAR");
+    }
+
+    fn card(id: sts2_core::cards::CardId) -> sts2_core::cards::Card {
+        crate::driver::ensure_engine();
+        sts2_core::build_card_for_version(id, false, sts2_core::GameVersion::V0_114_0)
+            .unwrap_or_else(|| panic!("{id:?}"))
+    }
+
+    #[test]
+    fn card_props_follow_the_saved_properties() {
+        use sts2_core::cards::{CardId, CardType, VarKey};
+        assert_eq!(card_props(&card(CardId::DefendIronclad)), None);
+        let mut ga = card(CardId::GeneticAlgorithm);
+        ga.base_block = 4;
+        assert_eq!(
+            card_props(&ga).unwrap(),
+            json!({"ints": [{"name": "CurrentBlock", "value": 4}, {"name": "IncreasedBlock", "value": 3}]})
+        );
+        let mut scythe = card(CardId::TheScythe);
+        scythe.base_damage = 16;
+        assert_eq!(
+            card_props(&scythe).unwrap()["ints"][1],
+            json!({"name": "IncreasedDamage", "value": 3})
+        );
+        let mut guilty = card(CardId::Guilty);
+        guilty.set_combat_var(VarKey::Generic, 2);
+        assert_eq!(
+            card_props(&guilty).unwrap(),
+            json!({"ints": [{"name": "CombatsSeen", "value": 2}]})
+        );
+        let mut dowsing = card(CardId::Dowsing);
+        dowsing.set_combat_var(VarKey::Generic, 1);
+        assert_eq!(card_props(&dowsing).unwrap()["ints"][0]["value"], 1);
+        let mut show = card(CardId::ShowOffCard);
+        show.set_combat_var(VarKey::Generic, 2);
+        assert_eq!(
+            card_props(&show).unwrap(),
+            json!({"ints": [{"name": "CurrentAim", "value": 7}, {"name": "IncreasedAim", "value": 2}]})
+        );
+        assert_eq!(
+            card_props(&card(CardId::SpoilsMap)).unwrap()["ints"][0],
+            json!({"name": "SpoilsActIndex", "value": 1})
+        );
+        // Power mode with the Curious rider (8): TinkerTimeType Power = 3 in the game's enum.
+        let mut mad = card(CardId::MadScience);
+        mad.card_type = CardType::Power;
+        mad.set_combat_var(VarKey::Generic, (2 << 4) | 8);
+        assert_eq!(
+            card_props(&mad).unwrap(),
+            json!({"ints": [{"name": "TinkerTimeType", "value": 3}, {"name": "TinkerTimeRider", "value": 8}]})
+        );
+        mad.set_combat_var(VarKey::Generic, 0);
+        mad.card_type = CardType::Attack;
+        assert_eq!(
+            card_props(&mad).unwrap(),
+            json!({"ints": [{"name": "TinkerTimeType", "value": 1}]})
+        );
+    }
+
+    #[test]
+    fn relic_props_cover_counters_latches_and_wax() {
+        use sts2_core::relics::RelicId;
+        let mut rs = sts2_core::runstate::RunState::new();
+        rs.relics = vec![
+            RelicId::BoneTea,
+            RelicId::LizardTail,
+            RelicId::SwordOfStone,
+            RelicId::WingedBoots,
+            RelicId::SeaGlass,
+            RelicId::Vambrace,
+        ];
+        rs.winged_boots_off_path_used = 2;
+        rs.wax_relics.insert(RelicId::Vambrace);
+        rs.melted_relics.insert(RelicId::Vambrace);
+        let c = json!({"BONE_TEA": 0, "LIZARD_TAIL": 1, "SWORD_OF_STONE": 3, "VAMBRACE": 1});
+        let (props, gaps) = relic_props_full(&rs, c.as_object().unwrap());
+        // A spent Bone Tea saves CombatsLeft 0 (save_export.py left it out, so it loaded fresh).
+        assert_eq!(
+            props["RELIC.BONE_TEA"],
+            json!({"ints": [{"name": "CombatsLeft", "value": 0}]})
+        );
+        assert_eq!(
+            props["RELIC.LIZARD_TAIL"],
+            json!({"bools": [{"name": "WasUsed", "value": true}]})
+        );
+        assert_eq!(props["RELIC.SWORD_OF_STONE"]["ints"][0]["value"], 3);
+        assert_eq!(props["RELIC.WINGED_BOOTS"]["ints"][0]["value"], 2);
+        assert_eq!(
+            props["RELIC.VAMBRACE"],
+            json!({"bools": [{"name": "IsWax", "value": true}, {"name": "IsMelted", "value": true}]})
+        );
+        assert!(!props.contains_key("RELIC.SEA_GLASS"));
+        assert_eq!(gaps, ["relic props not modelled: SEA_GLASS (CharacterId)"]);
+    }
+
+    #[test]
+    fn floor_stats_split_gold_and_hp() {
+        let mut st = FloorStats::default();
+        st.add(
+            (50, 70, 100),
+            (40, 70, 100),
+            "combat",
+            "Action_NetPlayCardAction",
+        );
+        st.add(
+            (40, 70, 100),
+            (40, 70, 80),
+            "combat",
+            "Action_NetEndPlayerTurnAction",
+        );
+        st.add((40, 70, 80), (40, 70, 120), "rewards", "RewardClaim");
+        st.add((40, 70, 120), (40, 70, 45), "shop", "ShopBuy");
+        st.add((40, 70, 45), (47, 77, 45), "event", "Choice"); // max HP +7 raises HP 7: no heal
+        st.add((47, 77, 45), (60, 77, 45), "rest_site", "RestOption");
+        st.add((60, 77, 45), (60, 75, 45), "event", "Choice");
+        assert_eq!(
+            (
+                st.damage_taken,
+                st.hp_healed,
+                st.max_hp_gained,
+                st.max_hp_lost
+            ),
+            (10, 13, 7, 2)
+        );
+        assert_eq!(
+            (st.gold_gained, st.gold_spent, st.gold_stolen, st.gold_lost),
+            (40, 75, 20, 0)
+        );
+        let v = st.to_value((json!(0), json!(0), json!(0)));
+        assert_eq!(
+            (&v["current_hp"], &v["max_hp"], &v["current_gold"]),
+            (&json!(60), &json!(75), &json!(45))
+        );
+        assert!(v.get("cards_gained").is_none());
     }
 
     #[test]
