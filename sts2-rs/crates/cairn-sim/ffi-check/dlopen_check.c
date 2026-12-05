@@ -63,11 +63,12 @@ int main(int argc, char **argv) {
     char *p = req + sprintf(req, "{\"rows\":\"");
     for (long i = 0; i < n; i++) {
         unsigned char c = (unsigned char)rows[i];
-        if (c == '"' || c == '\') { *p++ = '\'; *p++ = (char)c; }
-        else if (c == '\n') { *p++ = '\'; *p++ = 'n'; }
-        else if (c == '\r') { *p++ = '\'; *p++ = 'r'; }
-        else if (c == '\t') { *p++ = '\'; *p++ = 't'; }
-        else if (c < 0x20) p += sprintf(p, "\u%04x", c);
+        /* 0x5c is the backslash, spelled as a number so no escaping layer can eat it. */
+        if (c == '"' || c == 0x5c) { *p++ = 0x5c; *p++ = (char)c; }
+        else if (c == 0x0a) { *p++ = 0x5c; *p++ = 'n'; }
+        else if (c == 0x0d) { *p++ = 0x5c; *p++ = 'r'; }
+        else if (c == 0x09) { *p++ = 0x5c; *p++ = 't'; }
+        else if (c < 0x20) { *p++ = 0x5c; p += sprintf(p, "u%04x", c); }
         else *p++ = (char)c;
     }
     sprintf(p, "\",\"floor\":%d,\"game_version\":\"%s\"}", atoi(argv[3]), argv[4]);

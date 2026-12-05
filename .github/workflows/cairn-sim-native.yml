@@ -115,6 +115,8 @@ jobs:
           mkdir -p ../out
           lipo -create -output ../out/libcairn_sim.dylib \
             target/aarch64-apple-darwin/pyext/libcairn_sim.dylib target/x86_64-apple-darwin/pyext/libcairn_sim.dylib
+          # An ad-hoc signature on both slices (arm64 code must carry one to run); not a Developer ID.
+          codesign --force --sign - ../out/libcairn_sim.dylib
           echo "$GITHUB_SHA" > ../out/commit.txt
       - name: exports, architectures, install name, minimum macOS
         run: |
