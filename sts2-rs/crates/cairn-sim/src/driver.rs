@@ -914,6 +914,32 @@ impl TapeDriver {
         Ok(out)
     }
 
+    /// The `stable_idx` of every card in [`Self::piles`], read off the engine: a card's uid, and the master
+    /// deck's synthetic 0..n (`emit::combat_state_to_value` lists it as a pile too). Building the piles' card
+    /// dicts (cost and damage previews per card) for this, on every row of a fight, was most of a replay.
+    fn pile_sids(&self) -> R<Vec<i64>> {
+        let Some(c) = &self.rm.combat else {
+            return err(
+                "TypeError",
+                "argument 'state': 'NoneType' object cannot be converted to 'CombatState'",
+            );
+        };
+        let p = &c.player;
+        let mut sids: Vec<i64> = [
+            &p.draw[..],
+            &p.discard[..],
+            &p.hand[..],
+            &p.exhaust[..],
+            &p.play[..],
+        ]
+        .into_iter()
+        .flatten()
+        .map(|u| i64::from(i32::try_from(u.get()).unwrap_or(0)))
+        .collect();
+        sids.extend((0..c.master_deck.len()).map(|i| i64::from(i32::try_from(i).unwrap_or(0))));
+        Ok(sids)
+    }
+
     fn max_sid(&self) -> Option<i64> {
         self.num_of
             .keys()
@@ -940,12 +966,7 @@ impl TapeDriver {
 
     /// Cards made during the fight get the next numbers, in creation order.
     fn number_new_cards(&mut self) -> R {
-        let piles = self.piles()?;
-        let mut sids: Vec<i64> = piles
-            .values()
-            .flatten()
-            .filter_map(|c| as_int(get(c, "stable_idx")))
-            .collect();
+        let mut sids = self.pile_sids()?;
         sids.sort_unstable();
         for sid in sids {
             if !self.num_of.contains_key(&NumKey::Sid(sid)) {
