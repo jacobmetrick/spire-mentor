@@ -10,11 +10,15 @@
 //! - [`history`]: the mid-run fast-forward from a run history
 //! - [`run_all`]: `tape_run_all.py`'s selection and result rows
 //! - [`py`]: the Python semantics the comparisons rely on
+//! - [`save`]: `save_export.py`, the game save at a map move
+//! - [`seek`]: `seek.py`, hand-off points and the seek shared by the CLI and the C ABI
 
 pub mod driver;
 pub mod history;
 pub mod py;
 pub mod run_all;
+pub mod save;
+pub mod seek;
 pub mod tape;
 
 use std::path::Path;
