@@ -207,7 +207,7 @@ pub const MCTS_DATA_INPUTS: [(&str, &str); 6] = [
 /// (the PPO trainer's guard, `wheel-venv.sh`'s keep-the-PGO-wheel path). The
 /// sts2-py test `engine_crates_are_what_sts2_rs_links` checks the list against
 /// `cargo metadata`, so a new dependency cannot be left out again.
-pub const ENGINE_CRATES: [&str; 11] = [
+pub const ENGINE_CRATES: [&str; 12] = [
     "sts2-core",
     "sts2-content",
     "sts2-mcts",
@@ -219,6 +219,7 @@ pub const ENGINE_CRATES: [&str; 11] = [
     "sts2-e2e",
     "sts2-workbench",
     "sts2-advisor",
+    "cairn-sim",
 ];
 
 /// The out-of-`src` inputs of engine crate `krate`, as `(label, path relative

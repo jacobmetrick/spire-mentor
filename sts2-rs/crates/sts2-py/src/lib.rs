@@ -105,6 +105,8 @@ pub mod ppo_policy;
 pub mod ppo_wire;
 pub mod run_manager;
 pub mod state_dict;
+/// `sts2_rs.TapeDriver`: Cairn's tape driver (`cairn-sim`) stepped from Python.
+pub mod tape_driver;
 
 pub use crate::run_manager::PyRunManager;
 
@@ -3078,6 +3080,7 @@ fn src_hash() -> String {
         sts2_e2e::SRC_HASH,
         sts2_workbench::SRC_HASH,
         sts2_advisor::SRC_HASH,
+        cairn_sim::SRC_HASH,
         env!("STS2_WORKSPACE_HASH"),
     ])
 }
@@ -3973,6 +3976,7 @@ pub fn sts2_rs(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyCombatState>()?;
     m.add_class::<PyMcts>()?;
     m.add_class::<crate::run_manager::PyRunManager>()?;
+    tape_driver::register(m)?;
     m.add_class::<crate::heuristic_agent::PyHeuristicRunAgent>()?;
     m.add_class::<crate::mcts_combat_agent::PyMctsCombatAgent>()?;
     m.add_class::<crate::mcts_combat_agent::PyTurnPlanRootFilter>()?;
