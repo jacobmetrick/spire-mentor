@@ -129,12 +129,12 @@ fn character_name(c: &str) -> String {
 
 /// Tape RNG counter names -> the engine's `rng_counters()` names. Shuffle and MonsterAi advance inside
 /// combat at different points than the boundary snapshot; skipped.
-const RUN_RNG: [(&str, &str); 3] = [
+pub const RUN_RNG: [(&str, &str); 3] = [
     ("UpFront", "up_front"),
     ("Niche", "niche"),
     ("TreasureRoomRelics", "treasure_room_relics"),
 ];
-const PLAYER_RNG: [(&str, &str); 3] = [
+pub const PLAYER_RNG: [(&str, &str); 3] = [
     ("Rewards", "rewards"),
     ("Shops", "shops"),
     ("Transformations", "transformations"),
@@ -211,6 +211,10 @@ pub struct TapeDriver {
     /// The run history for a tape that starts mid-run (history_start.py reads it from the game's folders).
     pub history: Option<Value>,
     pub hooks: Option<Box<dyn DriverHooks>>,
+    /// The next row [`TapeDriver::advance`] steps (rows start at 1: row 0 is the header).
+    pub next: usize,
+    /// The run has stopped: every row stepped, or a divergence or error ended it.
+    pub done: bool,
 }
 
 impl std::fmt::Debug for TapeDriver {
@@ -320,6 +324,8 @@ impl TapeDriver {
             sphere_floor: Value::Null,
             history,
             hooks: None,
+            next: 1,
+            done: false,
         })
     }
 
@@ -573,45 +579,59 @@ impl TapeDriver {
     // ── run (replay.Driver.run) ───────────────────────────────────────
     /// `self.run()`.
     pub fn run(&mut self) -> &RunResult {
-        for i in 1..self.j.rows.len() {
-            self.i = i;
-            self.row = Some(i);
-            self.res.floor = get(&self.j.rows[i], "floor").clone();
-            self.res.last_s = get(&self.j.rows[i], "s").clone();
-            let mut r = self.step(i);
-            if r.is_ok() {
-                if let Some(mut h) = self.hooks.take() {
-                    r = h.after_step(self, i);
-                    self.hooks = Some(h);
-                }
-            }
-            match r {
-                Ok(()) => {}
-                Err(Stop::Div(d)) => {
-                    self.res.divergences.push(describe(&d));
-                    if self.res.divergences.len() > self.keep_going {
-                        self.res.status = "diverged".into();
-                        return &self.res;
-                    }
-                }
-                Err(Stop::Error(name, msg)) => {
-                    self.res.status = "error".into();
-                    self.res.divergences.push(json!({
-                        "floor": self.res.floor, "s": self.res.last_s, "kind": "error", "field": name,
-                        "recorded": cut(&msg, 200), "engine": "(cairn-sim)",
-                    }));
-                    return &self.res;
-                }
-                Err(Stop::Captured) => return &self.res,
-            }
-        }
-        self.res.status = if self.res.divergences.is_empty() {
-            "end"
-        } else {
-            "diverged"
-        }
-        .into();
+        while self.advance() {}
         &self.res
+    }
+
+    /// Step the next row, as one turn of `run`'s loop; false once the run has stopped (the tape ended, or a
+    /// divergence past `keep_going` or an error ended it), with `res.status` final.
+    pub fn advance(&mut self) -> bool {
+        if self.done {
+            return false;
+        }
+        if self.next >= self.j.rows.len() {
+            self.res.status = if self.res.divergences.is_empty() {
+                "end"
+            } else {
+                "diverged"
+            }
+            .into();
+            self.done = true;
+            return false;
+        }
+        let i = self.next;
+        self.next += 1;
+        self.i = i;
+        self.row = Some(i);
+        self.res.floor = get(&self.j.rows[i], "floor").clone();
+        self.res.last_s = get(&self.j.rows[i], "s").clone();
+        let mut r = self.step(i);
+        if r.is_ok() {
+            if let Some(mut h) = self.hooks.take() {
+                r = h.after_step(self, i);
+                self.hooks = Some(h);
+            }
+        }
+        match r {
+            Ok(()) => {}
+            Err(Stop::Div(d)) => {
+                self.res.divergences.push(describe(&d));
+                if self.res.divergences.len() > self.keep_going {
+                    self.res.status = "diverged".into();
+                    self.done = true;
+                }
+            }
+            Err(Stop::Error(name, msg)) => {
+                self.res.status = "error".into();
+                self.res.divergences.push(json!({
+                    "floor": self.res.floor, "s": self.res.last_s, "kind": "error", "field": name,
+                    "recorded": cut(&msg, 200), "engine": "(cairn-sim)",
+                }));
+                self.done = true;
+            }
+            Err(Stop::Captured) => self.done = true,
+        }
+        !self.done
     }
 
     // ── state anchors ─────────────────────────────────────────────────
@@ -899,7 +919,7 @@ impl TapeDriver {
     }
 
     /// The combat's card piles (`state_to_dict(...)["deck"]`'s lists of card dicts), by pile name.
-    fn piles(&self) -> R<BTreeMap<String, Vec<Value>>> {
+    pub fn piles(&self) -> R<BTreeMap<String, Vec<Value>>> {
         let sd = self.state_dict()?;
         let mut out = BTreeMap::new();
         if let Some(deck) = get(&sd, "deck").as_object() {

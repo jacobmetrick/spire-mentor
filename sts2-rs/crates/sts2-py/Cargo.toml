@@ -76,6 +76,8 @@ sts2-content = { workspace = true }
 # and JSON dialects cannot drift apart.
 sts2-wire = { workspace = true }
 sts2-mcts = { path = "../sts2-mcts", version = "0.0.1" }
+# Cairn's tape driver, stepped from Python as `sts2_rs.TapeDriver` (src/tape_driver.rs).
+cairn-sim = { path = "../cairn-sim" }
 # Issue #15 / bead sts2-rs-cg5ci: runtime recompute of the engine source hash
 # (`sts2_rs.recompute_src_hash`) + the aggregate combine for `sts2_rs.src_hash`.
 sts2-srchash = { path = "../sts2-srchash" }

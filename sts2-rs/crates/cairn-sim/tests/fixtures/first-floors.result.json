@@ -1,0 +1,15 @@
+{
+ "ascension": 1,
+ "build": "v0.114.0",
+ "character": "IRONCLAD",
+ "checks": 107,
+ "decisions": 31,
+ "divergences": [],
+ "floor": 7,
+ "last_s": 151,
+ "mode": "standard",
+ "plays": 26,
+ "rows": 99,
+ "seed": "0QMW9DE588F4",
+ "status": "end"
+}

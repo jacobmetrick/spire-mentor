@@ -25,6 +25,10 @@ pub mod tape;
 
 use std::path::Path;
 
+/// This crate's source-content hash (`sts2_srchash`), folded into `sts2_rs.src_hash()` like
+/// `sts2_core::SRC_HASH`.
+pub const SRC_HASH: &str = env!("CAIRN_SIM_SRC_HASH");
+
 use serde_json::Value;
 
 /// Replay one tape (with the run history of a mid-run tape) and return `Result.__dict__`.

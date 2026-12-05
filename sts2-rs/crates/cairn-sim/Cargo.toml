@@ -20,6 +20,11 @@ crate-type = ["rlib", "cdylib"]
 name = "cairn-sim"
 path = "src/main.rs"
 
+[build-dependencies]
+# `SRC_HASH`: linked into `sts2_rs` (its `TapeDriver`), so part of its content identity
+# (`sts2_srchash::ENGINE_CRATES`).
+sts2-srchash = { path = "../sts2-srchash" }
+
 [dependencies]
 sts2-core = { workspace = true }
 sts2-content = { workspace = true }
