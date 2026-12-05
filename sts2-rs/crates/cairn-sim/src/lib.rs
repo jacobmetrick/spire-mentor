@@ -6,6 +6,7 @@
 //! `cairn-sim replay TAPE` prints the same result JSON as `tape_replay.py`.
 //!
 //! - [`tape`]: `load`, `undo_to_save`
+//! - [`console`]: the recorded dev console commands
 //! - [`driver`]: `TapeDriver` (with `replay.Driver`'s helpers), and the hook points a save writer uses
 //! - [`history`]: the mid-run fast-forward from a run history
 //! - [`run_all`]: `tape_run_all.py`'s selection and result rows
@@ -14,6 +15,7 @@
 //! - [`seek`]: `seek.py`, hand-off points and the seek shared by the CLI and the C ABI
 //! - [`ffi`]: the C ABI (`cairn_sim_call`, `cairn_sim_free`)
 
+pub mod console;
 pub mod driver;
 pub mod ffi;
 pub mod history;

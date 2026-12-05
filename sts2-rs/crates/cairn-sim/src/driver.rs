@@ -1132,30 +1132,23 @@ impl TapeDriver {
         }
     }
 
-    /// A dev console command (record kind 15). Only `gold` is modelled; any other run-changing one stops the
-    /// replay by name.
+    /// A dev console command (record kind 15). Only the ones that change the run matter; [`crate::console`]
+    /// applies them, and one it can't model stops the replay by name.
     fn on_console_command(&mut self, r: &Value) -> R {
         let f = get(r, "fields");
         if !truthy(get(f, "ChangesRun")) {
             return Ok(());
         }
-        let command = get(f, "Command").as_str().unwrap_or("").to_lowercase();
-        let args = items(get(f, "Args"));
-        let a0 = args.first().map(py_str).unwrap_or_default();
-        let amount = a0.trim_start_matches('-');
-        if command == "gold" && !amount.is_empty() && amount.chars().all(|c| c.is_ascii_digit()) {
-            // The game gains the amount (PlayerCmd.GainGold); no gain-gold hooks run here.
-            let delta: i64 = a0.parse().unwrap_or(0);
-            let gold = (i64::from(emit_rm::gold(&self.rm)) + delta).max(0);
-            self.rm.debug_set_player(None, None, Some(gold as i32));
-            Ok(())
-        } else {
-            Err(self.diverge(
+        let command = get(f, "Command").as_str().unwrap_or("");
+        let args: Vec<String> = items(get(f, "Args")).iter().map(py_str).collect();
+        match crate::console::apply(self, command, &args)? {
+            None => Ok(()),
+            Some(why) => Err(self.diverge(
                 "unsupported",
                 "console command",
                 get(f, "Line"),
-                "not modelled",
-            ))
+                format!("not modelled: {why}"),
+            )),
         }
     }
 
