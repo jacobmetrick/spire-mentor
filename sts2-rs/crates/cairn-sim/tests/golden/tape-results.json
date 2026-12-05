@@ -21,85 +21,55 @@
   "ascension": 7,
   "build": "v0.111.0",
   "character": "SILENT",
-  "checks": 369,
+  "checks": 830,
   "claimed_floor": 48,
-  "decisions": 103,
-  "divergences": [
-   {
-    "engine": "13",
-    "field": "relic count at room exit",
-    "floor": 22,
-    "kind": "state",
-    "recorded": "14",
-    "row": "Action_NetMoveToMapCoordAction",
-    "s": 1472
-   }
-  ],
-  "floor": 22,
-  "last_s": 1472,
+  "decisions": 258,
+  "divergences": [],
+  "floor": 48,
+  "last_s": 3488,
   "mode": "daily + all star + sealed deck + big game hunter",
-  "plays": 381,
+  "plays": 1021,
   "records": 3489,
   "result": "Victory",
   "rows": 3490,
   "seed": "04_10_2026_1P",
-  "status": "diverged"
+  "status": "end"
  },
  {
   "ascension": 7,
   "build": "v0.111.0",
   "character": "NECROBINDER",
-  "checks": 426,
+  "checks": 761,
   "claimed_floor": 48,
-  "decisions": 116,
-  "divergences": [
-   {
-    "engine": "[]",
-    "field": "potions at room exit",
-    "floor": 28,
-    "kind": "state",
-    "recorded": "[\"DEXTERITYPOTION\", \"SKILLPOTION\"]",
-    "row": "Action_NetMoveToMapCoordAction",
-    "s": 1326
-   }
-  ],
-  "floor": 28,
-  "last_s": 1326,
+  "decisions": 197,
+  "divergences": [],
+  "floor": 48,
+  "last_s": 2534,
   "mode": "daily + draft + hoarder + midas",
-  "plays": 244,
+  "plays": 501,
   "records": 2535,
   "result": "Victory",
   "rows": 2536,
   "seed": "05_10_2026_1P",
-  "status": "diverged"
+  "status": "end"
  },
  {
   "ascension": 0,
   "build": "v0.111.0",
   "character": "IRONCLAD",
-  "checks": 846,
+  "checks": 876,
   "claimed_floor": 48,
-  "decisions": 277,
-  "divergences": [
-   {
-    "engine": "[\"DUPLICATOR\", \"ENERGYPOTION\", \"GIGANTIFICATIONPOTION\", \"STRENGTHPOTION\"]",
-    "field": "potions at room exit",
-    "floor": 47,
-    "kind": "state",
-    "recorded": "[\"DUPLICATOR\", \"ENERGYPOTION\", \"GIGANTIFICATIONPOTION\", \"STRENGTHPOTION\", \"STRENGTHPOTION\"]",
-    "row": "Action_NetMoveToMapCoordAction",
-    "s": 2633
-   }
-  ],
-  "floor": 47,
-  "last_s": 2633,
+  "decisions": 290,
+  "divergences": [],
+  "floor": 48,
+  "last_s": 2786,
   "mode": "daily + flight + insanity + midas",
-  "plays": 390,
+  "plays": 418,
   "records": 2787,
   "result": "Victory",
   "rows": 2770,
   "seed": "07_10_2026_1P",
-  "status": "diverged"
+  "status": "end"
  },
  {
   "ascension": 1,
@@ -154,29 +124,19 @@
   "ascension": 5,
   "build": "v0.111.0",
   "character": "SILENT",
-  "checks": 331,
+  "checks": 824,
   "claimed_floor": 48,
-  "decisions": 102,
-  "divergences": [
-   {
-    "engine": "[\"POISONED_STAB\", \"PREDATOR\", \"CHARGE_BATTERY\"]",
-    "field": "card reward pick",
-    "floor": 19,
-    "kind": "decision",
-    "recorded": "\"FTL\"",
-    "row": "RewardClaim",
-    "s": 1118
-   }
-  ],
-  "floor": 19,
-  "last_s": 1118,
+  "decisions": 308,
+  "divergences": [],
+  "floor": 48,
+  "last_s": 3493,
   "mode": "daily + character cards + draft + big game hunter",
-  "plays": 264,
+  "plays": 897,
   "records": 3494,
   "result": "Victory",
   "rows": 3495,
   "seed": "10_10_2026_1P",
-  "status": "diverged"
+  "status": "end"
  },
  {
   "ascension": 5,
@@ -303,29 +263,19 @@
   "ascension": 0,
   "build": "v0.111.0",
   "character": "NECROBINDER",
-  "checks": 207,
+  "checks": 805,
   "claimed_floor": 48,
-  "decisions": 43,
-  "divergences": [
-   {
-    "engine": "[\"SWIFTPOTION\"]",
-    "field": "potions at room exit",
-    "floor": 13,
-    "kind": "state",
-    "recorded": "[\"BONEBREW\", \"POTIONOFDOOM\", \"SWIFTPOTION\"]",
-    "row": "Action_NetMoveToMapCoordAction",
-    "s": 745
-   }
-  ],
-  "floor": 13,
-  "last_s": 745,
+  "decisions": 176,
+  "divergences": [],
+  "floor": 48,
+  "last_s": 3929,
   "mode": "daily + insanity + specialized + murderous",
-  "plays": 123,
+  "plays": 756,
   "records": 3930,
   "result": "Victory",
   "rows": 3931,
   "seed": "21_10_2026_1P",
-  "status": "diverged"
+  "status": "end"
  },
  {
   "ascension": 3,
@@ -457,29 +407,19 @@
   "ascension": 4,
   "build": "v0.111.0",
   "character": "REGENT",
-  "checks": 465,
+  "checks": 851,
   "claimed_floor": 48,
-  "decisions": 143,
-  "divergences": [
-   {
-    "engine": "[\"COSMICCONCOCTION\", \"DEXTERITYPOTION\"]",
-    "field": "potions at room exit",
-    "floor": 27,
-    "kind": "state",
-    "recorded": "[\"COSMICCONCOCTION\", \"CUREALL\", \"DEXTERITYPOTION\", \"DEXTERITYPOTION\"]",
-    "row": "Action_NetMoveToMapCoordAction",
-    "s": 1530
-   }
-  ],
-  "floor": 27,
-  "last_s": 1530,
+  "decisions": 275,
+  "divergences": [],
+  "floor": 48,
+  "last_s": 2996,
   "mode": "daily + draft + flight + terminal",
-  "plays": 271,
+  "plays": 584,
   "records": 2997,
   "result": "Victory",
   "rows": 2991,
   "seed": "29_09_2026_1P",
-  "status": "diverged"
+  "status": "end"
  },
  {
   "ascension": 1,

@@ -1617,8 +1617,7 @@ impl TapeDriver {
             self.grant_choice(&idxs)?;
         } else if typ == "Index"
             && matches!(self.phase(), "rewards" | "card_reward")
-            && !self.card_claim_follows()
-            && self.sacrifice_pick(&idxs)?
+            && self.card_alternative_pick(&idxs)?
         {
         } else if typ == "Index" && self.phase() == "card_reward" && !self.card_claim_follows() {
             // An event's card pick (Brain Leech's Share Knowledge): the game logs only the index, no claim.
@@ -1631,27 +1630,89 @@ impl TapeDriver {
         Ok(())
     }
 
-    /// Pael's Wing: a card reward's index past its cards, with no card claimed, is the sacrifice button.
-    fn sacrifice_pick(&mut self, idxs: &[Value]) -> R<bool> {
-        if idxs.len() != 1 || !self.relics().iter().any(|x| flat(x) == "PAELSWING") {
+    /// A card reward's index past its cards picks one of its alternatives, which the game lists as Skip, then
+    /// Driftwood's reroll, then Pael's Wing's sacrifice (CardRewardAlternative.Generate, CardReward.OnSelect:
+    /// index = cards + alternative). Reroll keeps the screen open; the pick from the new cards follows.
+    fn card_alternative_pick(&mut self, idxs: &[Value]) -> R<bool> {
+        let relics = self.relics();
+        let wing = relics.iter().any(|x| flat(x) == "PAELSWING");
+        let drift = relics.iter().any(|x| flat(x) == "DRIFTWOOD");
+        if idxs.len() != 1 || !(wing || drift) {
             return Ok(false);
         }
+        let i = as_int(&idxs[0]).unwrap_or(0);
+        let mut alts = vec!["skip"];
+        if drift {
+            alts.push("reroll_card_reward");
+        }
+        if wing {
+            alts.push("sacrifice_card_reward");
+        }
+        // The alternative at index i of a reward of n cards; Skip (or a card) leaves it to the claim rows.
+        let alt_at = |n: i64| -> Option<&'static str> {
+            usize::try_from(i - n).ok().and_then(|k| alts.get(k).copied()).filter(|a| *a != "skip")
+        };
         if self.phase() == "rewards" {
-            let entry = self
+            // Of several card rewards, the one picked from (when a pick from another follows) doesn't offer
+            // the next claimed card.
+            let n_of = |e: &Value| items(get(e, "options")).len() as i64;
+            let next = self.next_card_claim();
+            let offers = |e: &Value, w: &str| {
+                items(get(e, "options")).iter().any(|o| card_key(&py_str(o)).0 == w)
+            };
+            let cards: Vec<Value> = self
                 .reward_screen_entries()
                 .into_iter()
-                .find(|x| get(x, "type").as_str() == Some("card"));
+                .filter(|x| get(x, "type").as_str() == Some("card") && alt_at(n_of(x)).is_some())
+                .collect();
+            let entry = cards
+                .iter()
+                .find(|e| next.as_deref().is_none_or(|w| !offers(e, w)))
+                .or(cards.first())
+                .cloned();
             let Some(entry) = entry else { return Ok(false) };
             self.take(json!({"action": "take_reward", "idx": get(&entry, "index")}))?;
         }
         let n = items(&emit_rm::card_reward_options(&self.rm)).len() as i64;
-        let sac = json!({"action": "sacrifice_card_reward"});
-        if as_int(&idxs[0]).unwrap_or(0) < n || !contains(&self.actions(), &sac) {
-            return Ok(false);
+        let skip = i == n && self.phase() == "card_reward" && !self.card_claim_follows();
+        if skip {
+            // Skip after a reroll, its claim row logged after the move.
+            self.take(json!({"action": "pick_card_reward", "idx": null}))?;
+            self.res.decisions += 1;
+            return Ok(true);
         }
-        self.take(sac)?;
+        let Some(alt) = alt_at(n) else { return Ok(false) };
+        let act = json!({"action": alt});
+        // The engine offers the reroll only with this host flag on (parity mode leaves it off).
+        self.rm.run_state.card_reward_reroll = true;
+        let acts = self.actions();
+        let r = if contains(&acts, &act) {
+            self.take(act)
+        } else {
+            Err(self.diverge("decision", "card reward alternative", act, acts))
+        };
+        self.rm.run_state.card_reward_reroll = false;
+        r?;
         self.res.decisions += 1;
         Ok(true)
+    }
+
+    /// The card of the next card RewardClaim before the player leaves the room.
+    fn next_card_claim(&self) -> Option<String> {
+        for x in self.rows_from(self.i + 1) {
+            if matches!(
+                t(x),
+                "Action_NetMoveToMapCoordAction" | "Boundary_RoomExit" | "Action_NetVoteForMapCoordAction"
+            ) {
+                return None;
+            }
+            let f = get(x, "fields");
+            if t(x) == "RewardClaim" && get(f, "Type").as_str() == Some("Card") && !truthy(get(f, "Skipped")) {
+                let m = short_v(get(f, "Model"));
+                return (!m.is_empty()).then(|| card_key(&m).0);
+            }
+        }
+        None
     }
 
     /// Whether a card RewardClaim follows before the player leaves the room.
@@ -2107,6 +2168,9 @@ impl TapeDriver {
     }
 
     fn on_action_net_discard_potion_game_action(&mut self, r: &Value) -> R {
+        if self.next_potion_claim().is_some() {
+            self.rest_before_rewards()?; // making room for Tiny Mailbox's potions, logged before the heal
+        }
         let game_slot = get(get(r, "action"), "potionSlotIndex").clone();
         let slot = self.engine_slot(&game_slot)?;
         self.clear_belt_slot(&game_slot)?; // the game names the slot; sync_belt can't tell copies apart
@@ -2171,6 +2235,34 @@ impl TapeDriver {
         Ok(())
     }
 
+    /// Tiny Mailbox: a rest-site heal's potion rewards (and a discard making room for them) are logged before
+    /// the RestOption row. At a rest site, take the room's RestOption first; its heal opens the rewards.
+    fn rest_before_rewards(&mut self) -> R {
+        if self.phase() != "rest_site" {
+            return Ok(());
+        }
+        let nxt = self
+            .rows_from(self.i + 1)
+            .iter()
+            .take_while(|x| {
+                !matches!(
+                    t(x),
+                    "Action_NetMoveToMapCoordAction"
+                        | "Boundary_RoomExit"
+                        | "Action_NetVoteForMapCoordAction"
+                )
+            })
+            .find(|x| t(x) == "RestOption")
+            .cloned();
+        if let Some(nxt) = nxt {
+            if !self.consumed.contains(&s_of(&nxt)) {
+                self.consumed.insert(s_of(&nxt));
+                self.take_rest_option(&nxt)?;
+            }
+        }
+        Ok(())
+    }
+
     fn on_reward_claim(&mut self, r: &Value) -> R {
         let f = get(r, "fields");
         let typ = get(f, "Type").as_str().unwrap_or("").to_string();
@@ -2179,6 +2271,7 @@ impl TapeDriver {
         if self.consumed.contains(&s_of(r)) {
             return Ok(());
         }
+        self.rest_before_rewards()?;
         if self.phase() == "shop" && !skipped {
             // A relic whose pickup offers rewards (Cauldron's potions): the claims are logged before the purchase.
             let nxt = self
@@ -2409,6 +2502,10 @@ impl TapeDriver {
         if self.consumed.contains(&s_of(r)) {
             return Ok(());
         }
+        self.take_rest_option(r)
+    }
+
+    fn take_rest_option(&mut self, r: &Value) -> R {
         let f = get(r, "fields");
         self.choose_rest(&py_str(get(f, "Option")).to_uppercase())?;
         if truthy(get(f, "DeckIndices")) && self.any_deck_verb() {
