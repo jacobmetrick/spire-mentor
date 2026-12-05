@@ -1,0 +1,30 @@
+[package]
+name = "cairn-sim"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Cairn tape driver: replays a converted SPGN tape through the engine (port of mentor-accuracy's tape_replay.py)."
+publish = false
+
+[lints]
+workspace = true
+
+[lib]
+name = "cairn_sim"
+path = "src/lib.rs"
+crate-type = ["rlib", "cdylib"]
+
+[[bin]]
+name = "cairn-sim"
+path = "src/main.rs"
+
+[dependencies]
+sts2-core = { workspace = true }
+sts2-content = { workspace = true }
+sts2-wire = { workspace = true }
+sts2-mcts = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+smallvec = { workspace = true }

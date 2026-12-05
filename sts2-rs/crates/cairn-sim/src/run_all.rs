@@ -1,0 +1,235 @@
+//! Every usable tape, deduped by seed: a port of mentor-accuracy's `tape_run_all.py` (selection rules and the
+//! `tape-results.json` rows). The headers come from tape-convert's `inventory` output, one JSON per line.
+
+use std::path::Path;
+
+use serde_json::{json, Map, Value};
+
+use crate::py::{get, py_str, truthy};
+use crate::tape::game_mode_name;
+
+/// Run modifiers the engine models (`replay.MODELLED_MODIFIERS`).
+pub const MODELLED_MODIFIERS: [&str; 5] = [
+    "SEALED_DECK",
+    "FLIGHT",
+    "TERMINAL",
+    "ALL_STAR",
+    "DEADLY_EVENTS",
+];
+
+/// `replay.unmodelled_modifiers`.
+#[must_use]
+pub fn unmodelled_modifiers(mods: &Value) -> Vec<String> {
+    crate::py::items(mods)
+        .iter()
+        .map(|m| py_str(m).rsplit('.').next().unwrap_or("").to_string())
+        .filter(|m| !MODELLED_MODIFIERS.contains(&m.as_str()))
+        .collect()
+}
+
+fn last_part(m: &Value) -> String {
+    py_str(m).rsplit('.').next().unwrap_or("").to_string()
+}
+
+/// `tape_run_all.why_not`: why a tape can't be replayed, or None.
+#[must_use]
+pub fn why_not(h: &Value) -> Option<String> {
+    if truthy(get(h, "error")) {
+        return Some(format!("unreadable: {}", py_str(get(h, "error"))));
+    }
+    if !crate::py::py_eq(get(h, "player_count"), &json!(1)) || truthy(get(h, "multiplayer")) {
+        return Some("co-op".into());
+    }
+    if !unmodelled_modifiers(get(h, "modifiers")).is_empty() {
+        let all: Vec<String> = crate::py::items(get(h, "modifiers"))
+            .iter()
+            .map(last_part)
+            .collect();
+        return Some(format!("modifiers: {}", all.join(", ")));
+    }
+    if game_mode_name(get(h, "build").as_str(), get(h, "game_mode")).is_none() {
+        return Some(format!("game mode {}", py_str(get(h, "game_mode"))));
+    }
+    if !truthy(get(h, "has_net_ids")) {
+        return Some("no net-ID table, payloads can't be decoded".into());
+    }
+    None
+}
+
+/// The inventory's headers, one per seed (the one with the most records), sorted by (build, seed).
+#[must_use]
+pub fn select(heads: Vec<Value>) -> Vec<Value> {
+    let mut order: Vec<String> = Vec::new();
+    let mut best: std::collections::BTreeMap<String, Value> = std::collections::BTreeMap::new();
+    for h in heads {
+        let seed = if truthy(get(&h, "seed")) {
+            py_str(get(&h, "seed"))
+        } else {
+            py_str(get(&h, "file"))
+        };
+        let recs = |v: &Value| get(v, "records").as_i64().unwrap_or(0);
+        match best.get(&seed) {
+            Some(b) if recs(&h) <= recs(b) => {}
+            Some(_) => {
+                best.insert(seed, h);
+            }
+            None => {
+                order.push(seed.clone());
+                best.insert(seed, h);
+            }
+        }
+    }
+    let mut out: Vec<Value> = order.into_iter().filter_map(|s| best.remove(&s)).collect();
+    let key = |h: &Value| (py_str(get(h, "build")), py_str(get(h, "seed")));
+    out.sort_by_key(key);
+    out
+}
+
+/// The `tape-results.json` row's leading fields.
+#[must_use]
+pub fn base(h: &Value) -> Map<String, Value> {
+    let character = get(h, "characters").get(0).map_or_else(
+        || "?".to_string(),
+        |c| py_str(c).rsplit('.').next().unwrap_or("").to_string(),
+    );
+    let mut mode = game_mode_name(get(h, "build").as_str(), get(h, "game_mode"))
+        .map_or_else(|| py_str(get(h, "game_mode")), str::to_string);
+    for m in crate::py::items(get(h, "modifiers")) {
+        mode.push_str(&format!(
+            " + {}",
+            last_part(m).to_lowercase().replace('_', " ")
+        ));
+    }
+    let v = json!({
+        "seed": get(h, "seed"), "build": get(h, "build"), "character": character,
+        "ascension": get(h, "ascension"), "mode": mode, "records": get(h, "records"),
+        "result": get(h, "result"), "claimed_floor": get(h, "claimed_floor"), "file": get(h, "file"),
+    });
+    v.as_object().cloned().unwrap_or_default()
+}
+
+/// `tape_run_all.main` without the conversion step: one result row per selected header.
+///
+/// `jsonl_dir/SEED.jsonl` is the converted tape; `history_dir/SEED.run` the run history of a mid-run tape.
+pub fn run_all(
+    heads: Vec<Value>,
+    jsonl_dir: &Path,
+    history_dir: Option<&Path>,
+    keep_going: usize,
+) -> Vec<Value> {
+    let mut results = Vec::new();
+    for h in select(heads) {
+        let mut row = base(&h);
+        if let Some(why) = why_not(&h) {
+            row.insert("status".into(), json!("skipped"));
+            row.insert("why".into(), json!(why));
+            row.insert("divergences".into(), json!([]));
+            results.push(Value::Object(row));
+            continue;
+        }
+        let seed = py_str(get(&h, "seed"));
+        let js = jsonl_dir.join(format!("{seed}.jsonl"));
+        let t0 = std::time::Instant::now();
+        let tape = match crate::tape::load(&js) {
+            Ok(t) => t,
+            Err(e) => {
+                row.insert("status".into(), json!("skipped"));
+                row.insert(
+                    "why".into(),
+                    json!(format!("the driver can't read it: {e}")),
+                );
+                row.insert("divergences".into(), json!([]));
+                eprintln!("{seed} skipped  {e}");
+                results.push(Value::Object(row));
+                continue;
+            }
+        };
+        let history = history_dir.and_then(|d| read_history(&d.join(format!("{seed}.run"))));
+        let res = match crate::driver::TapeDriver::new(tape, false, keep_going, history) {
+            Ok(mut d) => d.run().to_value(),
+            Err(e) => {
+                json!({"status": "error", "divergences": [{"kind": "error", "field": "ValueError", "recorded": e}]})
+            }
+        };
+        let mode = row.get("mode").cloned().unwrap_or(Value::Null);
+        if let Some(o) = res.as_object() {
+            for (k, v) in o {
+                row.insert(k.clone(), v.clone());
+            }
+        }
+        row.insert("mode".into(), mode);
+        let first = row.get("divergences").and_then(|d| d.get(0)).cloned();
+        eprintln!(
+            "{seed} {:8} floor {}/{}{}  ({:.2}s)",
+            py_str(row.get("status").unwrap_or(&Value::Null)),
+            py_str(row.get("floor").unwrap_or(&Value::Null)),
+            py_str(get(&h, "claimed_floor")),
+            first.map_or(String::new(), |f| format!(
+                "  {} {}",
+                py_str(get(&f, "kind")),
+                py_str(get(&f, "field"))
+            )),
+            t0.elapsed().as_secs_f64()
+        );
+        results.push(Value::Object(row));
+    }
+    results
+}
+
+/// A run history file's JSON, or None when missing or unreadable.
+#[must_use]
+pub fn read_history(path: &Path) -> Option<Value> {
+    let text = std::fs::read_to_string(path).ok()?;
+    serde_json::from_str(&text).ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn why_not_follows_tape_run_all() {
+        let ok = json!({"player_count": 1, "multiplayer": false, "modifiers": ["MODIFIER.TERMINAL"],
+                        "build": "v0.114.0", "game_mode": 1, "has_net_ids": true});
+        assert_eq!(why_not(&ok), None);
+        let mut coop = ok.clone();
+        coop["player_count"] = json!(2);
+        assert_eq!(why_not(&coop).as_deref(), Some("co-op"));
+        let mut mods = ok.clone();
+        mods["modifiers"] = json!(["MODIFIER.TERMINAL", "MODIFIER.HOARDER"]);
+        assert_eq!(
+            why_not(&mods).as_deref(),
+            Some("modifiers: TERMINAL, HOARDER")
+        );
+        let mut mode = ok.clone();
+        mode["game_mode"] = json!(3);
+        assert_eq!(why_not(&mode).as_deref(), Some("game mode 3"));
+        let mut ids = ok;
+        ids["has_net_ids"] = json!(false);
+        assert_eq!(
+            why_not(&ids).as_deref(),
+            Some("no net-ID table, payloads can't be decoded")
+        );
+    }
+
+    #[test]
+    fn select_keeps_the_longest_tape_per_seed() {
+        let heads = vec![
+            json!({"seed": "B", "build": "v0.114.0", "records": 5, "file": "b1"}),
+            json!({"seed": "A", "build": "v0.114.0", "records": 5, "file": "a"}),
+            json!({"seed": "B", "build": "v0.114.0", "records": 9, "file": "b2"}),
+            json!({"seed": "C", "build": "v0.111.0", "records": 1, "file": "c"}),
+        ];
+        let out = select(heads);
+        let files: Vec<&str> = out.iter().map(|h| h["file"].as_str().unwrap()).collect();
+        assert_eq!(files, ["c", "a", "b2"]);
+    }
+
+    #[test]
+    fn base_mode_names_modifiers() {
+        let h = json!({"seed": "S", "build": "v0.114.0", "game_mode": 1, "characters": ["CHARACTER.IRONCLAD"],
+                       "modifiers": ["MODIFIER.ALL_STAR"]});
+        assert_eq!(base(&h)["mode"], "standard + all star");
+        assert_eq!(base(&h)["character"], "IRONCLAD");
+    }
+}

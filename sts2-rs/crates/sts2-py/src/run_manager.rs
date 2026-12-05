@@ -614,14 +614,7 @@ impl PyRunManager {
     /// GUILTY in AromaOfChaos' upgrade select, census seed 1010) and
     /// desyncs the pick index space vs the engine + the DLL.
     fn upgrade_select_deck_indices(&self) -> Vec<usize> {
-        self.inner
-            .run_state
-            .master_deck
-            .iter()
-            .enumerate()
-            .filter(|(_, c)| c.is_upgradable())
-            .map(|(i, _)| i)
-            .collect()
+        emit_rm::upgrade_select_deck_indices(&self.inner)
     }
 
     /// Number of picks the FRONT pending multi-pick card grant still requires
@@ -936,93 +929,7 @@ impl PyRunManager {
     /// that no other getter exposes (raw RNG states, odds, grab bags, room
     /// counters, map history). Enum values are their Rust `Debug` names.
     fn debug_save_parts<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyDict>> {
-        use serde_json::{json, Map, Value};
-        let rs = &self.inner.run_state;
-        let r = &rs.rng;
-        let st = |g: &sts2_core::dotnet_rng::Rng| {
-            let s = g.mega_state();
-            json!({"counter": g.counter(), "s0": s[0], "s1": s[1], "s2": s[2], "s3": s[3]})
-        };
-        let run_rngs = json!({
-            "up_front": st(&r.up_front), "shuffle": st(&r.shuffle),
-            "unknown_map_point": st(&r.unknown_map_point),
-            "combat_card_generation": st(&r.combat_card_generation),
-            "combat_potion_generation": st(&r.combat_potion_generation),
-            "combat_card_selection": st(&r.combat_card_selection),
-            "combat_energy_costs": st(&r.combat_energy_costs),
-            "combat_targets": st(&r.combat_targets), "monster_ai": st(&r.monster_ai),
-            "niche": st(&r.niche), "combat_orbs": st(&r.combat_orbs),
-            "treasure_room_relics": st(&r.treasure_room),
-        });
-        let player_rngs = json!({
-            "rewards": st(&r.rewards), "shops": st(&r.shops),
-            "transformations": st(&r.transformations),
-            "non_combat_generation": st(&r.non_combat_generation),
-        });
-        let deck: Vec<Value> = rs
-            .master_deck
-            .iter()
-            .map(|c| {
-                let ench: Vec<Value> = c
-                    .enchantments
-                    .iter()
-                    .map(|(id, amt)| json!([id.python_name(), amt]))
-                    .collect();
-                json!({"id": c.card_id.to_python_name(), "upgraded": c.upgraded,
-                       "extra_upgrades": c.extra_upgrades, "enchantments": ench,
-                       "base_damage": c.base_damage, "base_block": c.base_block})
-            })
-            .collect();
-        let bag = |m: &std::collections::BTreeMap<sts2_core::runstate::RelicRarity, Vec<sts2_core::relics::RelicId>>| {
-            let mut o = Map::new();
-            for (k, v) in m {
-                let ids: Vec<&str> = v.iter().map(|x| x.to_python_name()).collect();
-                o.insert(format!("{k:?}"), json!(ids));
-            }
-            Value::Object(o)
-        };
-        let mut counters = Map::new();
-        for (k, v) in &rs.relic_counters {
-            counters.insert(k.to_python_name().to_string(), json!(v));
-        }
-        let mut unknown = Map::new();
-        for (k, v) in &rs.unknown_map_point_odds.current {
-            unknown.insert(format!("{k:?}"), json!(v));
-        }
-        let history: Vec<Value> = rs
-            .map_point_history
-            .iter()
-            .map(|h| json!([format!("{:?}", h.map_point_type), format!("{:?}", h.room_type)]))
-            .collect();
-        let acts: Vec<Value> = rs
-            .acts
-            .iter()
-            .map(|a| json!({"events_visited": a.events_visited, "event_ids_shuffled": a.event_ids_shuffled}))
-            .collect();
-        let rooms: Vec<Value> = rs
-            .generated_rooms
-            .iter()
-            .map(|g| json!({"ancient": g.ancient.map(|a| format!("{a:?}"))}))
-            .collect();
-        let v = json!({
-            "rng_seed": r.seed, "run_rngs": run_rngs, "player_rngs": player_rngs,
-            "deck": deck, "relic_counters": counters,
-            "relic_grab_bag": bag(&rs.relic_grab_bag_by_rarity),
-            "shared_relic_grab_bag": bag(&rs.shared_relic_grab_bag_by_rarity),
-            "card_rarity_odds": rs.card_rarity_odds.current_value,
-            "potion_reward_odds": rs.potion_reward_odds.current_value,
-            "unknown_odds": unknown,
-            "visited_map_coords": rs.visited_map_coords.iter().map(|c| json!([c.col, c.row])).collect::<Vec<_>>(),
-            "map_point_history": history,
-            "act_index": rs.act_index, "act_floor": rs.act_floor, "total_floor": rs.total_floor,
-            "monster_combats_this_act": rs.monster_combats_this_act,
-            "elite_combats_this_act": rs.elite_combats_this_act,
-            "acts": acts, "rooms": rooms,
-            "visited_event_ids": rs.visited_event_ids.iter().map(|e| e.python_name()).collect::<Vec<_>>(),
-            "potion_slot_indices": rs.potion_slot_indices,
-            "max_potion_slots": rs.max_potion_slots,
-        });
-        crate::value_to_pydict(py, &v)
+        crate::value_to_pydict(py, &emit_rm::debug_save_parts(&self.inner))
     }
 
     /// Roll one card reward off the fresh `rewards` stream (counter 0)

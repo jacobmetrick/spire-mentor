@@ -16,6 +16,7 @@ members = [
     "crates/sim-advisor",
     "crates/sts2-workbench-wasm",
     "crates/sts2-srchash",
+    "crates/cairn-sim",
     "xtask",
 ]
 # `fuzz/` is a cargo-fuzz crate that uses nightly + libfuzzer-sys and

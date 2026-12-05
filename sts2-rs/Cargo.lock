@@ -249,6 +249,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8ae3f5d315924270530207e2a68396c3cc547f6dca3fbdca317cfb1a51edb593"
 
 [[package]]
+name = "cairn-sim"
+version = "0.0.1"
+dependencies = [
+ "serde",
+ "serde_json",
+ "smallvec",
+ "sts2-content",
+ "sts2-core",
+ "sts2-mcts",
+ "sts2-wire",
+]
+
+[[package]]
 name = "cast"
 version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"

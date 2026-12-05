@@ -1,0 +1,37 @@
+//! Cairn's tape driver in Rust: replays a converted SPGN tape (tape-convert's JSONL) through the engine and
+//! reports where it parts from the recording.
+//!
+//! A port of mentor-accuracy's Python driver (`tape_replay.py`, the parts of `replay.py` it uses, and
+//! `history_start.py`), kept function for function with the Python names so the two read side by side.
+//! `cairn-sim replay TAPE` prints the same result JSON as `tape_replay.py`.
+//!
+//! - [`tape`]: `load`, `undo_to_save`
+//! - [`driver`]: `TapeDriver` (with `replay.Driver`'s helpers), and the hook points a save writer uses
+//! - [`history`]: the mid-run fast-forward from a run history
+//! - [`run_all`]: `tape_run_all.py`'s selection and result rows
+//! - [`py`]: the Python semantics the comparisons rely on
+
+pub mod driver;
+pub mod history;
+pub mod py;
+pub mod run_all;
+pub mod tape;
+
+use std::path::Path;
+
+use serde_json::Value;
+
+/// Replay one tape (with the run history of a mid-run tape) and return `Result.__dict__`.
+///
+/// # Errors
+/// The tape can't be read, or the engine refuses the run.
+pub fn replay(
+    path: &Path,
+    history: Option<Value>,
+    keep_going: usize,
+    verbose: bool,
+) -> Result<Value, String> {
+    let tape = tape::load(path)?;
+    let mut d = driver::TapeDriver::new(tape, verbose, keep_going, history)?;
+    Ok(d.run().to_value())
+}
