@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Loads the cairn_sim library the way Cairn Playback's SimSeek.cs does: a DllImport resolver that calls
+       NativeLibrary.TryLoad on the library's full path, then cairn_sim_call / cairn_sim_free through DllImport. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+</Project>
