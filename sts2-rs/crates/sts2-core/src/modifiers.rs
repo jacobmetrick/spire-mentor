@@ -47,11 +47,23 @@ pub enum Modifier {
     /// option offering ten unskippable three-card rewards; then Pandora's Box
     /// leaves the grab bags.
     Draft,
+    /// `Midas` (`Models.Modifiers/Midas.cs`): a combat's gold rewards are
+    /// doubled (`TryModifyRewardsLate`) and rest sites offer no Smith.
+    Midas,
+    /// `Murderous` (`Models.Modifiers/Murderous.cs`): every creature gets 3
+    /// Strength on entering a combat room, and so does each enemy added later.
+    Murderous,
+    /// `NightTerrors` (`Models.Modifiers/NightTerrors.cs`): a rest heals to
+    /// full max HP, then (unless mimicked) costs min(5, max HP - 1) max HP.
+    NightTerrors,
+    /// `Vintage` (`Models.Modifiers/Vintage.cs`): a Monster room's card
+    /// reward becomes a relic reward.
+    Vintage,
 }
 
 impl Modifier {
     /// Every modelled modifier.
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 13] = [
         Self::SealedDeck,
         Self::Flight,
         Self::Terminal,
@@ -61,6 +73,10 @@ impl Modifier {
         Self::Specialized,
         Self::Insanity,
         Self::Draft,
+        Self::Midas,
+        Self::Murderous,
+        Self::NightTerrors,
+        Self::Vintage,
     ];
 
     /// The modifier for a C# model id entry (`"SEALED_DECK"`, with or without
@@ -77,6 +93,10 @@ impl Modifier {
             "SPECIALIZED" => Some(Self::Specialized),
             "INSANITY" => Some(Self::Insanity),
             "DRAFT" => Some(Self::Draft),
+            "MIDAS" => Some(Self::Midas),
+            "MURDEROUS" => Some(Self::Murderous),
+            "NIGHT_TERRORS" => Some(Self::NightTerrors),
+            "VINTAGE" => Some(Self::Vintage),
             _ => None,
         }
     }
@@ -94,6 +114,10 @@ impl Modifier {
             Self::Specialized => "SPECIALIZED",
             Self::Insanity => "INSANITY",
             Self::Draft => "DRAFT",
+            Self::Midas => "MIDAS",
+            Self::Murderous => "MURDEROUS",
+            Self::NightTerrors => "NIGHT_TERRORS",
+            Self::Vintage => "VINTAGE",
         }
     }
 
@@ -125,6 +149,8 @@ pub const INSANITY_CARDS: usize = 30;
 pub const DRAFT_REWARDS: usize = 10;
 /// `Draft.OfferRewards`: `new CardReward(options, 3, player)`.
 pub const DRAFT_REWARD_CARDS: usize = 3;
+/// `NightTerrors.AfterRestSiteHeal`: at most 5 max HP lost.
+pub const NIGHT_TERRORS_MAX_HP_LOSS: i32 = 5;
 /// `SealedDeck.ChooseCards`: thirty cards on offer.
 pub const SEALED_DECK_CARDS: usize = 30;
 /// `AllStar.ObtainCards`: five colorless cards.

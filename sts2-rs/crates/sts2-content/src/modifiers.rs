@@ -34,10 +34,8 @@ pub fn take_neow_option(state: &mut RunState, modifier: Modifier) {
         Modifier::Specialized => specialized_obtain_cards(state),
         Modifier::Insanity => insanity_obtain_cards(state),
         Modifier::Draft => draft_offer_rewards(state),
-        Modifier::Flight
-        | Modifier::Terminal
-        | Modifier::DeadlyEvents
-        | Modifier::BigGameHunter => {}
+        // No Neow option (`has_neow_option` is false).
+        _ => {}
     }
 }
 

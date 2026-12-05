@@ -1456,7 +1456,7 @@ fn dense_vegetation_rest(state: &mut RunState) -> EventOutcome {
     // ([`dense_vegetation_fight`]). Finishing here skipped the fight and its
     // rewards entirely (GH #817).
     let base = state.max_hp * DENSE_VEGETATION_HEAL_PCT_NUM / DENSE_VEGETATION_HEAL_PCT_DEN;
-    let healed = state.rest_site_heal(base);
+    let healed = state.rest_site_heal_as(base, true);
     state.event_state.page = 1;
     EventOutcome {
         finished: false,

@@ -4074,7 +4074,14 @@ impl RunState {
     /// additive deltas. Bead `sts2-rs-2tsrk`.
     #[must_use]
     pub fn compute_rest_site_heal_amount(&self, base: i32) -> i32 {
-        crate::run_effects::dispatch_modify_rest_site_heal_amount(self, base)
+        let amount = crate::run_effects::dispatch_modify_rest_site_heal_amount(self, base);
+        // `NightTerrors.ModifyRestSiteHealAmount`, a modifier after the
+        // relics: the heal is the creature's max HP.
+        if self.has_modifier(crate::modifiers::Modifier::NightTerrors) {
+            self.max_hp
+        } else {
+            amount
+        }
     }
 
     /// Apply a REST-option rest-site heal end-to-end: folds the
@@ -4092,6 +4099,13 @@ impl RunState {
     /// — callers compose the full do_room_rest semantics. Bead
     /// `sts2-rs-70anj.3.17`.
     pub fn rest_site_heal(&mut self, base: i32) -> i32 {
+        self.rest_site_heal_as(base, false)
+    }
+
+    /// [`Self::rest_site_heal`] as C# `HealRestSiteOption.ExecuteRestSiteHeal`
+    /// takes it: `mimicked` is `PlayerCmd.MimicRestSiteHeal`'s heal (Dense
+    /// Vegetation), which `NightTerrors.AfterRestSiteHeal` skips.
+    pub fn rest_site_heal_as(&mut self, base: i32, mimicked: bool) -> i32 {
         let amount = self.compute_rest_site_heal_amount(base).max(0);
         let healed = if amount == 0 {
             0
@@ -4101,6 +4115,13 @@ impl RunState {
             self.current_hp - before
         };
         let _ = crate::run_effects::dispatch_after_rest_site_heal(self, healed);
+        // `NightTerrors.AfterRestSiteHeal`: lose min(5, MaxHp - 1) max HP.
+        if !mimicked && self.has_modifier(crate::modifiers::Modifier::NightTerrors) {
+            let loss = crate::modifiers::NIGHT_TERRORS_MAX_HP_LOSS.min(self.max_hp - 1);
+            if loss > 0 {
+                self.lose_max_hp(loss);
+            }
+        }
         // C# `HealRestSiteOption.ExecuteRestSiteHeal` (`HealRestSiteOption.cs:102-109`)
         // then builds the reward list via `Hook.ModifyRestSiteHealRewards` and
         // offers it (`RewardsCmd.OfferCustom`); the headless oracle auto-collects.
@@ -4451,6 +4472,10 @@ impl RunState {
             }
         }
         let _ = crate::run_effects::dispatch_modify_rest_site_options(self, &mut options);
+        // `Midas.TryModifyRestSiteOptions`: the Smith options leave.
+        if self.has_modifier(crate::modifiers::Modifier::Midas) {
+            options.retain(|o| !matches!(o, RestSiteOption::Smith { .. }));
+        }
         options
     }
 
@@ -6181,6 +6206,13 @@ impl RunState {
     /// A reward set's `GoldReward` taken: [`Self::gain_gold`], or, while a
     /// [`Self::reward_screen`] set is generated, a gold entry on the screen.
     pub fn gain_reward_gold(&mut self, amount: i32) {
+        // `Midas.TryModifyRewardsLate` (`Models.Modifiers/Midas.cs`): every
+        // `GoldReward` of a combat's reward set becomes `Amount * 2`.
+        let amount = if self.has_modifier(crate::modifiers::Modifier::Midas) {
+            amount.saturating_mul(2)
+        } else {
+            amount
+        };
         if let Some(capture) = self.reward_capture.as_mut() {
             capture.push(ScreenReward::Gold(amount));
             return;

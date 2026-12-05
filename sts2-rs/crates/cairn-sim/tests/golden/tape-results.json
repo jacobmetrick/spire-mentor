@@ -57,14 +57,29 @@
   "ascension": 0,
   "build": "v0.111.0",
   "character": "IRONCLAD",
+  "checks": 846,
   "claimed_floor": 48,
-  "divergences": [],
+  "decisions": 277,
+  "divergences": [
+   {
+    "engine": "[\"DUPLICATOR\", \"ENERGYPOTION\", \"GIGANTIFICATIONPOTION\", \"STRENGTHPOTION\"]",
+    "field": "potions at room exit",
+    "floor": 47,
+    "kind": "state",
+    "recorded": "[\"DUPLICATOR\", \"ENERGYPOTION\", \"GIGANTIFICATIONPOTION\", \"STRENGTHPOTION\", \"STRENGTHPOTION\"]",
+    "row": "Action_NetMoveToMapCoordAction",
+    "s": 2633
+   }
+  ],
+  "floor": 47,
+  "last_s": 2633,
   "mode": "daily + flight + insanity + midas",
+  "plays": 390,
   "records": 2787,
   "result": "Victory",
+  "rows": 2770,
   "seed": "07_10_2026_1P",
-  "status": "skipped",
-  "why": "modifiers: FLIGHT, INSANITY, MIDAS"
+  "status": "diverged"
  },
  {
   "ascension": 1,
@@ -88,14 +103,19 @@
   "ascension": 3,
   "build": "v0.111.0",
   "character": "REGENT",
+  "checks": 553,
   "claimed_floor": 33,
+  "decisions": 147,
   "divergences": [],
+  "floor": 33,
+  "last_s": 1197,
   "mode": "daily + flight + insanity + murderous",
+  "plays": 216,
   "records": 1198,
   "result": "Defeat",
+  "rows": 1199,
   "seed": "09_10_2026_1P",
-  "status": "skipped",
-  "why": "modifiers: FLIGHT, INSANITY, MURDEROUS"
+  "status": "end"
  },
  {
   "ascension": 1,
@@ -127,14 +147,19 @@
   "ascension": 5,
   "build": "v0.111.0",
   "character": "DEFECT",
+  "checks": 230,
   "claimed_floor": 17,
+  "decisions": 46,
   "divergences": [],
+  "floor": 17,
+  "last_s": 495,
   "mode": "daily + specialized + flight + murderous",
+  "plays": 73,
   "records": 496,
   "result": "Defeat",
+  "rows": 497,
   "seed": "11_10_2026_1P",
-  "status": "skipped",
-  "why": "modifiers: SPECIALIZED, FLIGHT, MURDEROUS"
+  "status": "end"
  },
  {
   "ascension": 0,
@@ -189,14 +214,19 @@
   "ascension": 8,
   "build": "v0.111.0",
   "character": "NECROBINDER",
+  "checks": 119,
   "claimed_floor": 7,
+  "decisions": 17,
   "divergences": [],
+  "floor": 7,
+  "last_s": 219,
   "mode": "daily + vintage + specialized + murderous",
+  "plays": 36,
   "records": 220,
   "result": "Defeat",
+  "rows": 221,
   "seed": "19_10_2026_1P",
-  "status": "skipped",
-  "why": "modifiers: VINTAGE, SPECIALIZED, MURDEROUS"
+  "status": "end"
  },
  {
   "ascension": 1,
@@ -233,14 +263,29 @@
   "ascension": 0,
   "build": "v0.111.0",
   "character": "NECROBINDER",
+  "checks": 207,
   "claimed_floor": 48,
-  "divergences": [],
+  "decisions": 43,
+  "divergences": [
+   {
+    "engine": "[\"SWIFTPOTION\"]",
+    "field": "potions at room exit",
+    "floor": 13,
+    "kind": "state",
+    "recorded": "[\"BONEBREW\", \"POTIONOFDOOM\", \"SWIFTPOTION\"]",
+    "row": "Action_NetMoveToMapCoordAction",
+    "s": 745
+   }
+  ],
+  "floor": 13,
+  "last_s": 745,
   "mode": "daily + insanity + specialized + murderous",
+  "plays": 123,
   "records": 3930,
   "result": "Victory",
+  "rows": 3931,
   "seed": "21_10_2026_1P",
-  "status": "skipped",
-  "why": "modifiers: INSANITY, SPECIALIZED, MURDEROUS"
+  "status": "diverged"
  },
  {
   "ascension": 3,
@@ -316,14 +361,19 @@
   "ascension": 2,
   "build": "v0.111.0",
   "character": "DEFECT",
+  "checks": 502,
   "claimed_floor": 35,
+  "decisions": 119,
   "divergences": [],
+  "floor": 35,
+  "last_s": 1317,
   "mode": "daily + insanity + vintage + midas",
+  "plays": 261,
   "records": 1318,
   "result": "Defeat",
+  "rows": 1319,
   "seed": "27_10_2026_1P",
-  "status": "skipped",
-  "why": "modifiers: INSANITY, VINTAGE, MIDAS"
+  "status": "end"
  },
  {
   "ascension": 3,
@@ -1313,14 +1363,19 @@
   "ascension": 3,
   "build": "v0.113.1",
   "character": "NECROBINDER",
+  "checks": 806,
   "claimed_floor": 48,
+  "decisions": 205,
   "divergences": [],
+  "floor": 48,
+  "last_s": 2043,
   "mode": "daily + vintage + sealed deck + big game hunter",
+  "plays": 417,
   "records": 2044,
   "result": "Victory",
+  "rows": 2039,
   "seed": "22_11_2026_1P",
-  "status": "skipped",
-  "why": "modifiers: VINTAGE, SEALED_DECK, BIG_GAME_HUNTER"
+  "status": "end"
  },
  {
   "ascension": 3,
@@ -1339,14 +1394,19 @@
   "ascension": 9,
   "build": "v0.113.1",
   "character": "NECROBINDER",
+  "checks": 758,
   "claimed_floor": 48,
+  "decisions": 177,
   "divergences": [],
+  "floor": 48,
+  "last_s": 3069,
   "mode": "daily + sealed deck + specialized + midas",
+  "plays": 679,
   "records": 3070,
   "result": "Victory",
+  "rows": 3071,
   "seed": "24_11_2026_1P",
-  "status": "skipped",
-  "why": "modifiers: SEALED_DECK, SPECIALIZED, MIDAS"
+  "status": "end"
  },
  {
   "ascension": 1,

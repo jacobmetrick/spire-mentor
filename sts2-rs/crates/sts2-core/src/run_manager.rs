@@ -4377,8 +4377,23 @@ impl RunManager {
         if potion_dropped {
             reward_set.push((2, RewardSlot::Other));
         }
-        reward_set.push((5, RewardSlot::Room));
+        // `Vintage.TryModifyRewardsLate` (`Models.Modifiers/Vintage.cs`): in
+        // a Monster room every `CardReward` of the set becomes a
+        // `RelicReward`. The room's card reward is populated first (its
+        // draws stand), then dropped; the relic populates after the room's
+        // extra rewards, ahead of the hook additions.
+        let vintage = reward_room_type == crate::runstate::RoomType::Monster
+            && self.run_state.has_modifier(crate::modifiers::Modifier::Vintage);
+        if !vintage {
+            reward_set.push((5, RewardSlot::Room));
+        }
         self.roll_card_reward_options();
+        if vintage {
+            self.card_reward_options.clear();
+            self.card_reward_upgraded.clear();
+            self.card_reward_enchantments.clear();
+            self.card_reward_reroll = None;
+        }
         // Blitz Monster room: `[CardReward(Common), PotionReward?]`, the
         // potion populated after the card.
         if self.populate_blitz_room_potion(reward_room_type) {
@@ -4450,6 +4465,10 @@ impl RunManager {
         // The room's `ExtraRewards` populate after the base set (Elite relic
         // included) and before the hook additions below.
         reward_set.extend(self.populate_fixed_extra_gold_rewards());
+        if vintage {
+            self.run_state.offer_random_relic_rewards(1, &[None]);
+            reward_set.push((3, RewardSlot::Other));
+        }
         // `Hook.ModifyRewards` additions, populated after the base rewards
         // (`Rewards/RewardsSet.cs:139-146`) in the relics' hook order:
         //  - BlackStar (Elite) appends one more `RelicReward(player)`

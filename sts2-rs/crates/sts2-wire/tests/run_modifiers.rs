@@ -104,3 +104,64 @@ fn draft_offers_ten_three_card_picks() {
     assert_eq!(rm.run_state.master_deck.len(), 10);
     assert!(rm.run_state.pending_card_grants.is_empty());
 }
+
+/// Leave Neow (taking its first option) and walk into the first room.
+fn enter_first_room(rm: &mut RunManager) {
+    for _ in 0..30 {
+        let actions = rm.get_available_actions();
+        if let Some(col) = actions.iter().find_map(|a| match a {
+            RunAction::Move { col } => Some(*col),
+            _ => None,
+        }) {
+            let _ = rm.take_action(RunAction::Move { col });
+            return;
+        }
+        let first = actions.into_iter().next().expect("an action");
+        let _ = rm.take_action(first);
+    }
+    panic!("no map move reached (phase {:?})", rm.phase());
+}
+
+#[test]
+fn murderous_gives_three_strength_on_entering_a_fight() {
+    for (mods, want) in [(&["MURDEROUS"][..], 3), (&[][..], 0)] {
+        let mut rm = run(mods);
+        enter_first_room(&mut rm);
+        let combat = rm.combat.as_ref().expect("row 1 is a fight");
+        assert_eq!(combat.player_power_amount(sts2_core::PowerKind::Strength), want, "{mods:?}");
+    }
+}
+
+#[test]
+fn midas_doubles_reward_gold_and_removes_smith() {
+    let mut rm = run(&["MIDAS"]);
+    let gold = rm.run_state.gold;
+    rm.run_state.gain_reward_gold(15);
+    assert_eq!(rm.run_state.gold, gold + 30);
+    assert!(rm
+        .run_state
+        .rest_site_options()
+        .iter()
+        .all(|o| !matches!(o, sts2_core::runstate::RestSiteOption::Smith { .. })));
+    assert!(run(&[])
+        .run_state
+        .rest_site_options()
+        .iter()
+        .any(|o| matches!(o, sts2_core::runstate::RestSiteOption::Smith { .. })));
+}
+
+#[test]
+fn night_terrors_heals_to_full_then_costs_five_max_hp() {
+    let mut rm = run(&["NIGHT_TERRORS"]);
+    let rs = &mut rm.run_state;
+    let max = rs.max_hp;
+    rs.current_hp = 10;
+    let _ = rs.rest_site_heal(3);
+    assert_eq!(rs.max_hp, max - 5);
+    assert_eq!(rs.current_hp, max - 5);
+    // Dense Vegetation's mimicked heal costs nothing.
+    rs.current_hp = 10;
+    let _ = rs.rest_site_heal_as(3, true);
+    assert_eq!(rs.max_hp, max - 5);
+    assert_eq!(rs.current_hp, max - 5);
+}

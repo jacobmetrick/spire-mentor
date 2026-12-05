@@ -5656,6 +5656,11 @@ pub struct CombatState {
     /// relics (C# walks relics, then potions, then modifiers). Setup-only.
     pub terminal_plating: bool,
 
+    /// The `Murderous` run modifier is on (`Models.Modifiers/Murderous.cs`):
+    /// 3 Strength to every creature when a combat room is entered (after the
+    /// room-entry relics), and to each enemy added to the combat later.
+    pub murderous: bool,
+
     /// The player's master deck — the run-scoped card collection that
     /// persists across combats. Bead `sts2-rs-anx` (P7-surf): deck-add
     /// event-bus surface required by the `BingBong` / `DarkstonePeriapt`
@@ -5883,6 +5888,7 @@ impl Clone for CombatState {
             game_mode,
             dominion,
             terminal_plating,
+            murderous,
             master_deck,
             active_attack,
             last_added_card,
@@ -5947,6 +5953,7 @@ impl Clone for CombatState {
             game_mode: *game_mode,
             dominion: *dominion,
             terminal_plating: *terminal_plating,
+            murderous: *murderous,
             master_deck: master_deck.clone(),
             active_attack: active_attack.clone(),
             last_added_card: *last_added_card,
@@ -6040,6 +6047,7 @@ impl Default for CombatState {
             game_mode: crate::GameMode::Standard,
             dominion: None,
             terminal_plating: false,
+            murderous: false,
             active_attack: None,
             energy_wasted: 0,
             cards_drawn: 0,
@@ -8346,6 +8354,7 @@ impl CombatState {
         crate::relic_effects::philosophers_stone::on_enemy_added_to_combat_philosophers_stone(
             self, uid,
         );
+        crate::combat_loop::murderous_after_creature_added(self, uid);
         // Dread: the dominion is the hook's last listener (GH #1346).
         crate::dread::after_enemy_added_to_combat(self, uid);
         uid
@@ -8573,6 +8582,7 @@ impl CombatState {
         // C# `Hook.AfterCreatureAddedToCombat`: its reactions are called
         // directly (Dread here; FurCoat and Philosopher's Stone at their own
         // sites).
+        crate::combat_loop::murderous_after_creature_added(self, uid);
         crate::dread::after_enemy_added_to_combat(self, uid);
         uid
     }
