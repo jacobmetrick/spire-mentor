@@ -1299,6 +1299,20 @@ impl PyCombatState {
         self.inner.run_rng.shuffle.counter()
     }
 
+    /// The player's draw pile right after the combat-start shuffle, top first,
+    /// as card uids (the state dict's `stable_idx`): before Innate cards move up
+    /// and before combat-start relics act. The game's combat card number of
+    /// the card at position `n` is `n` (`NetCombatCardDb.StartCombat` numbers
+    /// the piles right after `Player.PopulateCombatState`); cards made later
+    /// take the next numbers. Empty before `start_combat`.
+    fn opening_draw_order(&self) -> Vec<u32> {
+        self.inner
+            .combat_log
+            .opening_draw_order
+            .as_deref()
+            .map_or_else(Vec::new, |o| o.iter().map(|u| u.get()).collect())
+    }
+
     /// First-in-series card plays the player has made this turn — EchoForm's
     /// `num >= Amount` gate (GH #368.1).
     ///

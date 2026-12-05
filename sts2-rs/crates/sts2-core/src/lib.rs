@@ -4731,6 +4731,16 @@ pub struct TurnEvents {
     /// ([`crate::dread::park_knowledge_choice`]). Past the screen it is not
     /// on the wire, and nothing reads it.
     pub dread_knowledge_choice_opened: bool,
+    /// The player's draw pile right after the combat-start shuffle, top
+    /// first: before Innate cards move up and before any combat-start
+    /// relic acts. The game numbers its combat cards in this order
+    /// (`NetCombatCardDb.StartCombat` ids `AllPiles` right after
+    /// `Player.PopulateCombatState`, whose `CardPile.RandomizeOrderInternal`
+    /// is this shuffle; `CombatManager.cs`, `NetCombatCardDb.cs`,
+    /// `Player.cs`, `CardPile.cs`), so a recorded card id maps to a card
+    /// here. Combat-wide, set once by `start_combat`; shared, so a clone
+    /// costs a reference count. Not state: no rule reads it.
+    pub opening_draw_order: Option<std::sync::Arc<[CardUid]>>,
 }
 
 /// Hand-written so the `Copy` scratch vectors clone in one bulk copy
@@ -4809,6 +4819,7 @@ impl Clone for TurnEvents {
             dread_weak_encounter,
             dread_explosive,
             dread_knowledge_choice_opened,
+            opening_draw_order,
         } = self;
         Self {
             extra_turns_taken_this_combat: *extra_turns_taken_this_combat,
@@ -4881,6 +4892,7 @@ impl Clone for TurnEvents {
             dread_weak_encounter: *dread_weak_encounter,
             dread_explosive: *dread_explosive,
             dread_knowledge_choice_opened: *dread_knowledge_choice_opened,
+            opening_draw_order: opening_draw_order.clone(),
         }
     }
 }
