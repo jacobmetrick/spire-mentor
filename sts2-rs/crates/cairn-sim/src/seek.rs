@@ -86,8 +86,8 @@ pub fn pick(points: &[Value], target: Target) -> Result<Value, String> {
         Target::Record(s) => {
             let hit = points
                 .iter()
-                .filter(|p| as_int(get(p, "resume_record")).is_some_and(|r| r <= s))
-                .last();
+                .rev()
+                .find(|p| as_int(get(p, "resume_record")).is_some_and(|r| r <= s));
             hit.cloned().ok_or_else(|| match points.first() {
                 Some(p) => format!(
                     "no hand-off point at or before record {s}; the first is {}",

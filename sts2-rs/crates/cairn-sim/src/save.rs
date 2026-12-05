@@ -456,16 +456,17 @@ fn deck_ids(d: &TapeDriver) -> Vec<String> {
 /// `difflib.SequenceMatcher(None, a, b, autojunk=False).get_matching_blocks()` without the final sentinel:
 /// `(i, j, n)` with `a[i..i+n] == b[j..j+n]`, in Python's order.
 #[must_use]
+#[allow(clippy::many_single_char_names)]
 pub fn matching_blocks(a: &[String], b: &[String]) -> Vec<(usize, usize, usize)> {
-    let mut b2j: HashMap<&str, Vec<usize>> = HashMap::new();
+    let mut b2j: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
     for (j, x) in b.iter().enumerate() {
         b2j.entry(x.as_str()).or_default().push(j);
     }
     let longest = |alo: usize, ahi: usize, blo: usize, bhi: usize| {
         let (mut besti, mut bestj, mut bestsize) = (alo, blo, 0usize);
-        let mut j2len: HashMap<usize, usize> = HashMap::new();
+        let mut j2len: BTreeMap<usize, usize> = BTreeMap::new();
         for (i, ai) in a.iter().enumerate().take(ahi).skip(alo) {
-            let mut new: HashMap<usize, usize> = HashMap::new();
+            let mut new: BTreeMap<usize, usize> = BTreeMap::new();
             if let Some(js) = b2j.get(ai.as_str()) {
                 for &j in js {
                     if j < blo {
@@ -773,7 +774,7 @@ impl Export {
 
     // ── assembling the SerializableRun ────────────────────────────────
     /// `ExportDriver.build`: the save and its export note.
-    #[allow(clippy::too_many_lines)]
+    #[allow(clippy::too_many_lines, clippy::many_single_char_names)]
     pub fn build(&self, d: &TapeDriver, dest: &Value, enter_row: &Value) -> (Value, Value) {
         let rm = &d.rm;
         let p = emit_rm::debug_save_parts(rm);

@@ -12,8 +12,10 @@
 //! - [`py`]: the Python semantics the comparisons rely on
 //! - [`save`]: `save_export.py`, the game save at a map move
 //! - [`seek`]: `seek.py`, hand-off points and the seek shared by the CLI and the C ABI
+//! - [`ffi`]: the C ABI (`cairn_sim_call`, `cairn_sim_free`)
 
 pub mod driver;
+pub mod ffi;
 pub mod history;
 pub mod py;
 pub mod run_all;
