@@ -533,6 +533,9 @@ pub fn start_combat(state: &mut CombatState) -> StepResult {
     let dread_weak_encounter = state.combat_log.dread_weak_encounter;
     state.combat_log = crate::TurnEvents::default();
     state.combat_log.dread_weak_encounter = dread_weak_encounter;
+    // The game numbers combat cards in the shuffled pile's order
+    // ([`crate::TurnEvents::opening_draw_order`]).
+    state.combat_log.opening_draw_order = Some(state.player.draw.iter().copied().collect());
     // The reset above also clears the event log's opt-in flag, so re-assert it
     // for the ONE caller that cannot re-arm per combat: `STS2_COMBAT_LOG=1`.
     // Without this the env switch would print the first combat of a process
@@ -637,6 +640,7 @@ pub fn start_combat(state: &mut CombatState) -> StepResult {
             version,
         );
         state.combat_log = crate::TurnEvents::default();
+        state.combat_log.opening_draw_order = Some(state.player.draw.iter().copied().collect());
         state.player.generated_cards_this_combat = 0;
         state.player.sly_this_combat.clear();
         if state.player.character == Some(crate::potions::CharacterId::Defect) {
@@ -18206,6 +18210,71 @@ mod tests {
             state.player.hand.iter().any(|u| u.get() == 7),
             "Innate card is in the opening hand"
         );
+    }
+
+    /// `start_combat` keeps the draw pile as the opening shuffle left it, before
+    /// the Innate card moves up: the game numbers its combat cards in that
+    /// order (`NetCombatCardDb.StartCombat` right after
+    /// `Player.PopulateCombatState`, `Combat/CombatManager.cs`).
+    #[test]
+    fn start_combat_keeps_the_opening_shuffle_order() {
+        let mut state = state_for_turn_start(1, 0);
+        state.player.current_hp = 80;
+        for i in 1..=12u32 {
+            let uid = CardUid::new(i).expect("non-zero");
+            state.player.draw.push(uid);
+            state.cards.push(crate::cards::Card {
+                uid,
+                card_id: crate::cards::CardId::StrikeIronclad,
+                cost: crate::CardEnergyCost::new(1),
+                card_type: crate::cards::CardType::Attack,
+                target_type: crate::cards::TargetType::Enemy,
+                upgraded: false,
+                extra_upgrades: 0,
+                base_damage: 6,
+                base_block: 0,
+                combat_vars: crate::cards::CombatVars::new(),
+                enchantments: crate::cards::CardEnchantments::new(),
+                tags: crate::cards::CardTags::NONE,
+                energy_spent: 0,
+                base_replay_count: 0,
+                keyword_override: (i == 12).then_some(crate::cards::KeywordOverride::INNATE),
+                affliction: None,
+            });
+        }
+        // The same shuffle on a copy, as start_combat runs it.
+        let mut player = state.player.clone();
+        let mut rng = state.run_rng.shuffle.clone();
+        crate::cards::shuffle_for(&mut player, &state.cards, &mut rng, state.game_version);
+        let shuffled: Vec<u32> = player.draw.iter().map(|u| u.get()).collect();
+
+        let _ = start_combat(&mut state);
+
+        let order: Vec<u32> = state
+            .combat_log
+            .opening_draw_order
+            .as_deref()
+            .expect("start_combat records the order")
+            .iter()
+            .map(|u| u.get())
+            .collect();
+        assert_eq!(order, shuffled);
+        // The opening draw moves the Innate card up later; the recorded order stays.
+        if state.player.hand.is_empty() {
+            start_player_turn(&mut state);
+        }
+        assert_eq!(state.player.hand.first().map(|u| u.get()), Some(12));
+        let still: Vec<u32> = state
+            .combat_log
+            .opening_draw_order
+            .as_deref()
+            .expect("kept")
+            .iter()
+            .map(|u| u.get())
+            .collect();
+        assert_eq!(still, shuffled);
+        // A clone shares the order.
+        assert_eq!(state.clone().combat_log.opening_draw_order, state.combat_log.opening_draw_order);
     }
 
     /// C# `CombatManager.SetupPlayerTurn` turn 1 moves every card whose
