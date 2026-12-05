@@ -46,6 +46,25 @@ pub fn take_neow_option(state: &mut RunState, modifier: Modifier) {
 /// and the shared grab bags, and a `?` room's Elite odds become 0.1, current
 /// and base. (`SealedDeck`'s deck clear is `RunManager::with_modifiers`.)
 pub fn after_run_created(state: &mut RunState) {
+    after_run_created_inner(state);
+    // The run then enters act 1 (`RunManager.EnterAct`), before Neow's room.
+    after_act_entered(state);
+}
+
+/// The modifiers' `AfterActEntered`. `CursedRun.AfterActEntered`
+/// (`Models.Modifiers/CursedRun.cs`): one curse from the curse pool's
+/// `CanBeGeneratedByModifiers` cards, `NextItem` on
+/// `PlayerRng.NonCombatGeneration` (v0.113.0 on; v0.111.0 drew on
+/// `RunState.Rng.Niche`), added to the deck: Neow's Bones' roll.
+pub fn after_act_entered(state: &mut RunState) {
+    if state.has_modifier(Modifier::CursedRun) {
+        if let Some(curse) = crate::relics::neow_relics::roll_neows_bones_curse(state) {
+            state.add_card_to_deck_with_hooks(curse, sts2_core::relic_effects::AddSource::Other);
+        }
+    }
+}
+
+fn after_run_created_inner(state: &mut RunState) {
     if state.has_modifier(Modifier::DeadlyEvents) {
         state.remove_relic_from_grab_bags(RelicId::JuzuBracelet);
         let odds = &mut state.unknown_map_point_odds;

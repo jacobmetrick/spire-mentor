@@ -1768,7 +1768,11 @@ fn listener_darkstone_periapt(rs: &mut RunState, ctx: &CardAddedRunCtx) -> Effec
 ///
 /// [`AddSource::BingBongDuplicate`]: sts2_core::relic_effects::AddSource::BingBongDuplicate
 fn listener_bing_bong_run(rs: &mut RunState, ctx: &CardAddedRunCtx) -> EffectResult {
-    if ctx.source == sts2_core::relic_effects::AddSource::BingBongDuplicate {
+    if matches!(
+        ctx.source,
+        sts2_core::relic_effects::AddSource::BingBongDuplicate
+            | sts2_core::relic_effects::AddSource::HoarderClone
+    ) {
         return EffectResult::NotImplemented;
     }
     if !run_owns(rs, RelicId::BingBong) {

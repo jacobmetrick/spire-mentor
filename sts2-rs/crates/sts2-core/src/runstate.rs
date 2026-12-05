@@ -2293,6 +2293,11 @@ pub struct RunState {
     /// Set by `RunManager::with_modifiers`; empty for a standard run.
     pub modifiers: Vec<crate::modifiers::Modifier>,
 
+    /// The `CharacterCards` modifier's character (its saved
+    /// `CharacterModel`): that character's pool joins card rewards and the
+    /// merchant's character cards. `None` without the modifier.
+    pub character_cards: Option<crate::CharacterId>,
+
     /// Storage for the current act's map. Populated by
     /// [`Self::generate_map`] (the immediate-regen primitive) and
     /// — when the run-loop driver runs — by the act-advance flow
@@ -2798,6 +2803,7 @@ impl Default for RunState {
             game_version: crate::GameVersion::V0_107_1,
             game_mode: crate::GameMode::Standard,
             modifiers: Vec::new(),
+            character_cards: None,
             current_act_map: None,
             spoils_quest_coord: None,
             pinned_act_boss: None,
@@ -4812,7 +4818,35 @@ impl RunState {
         mut opts: CardRewardGenerationOptions,
     ) -> CardRewardGenerationOptions {
         let _ = crate::run_effects::dispatch_modify_card_reward_creation_options(self, &mut opts);
+        self.character_cards_reward_pool(&mut opts);
         opts
+    }
+
+    /// C# `CharacterCards.ModifyCardRewardCreationOptions`
+    /// (`Models.Modifiers/CharacterCards.cs`, v0.111.0 to v0.114.0), a
+    /// modifier after the relics: a card reward's options (every caller of
+    /// this fold is a `CardReward`, `IsCardReward`) that allow pool
+    /// modifications take the modifier character's pool too
+    /// (`CardPools.Union([pool])`, so appended once).
+    fn character_cards_reward_pool(&self, opts: &mut CardRewardGenerationOptions) {
+        let Some(extra) = self.character_cards else {
+            return;
+        };
+        if !self.has_modifier(crate::modifiers::Modifier::CharacterCards)
+            || !opts.allow_card_pool_modifications
+            || opts.has_custom_card_pool
+        {
+            return;
+        }
+        if opts.character_ids.is_empty() {
+            if !opts.use_default_character_pool {
+                return;
+            }
+            opts.character_ids.push(self.character_id);
+        }
+        if !opts.character_ids.contains(&extra) {
+            opts.character_ids.push(extra);
+        }
     }
 
     /// Generate the rarity slate for a card reward.
@@ -6040,18 +6074,39 @@ impl RunState {
         cards: impl IntoIterator<Item = Card>,
         source: crate::relic_effects::AddSource,
     ) {
-        let mut added: Vec<crate::run_effects::CardAddedRunCtx> = Vec::new();
+        let mut added: Vec<(crate::run_effects::CardAddedRunCtx, Card)> = Vec::new();
         for mut card in cards {
             self.modify_card_being_added_to_deck(&mut card);
-            added.push(crate::run_effects::CardAddedRunCtx {
-                card_id: card.card_id,
-                card_type: card.card_type,
-                source,
-            });
+            added.push((
+                crate::run_effects::CardAddedRunCtx {
+                    card_id: card.card_id,
+                    card_type: card.card_type,
+                    source,
+                },
+                card,
+            ));
             self.master_deck.push(card);
         }
-        for ctx in &added {
+        for (ctx, card) in &added {
             let _ = crate::run_effects::dispatch_on_card_added_to_deck(self, ctx);
+            self.hoarder_after_card_added(*card, source);
+        }
+    }
+
+    /// C# `Hoarder.AfterCardChangedPiles` (`Models.Modifiers/Hoarder.cs`,
+    /// v0.111.0 to v0.114.0), a modifier after the relics: a card created into
+    /// the deck (old pile None, not a clone) gets two clones, each its own
+    /// `CardPileCmd.Add(clone, Deck, Bottom, this)`. Transforms (old pile
+    /// Deck) and clones (BingBong's, Hoarder's own) are left alone.
+    pub fn hoarder_after_card_added(&mut self, card: Card, source: crate::relic_effects::AddSource) {
+        use crate::relic_effects::AddSource as S;
+        if !self.has_modifier(crate::modifiers::Modifier::Hoarder)
+            || matches!(source, S::Transform | S::HoarderClone | S::BingBongDuplicate)
+        {
+            return;
+        }
+        for _ in 0..crate::modifiers::HOARDER_CLONES {
+            self.add_card_to_deck_with_hooks(card, S::HoarderClone);
         }
     }
 
@@ -6967,7 +7022,7 @@ impl RunState {
         // is non-load-bearing for parity (combat shuffle randomizes).
         // C# `CardCmd.Transform` hooks each Deck replacement (GH #806).
         for card in replacements.into_iter().take(take) {
-            self.add_card_to_deck_with_hooks(card, crate::relic_effects::AddSource::Other);
+            self.add_card_to_deck_with_hooks(card, crate::relic_effects::AddSource::Transform);
         }
         take
     }
@@ -7065,7 +7120,7 @@ impl RunState {
         // Append replacements in ascending original-index order, each through
         // the deck-add hooks as C# `CardCmd.Transform` does (GH #806).
         for (_, replacement) in pairs {
-            self.add_card_to_deck_with_hooks(replacement, crate::relic_effects::AddSource::Other);
+            self.add_card_to_deck_with_hooks(replacement, crate::relic_effects::AddSource::Transform);
         }
         transformed
     }

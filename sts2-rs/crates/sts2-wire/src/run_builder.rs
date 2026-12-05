@@ -249,14 +249,27 @@ pub fn build_run(o: &RunOptions<'_>) -> Result<(RunManager, i32), String> {
         .with_game_version(game_version)
         .with_game_mode(game_mode)
         .with_run_seed(master_seed);
+    // A modifier with a saved setting carries it after a colon:
+    // `CHARACTER_CARDS:REGENT` (its `CharacterModel`, `CHARACTER.` optional).
+    let mut character_cards = None;
     let modifiers = modifiers
         .iter()
         .map(|m| {
-            sts2_core::modifiers::Modifier::from_id(m)
-                .ok_or_else(|| format!("modifier {m:?} is not modelled by the engine"))
+            let (id, setting) = m.split_once(':').map_or((m.as_str(), None), |(a, b)| (a, Some(b)));
+            let modifier = sts2_core::modifiers::Modifier::from_id(id)
+                .ok_or_else(|| format!("modifier {m:?} is not modelled by the engine"))?;
+            if modifier == sts2_core::modifiers::Modifier::CharacterCards {
+                let c = setting.ok_or_else(|| {
+                    format!("modifier {m:?} needs its character (CHARACTER_CARDS:<character>)")
+                })?;
+                let c = c.strip_prefix("CHARACTER.").unwrap_or(c).to_ascii_lowercase();
+                character_cards = Some(crate::emit::names::character_from_str(&c)?);
+            }
+            Ok(modifier)
         })
         .collect::<Result<Vec<_>, String>>()?;
-    let inner = if modifiers.is_empty() { inner } else { inner.with_modifiers(&modifiers) };
+    let mut inner = if modifiers.is_empty() { inner } else { inner.with_modifiers(&modifiers) };
+    inner.run_state.character_cards = character_cards;
     // Bead `sts2-rs-g24zv`: opt-in Neow-start. When `neow_start=True`,
     // the run lands in `Phase::Event` with `current_event=Neow` and
     // the 3-relic offers cached on `run_state.neow_offers`. Required

@@ -440,6 +440,9 @@ pub struct ContentCallbacks {
     /// card reward resolves. `None` skips the extra reward.
     pub generate_extra_combat_card_reward:
         Option<fn(rs: &mut RunState) -> crate::runstate::CardReward>,
+    /// The run modifiers' `AfterActEntered` for an act after the first
+    /// (`CursedRun`'s curse); act 1's runs with the run's creation.
+    pub modifiers_after_act_entered: Option<fn(rs: &mut RunState)>,
     /// Roll the extra card reward a relic's `TryModifyRewards` adds to a
     /// combat (Prayer Wheel: `CardCreationOptions.ForRoom(Monster)`, White
     /// Star: `ForRoom(Boss)`), with the odds of the given room type, as a
@@ -1424,6 +1427,16 @@ impl RunManager {
         // RoomFullOfCheese).
         self.run_state.acts[0].events_visited += 1;
         self.phase = Phase::Event;
+        // With modifiers and none of them offering a Neow option,
+        // `GenerateInitialOptions` returns no option at all: the event is
+        // over on entry and the player goes on to the map.
+        if !self.run_state.game_mode.is_blitz()
+            && !self.run_state.modifiers.is_empty()
+            && !self.run_state.modifiers.iter().any(|m| m.has_neow_option())
+        {
+            let _ = self.run_state.exit_event_room();
+            self.phase = Phase::MapChoice;
+        }
         self
     }
 
@@ -2735,7 +2748,11 @@ impl RunManager {
                         }
                     }
                 }
-                if !inv.removal_used && gold >= cost_of(inv.removal_cost) {
+                // `Hoarder.ShouldAllowMerchantCardRemoval`: no removal.
+                if !inv.removal_used
+                    && gold >= cost_of(inv.removal_cost)
+                    && !self.run_state.has_modifier(crate::modifiers::Modifier::Hoarder)
+                {
                     // v0.107.1 shop removal is `CardSelectCmd.FromDeckForRemoval`
                     // with NO extra filter (`OneOffSynchronizer.DoMerchantCard
                     // Removal` → `CardModel.IsRemovable`: `Type != Quest &&
@@ -5015,9 +5032,16 @@ impl RunManager {
         if self.run_state.game_version < crate::GameVersion::V0_111_0 {
             return;
         }
-        let mut rewards = vec![crate::runstate::Reward::Card(
-            crate::runstate::CardReward::from_options(card_options),
-        )];
+        // A Vintage Monster room's set holds no `CardReward` (it became a
+        // relic), so Lasting Candy doesn't count it.
+        let vintage = room_type == crate::runstate::RoomType::Monster
+            && self.run_state.has_modifier(crate::modifiers::Modifier::Vintage);
+        let mut rewards = Vec::new();
+        if !vintage {
+            rewards.push(crate::runstate::Reward::Card(
+                crate::runstate::CardReward::from_options(card_options),
+            ));
+        }
         if let Some(id) = elite_relic {
             rewards.push(crate::runstate::Reward::Relic(
                 crate::runstate::RelicReward::new(id),
@@ -5128,6 +5152,7 @@ impl RunManager {
                 self.run_state.master_deck.push(card);
                 let _ =
                     crate::run_effects::dispatch_on_card_added_to_deck(&mut self.run_state, &ctx);
+                self.run_state.hoarder_after_card_added(card, ctx.source);
             }
             self.card_reward_options.clear();
             self.advance_after_card_reward();
@@ -5184,6 +5209,7 @@ impl RunManager {
                 self.run_state.master_deck.push(card);
                 let _ =
                     crate::run_effects::dispatch_on_card_added_to_deck(&mut self.run_state, &ctx);
+                self.run_state.hoarder_after_card_added(card, ctx.source);
                 self.card_reward_options.clear();
             }
             Some(_) => return ActionResult::InvalidForPhase,
@@ -5212,6 +5238,7 @@ impl RunManager {
                 self.run_state.master_deck.push(card);
                 let _ =
                     crate::run_effects::dispatch_on_card_added_to_deck(&mut self.run_state, &ctx);
+                self.run_state.hoarder_after_card_added(card, ctx.source);
             }
         }
         self.advance_after_card_reward();
@@ -6450,6 +6477,9 @@ impl RunManager {
                 act_map.attach_second_boss();
             }
             let _ = crate::run_effects::dispatch_after_act_entered(&mut self.run_state, new_act);
+            if let Some(after) = self.callbacks.modifiers_after_act_entered {
+                after(&mut self.run_state);
+            }
             self.run_state.current_act_map = Some(act_map);
             // No Ancient screen opened (empty pool): the Ancient room is still
             // entered, so fire its `AfterRoomEntered` here (EventRoom.cs:81).
@@ -6783,6 +6813,9 @@ impl RunManager {
     }
 
     fn do_shop_remove_card(&mut self, deck_idx: usize) -> ActionResult {
+        if self.run_state.has_modifier(crate::modifiers::Modifier::Hoarder) {
+            return ActionResult::InvalidForPhase;
+        }
         let Some(inv) = self.shop_inventory.as_mut() else {
             return ActionResult::InvalidForPhase;
         };
@@ -8362,6 +8395,9 @@ impl RunManager {
             act_map.attach_second_boss();
         }
         let _ = crate::run_effects::dispatch_after_act_entered(&mut self.run_state, new_act);
+        if let Some(after) = self.callbacks.modifiers_after_act_entered {
+            after(&mut self.run_state);
+        }
         // Then the Ancient EventRoom is entered (EventRoom.cs:81).
         self.fire_ancient_room_entered();
         Some(act_map)

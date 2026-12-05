@@ -110,6 +110,7 @@ pub fn ironclad_content_callbacks() -> ContentCallbacks {
         blitz_merchant_select: Some(crate::blitz::merchant_select),
         blitz_merchant_after_pick: Some(crate::blitz::merchant_after_pick),
         blitz_room_potion: Some(crate::blitz::room_potion),
+        modifiers_after_act_entered: Some(crate::modifiers::after_act_entered),
     }
 }
 

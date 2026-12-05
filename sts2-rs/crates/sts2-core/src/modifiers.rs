@@ -59,11 +59,22 @@ pub enum Modifier {
     /// `Vintage` (`Models.Modifiers/Vintage.cs`): a Monster room's card
     /// reward becomes a relic reward.
     Vintage,
+    /// `Hoarder` (`Models.Modifiers/Hoarder.cs`): each card created into the
+    /// deck brings two clones, and the merchant removes no cards.
+    Hoarder,
+    /// `CursedRun` (`Models.Modifiers/CursedRun.cs`): on entering each act the
+    /// player gets one random curse.
+    CursedRun,
+    /// `CharacterCards` (`Models.Modifiers/CharacterCards.cs`): another
+    /// character's pool (its saved `CharacterModel`,
+    /// `RunState::character_cards`) joins card rewards and the merchant's
+    /// character cards.
+    CharacterCards,
 }
 
 impl Modifier {
     /// Every modelled modifier.
-    pub const ALL: [Self; 13] = [
+    pub const ALL: [Self; 16] = [
         Self::SealedDeck,
         Self::Flight,
         Self::Terminal,
@@ -77,6 +88,9 @@ impl Modifier {
         Self::Murderous,
         Self::NightTerrors,
         Self::Vintage,
+        Self::Hoarder,
+        Self::CursedRun,
+        Self::CharacterCards,
     ];
 
     /// The modifier for a C# model id entry (`"SEALED_DECK"`, with or without
@@ -97,6 +111,9 @@ impl Modifier {
             "MURDEROUS" => Some(Self::Murderous),
             "NIGHT_TERRORS" => Some(Self::NightTerrors),
             "VINTAGE" => Some(Self::Vintage),
+            "HOARDER" => Some(Self::Hoarder),
+            "CURSED_RUN" => Some(Self::CursedRun),
+            "CHARACTER_CARDS" => Some(Self::CharacterCards),
             _ => None,
         }
     }
@@ -118,6 +135,9 @@ impl Modifier {
             Self::Murderous => "MURDEROUS",
             Self::NightTerrors => "NIGHT_TERRORS",
             Self::Vintage => "VINTAGE",
+            Self::Hoarder => "HOARDER",
+            Self::CursedRun => "CURSED_RUN",
+            Self::CharacterCards => "CHARACTER_CARDS",
         }
     }
 
@@ -149,6 +169,8 @@ pub const INSANITY_CARDS: usize = 30;
 pub const DRAFT_REWARDS: usize = 10;
 /// `Draft.OfferRewards`: `new CardReward(options, 3, player)`.
 pub const DRAFT_REWARD_CARDS: usize = 3;
+/// `Hoarder.AfterCardChangedPiles`: two clones.
+pub const HOARDER_CLONES: usize = 2;
 /// `NightTerrors.AfterRestSiteHeal`: at most 5 max HP lost.
 pub const NIGHT_TERRORS_MAX_HP_LOSS: i32 = 5;
 /// `SealedDeck.ChooseCards`: thirty cards on offer.

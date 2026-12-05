@@ -1519,6 +1519,7 @@ fn listener_large_capsule(rs: &mut RunState) -> EffectResult {
                 };
                 rs.master_deck.push(card);
                 let _ = sts2_core::run_effects::dispatch_on_card_added_to_deck(rs, &ctx);
+                rs.hoarder_after_card_added(card, ctx.source);
             }
         }
     }

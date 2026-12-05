@@ -257,6 +257,7 @@ impl TapeDriver {
         let character = character_name(&j.character);
         let seed = py_str(&j.seed);
         let build = py_str(&j.build);
+        let modifiers = with_modifier_settings(modifiers, &j, history.as_ref(), &seed, &build)?;
         let (mut rm, _) = sts2_wire::run_builder::build_run(&sts2_wire::run_builder::RunOptions {
             seed: 0,
             character: &character,
@@ -2782,4 +2783,28 @@ mod tests {
         assert_eq!(character_name("NECROBINDER"), "Necrobinder");
         assert_eq!(character_name("NEW_ONE"), "New_One");
     }
+}
+
+/// The tape's modifier ids with the saved settings the engine needs
+/// ([`crate::modifier_props`]): `CHARACTER_CARDS` becomes
+/// `CHARACTER_CARDS:<character>`, or the run is refused when no source names
+/// the character.
+fn with_modifier_settings(
+    ids: Vec<String>,
+    j: &Tape,
+    history: Option<&Value>,
+    seed: &str,
+    build: &str,
+) -> Result<Vec<String>, String> {
+    if !ids.iter().any(|m| m == "CHARACTER_CARDS") {
+        return Ok(ids);
+    }
+    let version = build.parse::<sts2_core::GameVersion>().unwrap_or_default();
+    let player = j.character.rsplit('.').next().unwrap_or("").to_ascii_uppercase();
+    let c = crate::modifier_props::character_cards(&j.header, &ids, history, version, seed, &player)
+        .ok_or("modifier CHARACTER_CARDS without its character (no header props, run history or daily roll)")?;
+    Ok(ids
+        .into_iter()
+        .map(|m| if m == "CHARACTER_CARDS" { format!("{m}:{c}") } else { m })
+        .collect())
 }

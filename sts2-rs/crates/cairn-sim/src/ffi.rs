@@ -375,11 +375,11 @@ mod tests {
             "co-op",
         );
         h["player_count"] = json!(1);
-        h["modifiers"] = json!(["MODIFIER.HOARDER"]);
+        h["modifiers"] = json!(["MODIFIER.HEADSTART"]);
         coop[0] = h.to_string();
         refuse(
             json!({"rows": coop.join("\n"), "floor": 6, "game_version": "v0.114.0"}),
-            "HOARDER",
+            "HEADSTART",
         );
         refuse(json!({"floor": 6}), "rows");
         let (code, v) = ffi("nope", &Value::Null);

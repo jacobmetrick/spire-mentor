@@ -3432,6 +3432,7 @@ fn merchant_character_candidates(
         want_type,
         chosen,
         sts2_core::GameVersion::V0_107_1,
+        None,
     )
 }
 
@@ -3442,9 +3443,18 @@ fn merchant_character_candidates_in(
     want_type: CardType,
     chosen: &std::collections::BTreeSet<CardId>,
     version: sts2_core::GameVersion,
+    character_cards: Option<CharacterId>,
 ) -> Vec<CardId> {
     let cr = reward_rarity_to_card_rarity(rarity);
+    // `CharacterCards.ModifyMerchantCardPool`: a pool of only the player's
+    // own cards gets the modifier character's cards appended.
+    let extra = character_cards
+        .filter(|&c| c != character)
+        .map(|c| specs_in(specs_for_character(c), version))
+        .into_iter()
+        .flatten();
     specs_in(specs_for_character(character), version)
+        .chain(extra)
         .filter(|s| {
             s.rarity == cr
                 && s.card_type == want_type
@@ -3510,14 +3520,17 @@ fn merchant_roll_character_card_slot(
         .card_rarity_odds
         .roll_without_changing_odds_with_dotnet(rs.rng.shops_or_rewards(), RarityContext::Shop);
     let version = rs.game_version;
+    let character_cards = rs
+        .character_cards
+        .filter(|_| rs.has_modifier(sts2_core::modifiers::Modifier::CharacterCards));
     let mut candidates =
-        merchant_character_candidates_in(character, rarity, want_type, chosen, version);
+        merchant_character_candidates_in(character, rarity, want_type, chosen, version, character_cards);
     while candidates.is_empty() {
         match next_highest_reward_rarity(rarity) {
             Some(next) => {
                 rarity = next;
                 candidates =
-                    merchant_character_candidates_in(character, rarity, want_type, chosen, version);
+                    merchant_character_candidates_in(character, rarity, want_type, chosen, version, character_cards);
             }
             None => break,
         }

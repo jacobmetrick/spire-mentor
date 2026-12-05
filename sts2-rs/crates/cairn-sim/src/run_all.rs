@@ -194,10 +194,10 @@ mod tests {
         coop["player_count"] = json!(2);
         assert_eq!(why_not(&coop).as_deref(), Some("co-op"));
         let mut mods = ok.clone();
-        mods["modifiers"] = json!(["MODIFIER.TERMINAL", "MODIFIER.HOARDER"]);
+        mods["modifiers"] = json!(["MODIFIER.TERMINAL", "MODIFIER.HEADSTART"]);
         assert_eq!(
             why_not(&mods).as_deref(),
-            Some("modifiers: TERMINAL, HOARDER")
+            Some("modifiers: TERMINAL, HEADSTART")
         );
         let mut mode = ok.clone();
         mode["game_mode"] = json!(3);

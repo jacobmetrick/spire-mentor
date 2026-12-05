@@ -909,6 +909,7 @@ fn push_shop_card_to_deck(run_state: &mut crate::runstate::RunState, mut card: c
     };
     run_state.master_deck.push(card);
     let _ = crate::run_effects::dispatch_on_card_added_to_deck(run_state, &ctx);
+    run_state.hoarder_after_card_added(card, ctx.source);
 }
 
 /// Buy from the combined character + colorless card row.

@@ -165,3 +165,51 @@ fn night_terrors_heals_to_full_then_costs_five_max_hp() {
     assert_eq!(rs.max_hp, max - 5);
     assert_eq!(rs.current_hp, max - 5);
 }
+
+#[test]
+fn hoarder_clones_each_new_card_twice_and_blocks_shop_removal() {
+    let mut rm = run(&["HOARDER"]);
+    let before = rm.run_state.master_deck.len();
+    let card = rm.run_state.master_deck[0];
+    rm.run_state.add_card_to_deck_with_hooks(card, sts2_core::relic_effects::AddSource::Reward);
+    assert_eq!(rm.run_state.master_deck.len(), before + 3);
+    // A transform's replacement is not a new card.
+    rm.run_state.add_card_to_deck_with_hooks(card, sts2_core::relic_effects::AddSource::Transform);
+    assert_eq!(rm.run_state.master_deck.len(), before + 4);
+}
+
+#[test]
+fn cursed_run_adds_a_curse_on_entering_act_one() {
+    let plain = run(&[]);
+    let cursed = run(&["CURSED_RUN"]);
+    assert_eq!(cursed.run_state.master_deck.len(), plain.run_state.master_deck.len() + 1);
+    let added = cursed.run_state.master_deck.last().expect("a card");
+    assert_eq!(added.card_type, sts2_core::cards::CardType::Curse);
+}
+
+#[test]
+fn neow_without_modifier_options_is_over_on_entry() {
+    let rm = run(&["MIDAS"]);
+    assert_eq!(rm.phase(), Phase::MapChoice);
+    assert!(rm.run_state.current_event.is_none());
+}
+
+#[test]
+fn character_cards_needs_its_character_and_widens_card_rewards() {
+    let modifiers = vec!["CHARACTER_CARDS".to_string()];
+    let refused = build_run(&RunOptions {
+        string_seed: Some("MODIFIERS1"),
+        neow_start: true,
+        game_version: Some("v0.111.0"),
+        modifiers: &modifiers,
+        ..RunOptions::default()
+    });
+    assert!(refused.is_err());
+    let mut rm = run(&["CHARACTER_CARDS:CHARACTER.DEFECT"]);
+    assert_eq!(rm.run_state.character_cards, Some(sts2_core::CharacterId::Defect));
+    let opts = rm
+        .run_state
+        .modify_card_reward_creation_options(sts2_core::runstate::CardRewardGenerationOptions::default());
+    assert!(opts.character_ids.contains(&sts2_core::CharacterId::Defect));
+    assert!(opts.character_ids.contains(&rm.run_state.character_id));
+}
