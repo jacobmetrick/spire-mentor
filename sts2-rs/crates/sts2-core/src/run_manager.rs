@@ -8427,6 +8427,9 @@ impl RunManager {
 
     /// Stamp the run as won (the final boss's reward set has resolved).
     fn stamp_run_won(&mut self) {
+        // The game then enters the victory EventRoom (floor 48 on the tapes),
+        // a base room, so Terminal takes its 1 max HP once more.
+        self.run_state.terminal_after_base_room_entered();
         self.run_state.is_over = true;
         self.run_state.player_won = true;
         self.phase = Phase::RunOver;

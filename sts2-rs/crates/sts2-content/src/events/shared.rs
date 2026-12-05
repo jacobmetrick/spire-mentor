@@ -1211,12 +1211,48 @@ const COLOSSAL_FLOWER_OPTIONS: &[EventOptionSpec] = &[
     },
 ];
 
+/// The option keys of each dig depth's page (`ColossalFlower.cs:51-80`,
+/// v0.111.0 to v0.114.0): the initial page, then `REACH_DEEPER_{n}`'s, whose
+/// last offers Extract Instead and the Pollinous Core.
+const COLOSSAL_FLOWER_PAGE_KEYS: [[(&str, &str); 2]; 3] = [
+    [
+        ("COLOSSAL_FLOWER.pages.INITIAL.options.EXTRACT_CURRENT_PRIZE_1", "Extract Prize"),
+        ("COLOSSAL_FLOWER.pages.INITIAL.options.REACH_DEEPER_1", "Reach Deeper"),
+    ],
+    [
+        ("COLOSSAL_FLOWER.pages.REACH_DEEPER_1.options.EXTRACT_CURRENT_PRIZE_2", "Extract Prize"),
+        ("COLOSSAL_FLOWER.pages.REACH_DEEPER_1.options.REACH_DEEPER_2", "Reach Deeper"),
+    ],
+    [
+        ("COLOSSAL_FLOWER.pages.REACH_DEEPER_2.options.EXTRACT_INSTEAD", "Extract Instead"),
+        ("COLOSSAL_FLOWER.pages.REACH_DEEPER_2.options.POLLINOUS_CORE", "Pollinous Core"),
+    ],
+];
+
+/// The current dig depth's options, keyed as the game keys them (the
+/// handlers already act by depth).
+fn colossal_flower_generate_options(
+    state: &RunState,
+    spec: &EventSpec,
+) -> Vec<sts2_core::EventOptionInfo> {
+    let page = COLOSSAL_FLOWER_PAGE_KEYS[colossal_flower_digs(state)];
+    default_option_info_from_spec(state, spec)
+        .into_iter()
+        .zip(page)
+        .map(|(mut info, (key, label))| {
+            info.loc_key = key;
+            info.label = label.to_string();
+            info
+        })
+        .collect()
+}
+
 /// `ColossalFlower` spec. Pin: `shared.py:664`.
 pub const COLOSSAL_FLOWER: EventSpec = EventSpec {
     id: EventId::ColossalFlower,
     python_name: "ColossalFlower",
     is_allowed: colossal_flower_allowed,
-    generate_options: default_option_info_from_spec,
+    generate_options: colossal_flower_generate_options,
     options: COLOSSAL_FLOWER_OPTIONS,
 };
 
