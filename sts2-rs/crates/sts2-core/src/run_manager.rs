@@ -863,6 +863,9 @@ pub struct RunManager {
     /// Keep [`Self::before_ancient`] (off by default: only a save writer needs it, and it costs a copy of
     /// the run at each act's end).
     keep_before_ancient: bool,
+    /// Record each combat's event log (`event_log::EventLog`, the game's combat history) from the moment the
+    /// combat is installed; see [`Self::set_record_combat_history`].
+    record_combat_history: bool,
     /// The run as it stood when the boss's rewards closed, before the next act's Ancient started (its
     /// heal, its options, its `AfterRoomEntered`); see [`Self::run_at_ancient_save`]. Only with
     /// [`Self::set_keep_before_ancient`].
@@ -1319,6 +1322,7 @@ impl RunManager {
             ancient_heal_done: false,
             dread_act_entry_done: false,
             keep_before_ancient: false,
+            record_combat_history: false,
             before_ancient: None,
             resume_event_after_rewards: false,
             resume_shop_after_rewards: None,
@@ -2084,6 +2088,13 @@ impl RunManager {
                 .collect(),
         );
         self.phase = Phase::Rewards;
+    }
+
+    /// Record every combat's event log (the game's `CombatHistory`), for an export of it. Off by default: it
+    /// costs a row per event. A combat's start-of-combat and turn-1 effects run while it is built, before it is
+    /// installed, so they are not in the log.
+    pub fn set_record_combat_history(&mut self, on: bool) {
+        self.record_combat_history = on;
     }
 
     /// Keep a copy of the run when each boss's rewards close, for [`Self::run_at_ancient_save`].
@@ -3846,7 +3857,10 @@ impl RunManager {
     /// [`Self::exit_combat_and_transition`], so the run stalled in
     /// `Phase::Combat` with an empty action list (`no_actions`). The exit
     /// call settles the fight through the normal combat-end path instead.
-    fn enter_built_combat(&mut self, combat: CombatState) -> ActionResult {
+    fn enter_built_combat(&mut self, mut combat: CombatState) -> ActionResult {
+        if self.record_combat_history {
+            combat.combat_log.event_log.set_recording(true);
+        }
         let over = combat.is_over;
         self.combat = Some(combat);
         self.phase = Phase::Combat;

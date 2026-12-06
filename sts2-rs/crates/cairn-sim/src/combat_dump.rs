@@ -123,7 +123,57 @@ fn load_extras(d: &TapeDriver, c: &sts2_core::CombatState) -> Value {
         })
         .unwrap_or_default();
     json!({"rngs": run, "player_rngs": player, "card_ids": ids, "next_card_id": next, "power_uids": puids,
-        "extra_turns": c.combat_log.extra_turns_taken_this_combat, "impaled": impaled, "skip_ticks": skip_ticks})
+        "extra_turns": c.combat_log.extra_turns_taken_this_combat, "impaled": impaled, "skip_ticks": skip_ticks,
+        "history": history(c)})
+}
+
+fn log_creature(c: &sts2_core::event_log::LogCreature) -> Value {
+    match c {
+        sts2_core::event_log::LogCreature::Player(_) => json!("player"),
+        sts2_core::event_log::LogCreature::Monster { uid, .. } => json!(uid),
+    }
+}
+
+/// The combat's history (the game's `CombatHistory`) as the engine logged it, one compact row per entry:
+/// `[round, side ("P"/"E"), kind, fields]`, where a creature is `"player"` or its uid and a card is its id
+/// (the log has no card instance). Rows the game has no entry for (power flashes, orb evokes) are left out.
+fn history(c: &sts2_core::CombatState) -> Value {
+    use sts2_core::event_log::EventLogEntry as E;
+    let rows: Vec<Value> = c
+        .combat_log
+        .event_log
+        .rows()
+        .iter()
+        .filter_map(|r| {
+            let f = match &r.entry {
+                E::CardPlayStarted { card, upgraded, energy_spent, auto_played, target } => json!({
+                    "card": card.to_python_name(), "up": upgraded, "energy": energy_spent,
+                    "auto": auto_played, "target": target}),
+                E::CardPlayFinished { card, upgraded } => json!({"card": card.to_python_name(), "up": upgraded}),
+                E::MonsterMove { monster, move_id } => json!({"monster": log_creature(monster), "move": move_id}),
+                E::DamageReceived { dealer, receiver, unblocked, blocked, .. } => json!({
+                    "dealer": dealer.as_ref().map(log_creature), "receiver": log_creature(receiver),
+                    "unblocked": unblocked, "blocked": blocked}),
+                E::BlockGained { receiver, amount } => json!({"receiver": log_creature(receiver), "amount": amount}),
+                E::PowerReceived { applier, receiver, power, amount } => json!({
+                    "applier": applier.as_ref().map(log_creature), "receiver": log_creature(receiver),
+                    "power": power.python_name(), "amount": amount}),
+                E::CardDrawn { card, upgraded, from_hand_draw } => json!({
+                    "card": card.to_python_name(), "up": upgraded, "hand_draw": from_hand_draw}),
+                E::CardGenerated { card, upgraded, by_player, .. } => json!({
+                    "card": card.to_python_name(), "up": upgraded, "by_player": by_player}),
+                E::CardDiscarded { card, upgraded } | E::CardExhausted { card, upgraded } => json!({
+                    "card": card.to_python_name(), "up": upgraded}),
+                E::OrbChanneled { orb } => json!({"orb": format!("{orb:?}")}),
+                E::PotionUsed { potion, target } => json!({"potion": potion.python_name(), "target": target}),
+                E::EnergySpent { amount } => json!({"amount": amount}),
+                E::PowerFlashed { .. } | E::OrbEvoked { .. } => return None,
+            };
+            let side = if matches!(r.side, sts2_core::Side::Player) { "P" } else { "E" };
+            Some(json!([r.round, side, r.entry.kind(), f]))
+        })
+        .collect();
+    Value::Array(rows)
 }
 
 impl DriverHooks for DumpHook {
@@ -155,6 +205,7 @@ pub fn attach(d: &mut TapeDriver) -> Rc<RefCell<Dump>> {
 
 /// Attach the dump to a driver before `run`, keeping only the decisions at `only` (all when `None`).
 pub fn attach_only(d: &mut TapeDriver, only: Option<BTreeSet<i64>>) -> Rc<RefCell<Dump>> {
+    d.rm.set_record_combat_history(true);
     let dump = Rc::new(RefCell::new(Dump { rows: Vec::new(), only }));
     d.hooks = Some(Box::new(DumpHook(Rc::clone(&dump))));
     dump
