@@ -985,6 +985,36 @@ impl TapeDriver {
         }
     }
 
+    /// The game's combat card number of every card in a pile now, as [`Self::number_new_cards`] would give
+    /// them, without changing the driver: `(number by stable_idx, the next free number)`.
+    pub fn card_numbers(&self) -> R<(BTreeMap<i64, usize>, usize)> {
+        let mut num_of = self.num_of.clone();
+        let mut sids = self.pile_sids()?;
+        sids.sort_unstable();
+        for sid in sids {
+            if !num_of.contains_key(&NumKey::Sid(sid)) {
+                let top = num_of
+                    .keys()
+                    .filter_map(|k| if let NumKey::Sid(s) = k { Some(*s) } else { None })
+                    .max();
+                if let Some(top) = top {
+                    for gone in top + 1..sid {
+                        let n = num_of.len();
+                        num_of.entry(NumKey::Vanished(gone)).or_insert(n);
+                    }
+                }
+                let n = num_of.len();
+                num_of.insert(NumKey::Sid(sid), n);
+            }
+        }
+        let next = num_of.len();
+        let by_sid = num_of
+            .into_iter()
+            .filter_map(|(k, n)| if let NumKey::Sid(s) = k { Some((s, n)) } else { None })
+            .collect();
+        Ok((by_sid, next))
+    }
+
     /// Cards made during the fight get the next numbers, in creation order.
     fn number_new_cards(&mut self) -> R {
         let mut sids = self.pile_sids()?;

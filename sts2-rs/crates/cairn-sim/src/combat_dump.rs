@@ -1,25 +1,79 @@
-//! Rewind prototype (Cairn Playback, docs/UNDO-VIA-SIMULATOR.md): the engine's combat state before every
+//! Rewind prototype (Cairn Playback, docs/UNDO-VIA-SIMULATOR.md §8.8): the engine's combat state before every
 //! decision of a tape, keyed by the tape record of that decision. Playback compares it with the game's state at
-//! the same record, and later writes it into the game's combat.
+//! the same record, and writes it into the game's combat (a combat loader).
+//!
+//! Each row is `{s, t, floor, state, load}`: `state` is the engine's wire form
+//! (`sts2_wire::emit::combat_state_to_value`); `load` is what a loader needs that the wire form lacks:
+//! - `rngs` / `player_rngs`: every RNG stream as the game's `SerializableRng` (`counter`, `s0`..`s3`), keyed by
+//!   the game's `RunRngType` / `PlayerRngType` names;
+//! - `card_ids`: the game's combat card number (`NetCombatCardDb`) of every card in a pile, by `stable_idx`, and
+//!   `next_card_id`, the number the next new card gets.
 
 use std::cell::RefCell;
+use std::collections::BTreeSet;
 use std::rc::Rc;
 
-use serde_json::{json, Value};
+use serde_json::{json, Map, Value};
+use sts2_core::dotnet_rng::Rng;
 
 use crate::driver::{DriverHooks, TapeDriver, R};
 use crate::py::get;
 
-/// The states collected so far: one `{s, t, floor, state}` per decision row met in combat.
-#[derive(Default)]
+/// The states collected so far: one `{s, t, floor, state, load}` per decision row met in combat.
+#[derive(Default, Debug)]
 pub struct Dump {
     pub rows: Vec<Value>,
+    /// Only these records, when set.
+    pub only: Option<BTreeSet<i64>>,
 }
 
 struct DumpHook(Rc<RefCell<Dump>>);
 
 fn is_decision(t: &str) -> bool {
     t == "Choice" || (t.starts_with("Action_") && t != "Action_NetMoveToMapCoordAction")
+}
+
+fn rng_value(r: &Rng) -> Value {
+    let [s0, s1, s2, s3] = r.mega_state();
+    json!({"counter": r.counter(), "s0": s0, "s1": s1, "s2": s2, "s3": s3})
+}
+
+fn load_extras(d: &TapeDriver, c: &sts2_core::CombatState) -> Value {
+    let r = &c.run_rng;
+    let mut run = Map::new();
+    for (name, rng) in [
+        ("UpFront", &r.up_front),
+        ("Shuffle", &r.shuffle),
+        ("UnknownMapPoint", &r.unknown_map_point),
+        ("CombatCardGeneration", &r.combat_card_generation),
+        ("CombatPotionGeneration", &r.combat_potion_generation),
+        ("CombatCardSelection", &r.combat_card_selection),
+        ("CombatEnergyCosts", &r.combat_energy_costs),
+        ("CombatTargets", &r.combat_targets),
+        ("MonsterAi", &r.monster_ai),
+        ("Niche", &r.niche),
+        ("CombatOrbs", &r.combat_orbs),
+        ("TreasureRoomRelics", &r.treasure_room),
+    ] {
+        run.insert(name.into(), rng_value(rng));
+    }
+    let mut player = Map::new();
+    for (name, rng) in [
+        ("Rewards", &r.rewards),
+        ("Shops", &r.shops),
+        ("Transformations", &r.transformations),
+        ("NonCombatGeneration", &r.non_combat_generation),
+    ] {
+        player.insert(name.into(), rng_value(rng));
+    }
+    let (ids, next) = match d.card_numbers() {
+        Ok((m, n)) => (
+            Value::Object(m.into_iter().map(|(s, n)| (s.to_string(), json!(n))).collect()),
+            json!(n),
+        ),
+        Err(_) => (Value::Null, Value::Null),
+    };
+    json!({"rngs": run, "player_rngs": player, "card_ids": ids, "next_card_id": next})
 }
 
 impl DriverHooks for DumpHook {
@@ -30,9 +84,15 @@ impl DriverHooks for DumpHook {
         if !is_decision(t) {
             return Ok(());
         }
+        if let Some(only) = &self.0.borrow().only {
+            if !get(next, "s").as_i64().is_some_and(|s| only.contains(&s)) {
+                return Ok(());
+            }
+        }
         let state = sts2_wire::emit::combat_state_to_value(c).unwrap_or_else(|e| json!({"error": e.to_string()}));
+        let load = load_extras(d, c);
         self.0.borrow_mut().rows.push(json!({
-            "s": get(next, "s"), "t": t, "floor": d.res.floor.clone(), "state": state,
+            "s": get(next, "s"), "t": t, "floor": d.res.floor.clone(), "state": state, "load": load,
         }));
         Ok(())
     }
@@ -40,7 +100,12 @@ impl DriverHooks for DumpHook {
 
 /// Attach the dump to a driver before `run`.
 pub fn attach(d: &mut TapeDriver) -> Rc<RefCell<Dump>> {
-    let dump = Rc::new(RefCell::new(Dump::default()));
+    attach_only(d, None)
+}
+
+/// Attach the dump to a driver before `run`, keeping only the decisions at `only` (all when `None`).
+pub fn attach_only(d: &mut TapeDriver, only: Option<BTreeSet<i64>>) -> Rc<RefCell<Dump>> {
+    let dump = Rc::new(RefCell::new(Dump { rows: Vec::new(), only }));
     d.hooks = Some(Box::new(DumpHook(Rc::clone(&dump))));
     dump
 }

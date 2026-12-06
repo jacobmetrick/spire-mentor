@@ -18,6 +18,9 @@
 //!   `{record, save, source, note, gaps, simulated_seconds}`, or a refusal when the engine can't model the
 //!   run (co-op, a mode or modifier it doesn't model), the build differs, a mid-run tape comes without its
 //!   history, the target isn't reached, or the engine parted from the tape before it.
+//! - `combat_states` `{"rows": JSONL, "records": [S, ...]?}` (rewind prototype): `{states: [{s, t, floor, state,
+//!   load}], status, divergences, seconds}`, the engine's combat state before each in-combat decision at those
+//!   records (all when `records` is absent); see `combat_dump`.
 #![allow(unsafe_code)]
 
 use std::ffi::{c_char, CStr};
@@ -135,6 +138,26 @@ fn seek_call(req: &Value) -> Result<Value, String> {
     }))
 }
 
+fn combat_states(req: &Value) -> Result<Value, String> {
+    let tape = load_rows(req)?;
+    if let Some(why) = seek::why_not(&tape) {
+        return Err(format!("the engine can't model this run ({why})"));
+    }
+    let only = get(req, "records").as_array().map(|a| a.iter().filter_map(Value::as_i64).collect());
+    let mut d = crate::driver::TapeDriver::new(tape, false, 1_000_000, None)?;
+    let dump = crate::combat_dump::attach_only(&mut d, only);
+    let started = std::time::Instant::now();
+    d.run();
+    let secs = started.elapsed().as_secs_f64();
+    let rows = std::mem::take(&mut dump.borrow_mut().rows);
+    Ok(json!({
+        "states": rows,
+        "status": d.res.status.clone(),
+        "divergences": d.res.divergences.iter().take(3).map(describe).collect::<Vec<_>>(),
+        "seconds": (secs * 1000.0).round() / 1000.0,
+    }))
+}
+
 /// A divergence in one line: `kind field at floor F (record S): recorded X, engine Y`.
 fn describe(d: &Value) -> String {
     let short = |v: &Value| crate::py::cut(&v.to_string(), 120);
@@ -162,10 +185,11 @@ pub fn call(method: &str, req: &[u8]) -> (i32, Value) {
             "version" => Ok(version()),
             "handoffs" => handoffs(&req),
             "seek" => seek_call(&req),
+            "combat_states" => combat_states(&req),
             #[cfg(test)]
             "__panic" => panic!("forced by the test"),
             other => Err(format!(
-                "unknown method {other:?} (version, handoffs, seek)"
+                "unknown method {other:?} (version, handoffs, seek, combat_states)"
             )),
         }
     }));
