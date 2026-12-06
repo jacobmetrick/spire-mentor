@@ -93,7 +93,8 @@ fn load_extras(d: &TapeDriver, c: &sts2_core::CombatState) -> Value {
             puids.insert(uid.0.get().to_string(), json!(l));
         }
     }
-    json!({"rngs": run, "player_rngs": player, "card_ids": ids, "next_card_id": next, "power_uids": puids})
+    json!({"rngs": run, "player_rngs": player, "card_ids": ids, "next_card_id": next, "power_uids": puids,
+        "extra_turns": c.combat_log.extra_turns_taken_this_combat})
 }
 
 impl DriverHooks for DumpHook {
