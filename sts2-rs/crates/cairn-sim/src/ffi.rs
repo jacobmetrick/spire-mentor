@@ -86,7 +86,9 @@ fn seek_call(req: &Value) -> Result<Value, String> {
         }
         Some(_) => {}
     }
-    if !builds().contains(&build.as_str()) {
+    // A hotfix plays as its base build (v0.113.1 as v0.113.0), as the drivers read it: the parser decides, not
+    // the list of model names.
+    if build.parse::<sts2_core::GameVersion>().is_err() {
         return Err(format!("the engine doesn't model build {build}"));
     }
     let history = match get(req, "history") {
@@ -330,6 +332,30 @@ mod tests {
             .map(|p| p["floor"].as_i64().unwrap())
             .collect();
         assert_eq!(floors, [2, 3, 4, 5, 6]);
+    }
+
+    /// A tape and game on a hotfix of a modelled build (v0.114.3 of v0.114.0) seek like the base build; a build
+    /// of no modelled line is refused.
+    #[test]
+    fn seek_accepts_a_hotfix_of_a_modelled_build() {
+        let with_build = |b: &str| {
+            let mut rows: Vec<String> = FIXTURE.lines().map(str::to_string).collect();
+            let mut h: Value = serde_json::from_str(&rows[0]).unwrap();
+            h["build"] = json!(b);
+            rows[0] = h.to_string();
+            rows.join("\n")
+        };
+        let (code, v) = ffi(
+            "seek",
+            &json!({"rows": with_build("v0.114.3"), "floor": 6, "game_version": "v0.114.3"}),
+        );
+        assert_eq!(code, OK, "{v}");
+        let (code, v) = ffi(
+            "seek",
+            &json!({"rows": with_build("v0.112.0"), "floor": 6, "game_version": "v0.112.0"}),
+        );
+        assert_eq!(code, REFUSED, "{v}");
+        assert!(v["error"].as_str().unwrap().contains("doesn't model build v0.112.0"), "{v}");
     }
 
     #[test]
