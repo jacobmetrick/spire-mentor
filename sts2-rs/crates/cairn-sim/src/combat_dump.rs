@@ -93,8 +93,21 @@ fn load_extras(d: &TapeDriver, c: &sts2_core::CombatState) -> Value {
             puids.insert(uid.0.get().to_string(), json!(l));
         }
     }
+    // The Fool's impaled arrows as the game keeps them (`ImpaledPower.arrowSources`, its `HitCounter`), by
+    // creature uid: the arrow-slot indices in FIFO order and the counter.
+    let impaled: Map<String, Value> = sts2_core::fool::fool(c)
+        .map(|f| {
+            f.impaled
+                .iter()
+                .map(|(uid, slots)| {
+                    let counter = sts2_core::fool::impaled_hit_counter(c, *uid);
+                    (uid.0.get().to_string(), json!({"slots": slots.to_vec(), "hit_counter": counter}))
+                })
+                .collect()
+        })
+        .unwrap_or_default();
     json!({"rngs": run, "player_rngs": player, "card_ids": ids, "next_card_id": next, "power_uids": puids,
-        "extra_turns": c.combat_log.extra_turns_taken_this_combat})
+        "extra_turns": c.combat_log.extra_turns_taken_this_combat, "impaled": impaled})
 }
 
 impl DriverHooks for DumpHook {
