@@ -73,7 +73,27 @@ fn load_extras(d: &TapeDriver, c: &sts2_core::CombatState) -> Value {
         ),
         Err(_) => (Value::Null, Value::Null),
     };
-    json!({"rngs": run, "player_rngs": player, "card_ids": ids, "next_card_id": next})
+    // Power arena uids, in the wire's order (player: creature powers, then legacy ones not already there;
+    // monsters: by creature uid). A uid is handed out when a power is applied, so sorting by it gives the
+    // order of application, which is the order the game lists a creature's powers in.
+    let mut puids = Map::new();
+    let mut player_uids: Vec<u32> = Vec::new();
+    if let Some(cr) = c.player.creature_uid.and_then(|u| c.creatures.iter().find(|x| x.id == u.0)) {
+        player_uids.extend(cr.powers.iter().map(|p| p.0.get()));
+    }
+    for p in &c.player.powers {
+        if !player_uids.contains(&p.0.get()) {
+            player_uids.push(p.0.get());
+        }
+    }
+    puids.insert("player".into(), json!(player_uids));
+    for uid in &c.enemy_uids {
+        if let Some(cr) = c.creatures.iter().find(|x| x.id == uid.0) {
+            let l: Vec<u32> = cr.powers.iter().map(|p| p.0.get()).collect();
+            puids.insert(uid.0.get().to_string(), json!(l));
+        }
+    }
+    json!({"rngs": run, "player_rngs": player, "card_ids": ids, "next_card_id": next, "power_uids": puids})
 }
 
 impl DriverHooks for DumpHook {
