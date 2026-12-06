@@ -35,6 +35,10 @@ fn combat_rows_carry_the_fights_history_and_skipped_ticks() {
         last = h.len();
     }
     assert!(grew, "the history grows as a fight goes on");
+    // The game's next choice ID: counted on from the tape's choices, so it never goes down on a tape without a resume.
+    let ids: Vec<i64> = rows.iter().filter_map(|r| r["load"]["next_choice_id"].as_i64()).collect();
+    assert!(!ids.is_empty(), "next_choice_id once the tape has had a choice");
+    assert!(ids.windows(2).all(|w| w[0] <= w[1]), "choice IDs only grow: {ids:?}");
     // A played card shows as a started and a finished play, in that order.
     let h: Vec<&Value> = rows.iter().flat_map(|r| r["load"]["history"].as_array().unwrap().iter()).collect();
     let started = h.iter().position(|e| e[2] == "CardPlayStartedEntry").expect("a card play");
