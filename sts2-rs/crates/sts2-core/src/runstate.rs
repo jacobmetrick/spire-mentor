@@ -2293,6 +2293,11 @@ pub struct RunState {
     /// Set by `RunManager::with_modifiers`; empty for a standard run.
     pub modifiers: Vec<crate::modifiers::Modifier>,
 
+    /// The `CharacterCards` modifier's character (its saved
+    /// `CharacterModel`): that character's pool joins card rewards and the
+    /// merchant's character cards. `None` without the modifier.
+    pub character_cards: Option<crate::CharacterId>,
+
     /// Storage for the current act's map. Populated by
     /// [`Self::generate_map`] (the immediate-regen primitive) and
     /// — when the run-loop driver runs — by the act-advance flow
@@ -2798,6 +2803,7 @@ impl Default for RunState {
             game_version: crate::GameVersion::V0_107_1,
             game_mode: crate::GameMode::Standard,
             modifiers: Vec::new(),
+            character_cards: None,
             current_act_map: None,
             spoils_quest_coord: None,
             pinned_act_boss: None,
@@ -4074,7 +4080,14 @@ impl RunState {
     /// additive deltas. Bead `sts2-rs-2tsrk`.
     #[must_use]
     pub fn compute_rest_site_heal_amount(&self, base: i32) -> i32 {
-        crate::run_effects::dispatch_modify_rest_site_heal_amount(self, base)
+        let amount = crate::run_effects::dispatch_modify_rest_site_heal_amount(self, base);
+        // `NightTerrors.ModifyRestSiteHealAmount`, a modifier after the
+        // relics: the heal is the creature's max HP.
+        if self.has_modifier(crate::modifiers::Modifier::NightTerrors) {
+            self.max_hp
+        } else {
+            amount
+        }
     }
 
     /// Apply a REST-option rest-site heal end-to-end: folds the
@@ -4092,6 +4105,13 @@ impl RunState {
     /// — callers compose the full do_room_rest semantics. Bead
     /// `sts2-rs-70anj.3.17`.
     pub fn rest_site_heal(&mut self, base: i32) -> i32 {
+        self.rest_site_heal_as(base, false)
+    }
+
+    /// [`Self::rest_site_heal`] as C# `HealRestSiteOption.ExecuteRestSiteHeal`
+    /// takes it: `mimicked` is `PlayerCmd.MimicRestSiteHeal`'s heal (Dense
+    /// Vegetation), which `NightTerrors.AfterRestSiteHeal` skips.
+    pub fn rest_site_heal_as(&mut self, base: i32, mimicked: bool) -> i32 {
         let amount = self.compute_rest_site_heal_amount(base).max(0);
         let healed = if amount == 0 {
             0
@@ -4101,6 +4121,13 @@ impl RunState {
             self.current_hp - before
         };
         let _ = crate::run_effects::dispatch_after_rest_site_heal(self, healed);
+        // `NightTerrors.AfterRestSiteHeal`: lose min(5, MaxHp - 1) max HP.
+        if !mimicked && self.has_modifier(crate::modifiers::Modifier::NightTerrors) {
+            let loss = crate::modifiers::NIGHT_TERRORS_MAX_HP_LOSS.min(self.max_hp - 1);
+            if loss > 0 {
+                self.lose_max_hp(loss);
+            }
+        }
         // C# `HealRestSiteOption.ExecuteRestSiteHeal` (`HealRestSiteOption.cs:102-109`)
         // then builds the reward list via `Hook.ModifyRestSiteHealRewards` and
         // offers it (`RewardsCmd.OfferCustom`); the headless oracle auto-collects.
@@ -4451,6 +4478,10 @@ impl RunState {
             }
         }
         let _ = crate::run_effects::dispatch_modify_rest_site_options(self, &mut options);
+        // `Midas.TryModifyRestSiteOptions`: the Smith options leave.
+        if self.has_modifier(crate::modifiers::Modifier::Midas) {
+            options.retain(|o| !matches!(o, RestSiteOption::Smith { .. }));
+        }
         options
     }
 
@@ -4787,7 +4818,35 @@ impl RunState {
         mut opts: CardRewardGenerationOptions,
     ) -> CardRewardGenerationOptions {
         let _ = crate::run_effects::dispatch_modify_card_reward_creation_options(self, &mut opts);
+        self.character_cards_reward_pool(&mut opts);
         opts
+    }
+
+    /// C# `CharacterCards.ModifyCardRewardCreationOptions`
+    /// (`Models.Modifiers/CharacterCards.cs`, v0.111.0 to v0.114.0), a
+    /// modifier after the relics: a card reward's options (every caller of
+    /// this fold is a `CardReward`, `IsCardReward`) that allow pool
+    /// modifications take the modifier character's pool too
+    /// (`CardPools.Union([pool])`, so appended once).
+    fn character_cards_reward_pool(&self, opts: &mut CardRewardGenerationOptions) {
+        let Some(extra) = self.character_cards else {
+            return;
+        };
+        if !self.has_modifier(crate::modifiers::Modifier::CharacterCards)
+            || !opts.allow_card_pool_modifications
+            || opts.has_custom_card_pool
+        {
+            return;
+        }
+        if opts.character_ids.is_empty() {
+            if !opts.use_default_character_pool {
+                return;
+            }
+            opts.character_ids.push(self.character_id);
+        }
+        if !opts.character_ids.contains(&extra) {
+            opts.character_ids.push(extra);
+        }
     }
 
     /// Generate the rarity slate for a card reward.
@@ -5729,9 +5788,65 @@ impl RunState {
     }
 
     pub fn modify_generated_map(&mut self, act_map: &mut crate::map::ActMap, act_index: u8) {
-        self.apply_spoils_map(act_map, act_index);
+        let spoils = self.apply_spoils_map(act_map, act_index);
         let _ = crate::run_effects::dispatch_modify_generated_map(self, act_map, act_index);
+        // Modifiers listen after the deck and the relics (`RunState.IterateHookListeners`).
+        if self.has_modifier(crate::modifiers::Modifier::BigGameHunter) {
+            self.big_game_hunter_map(act_map, act_index, spoils);
+        }
         let _ = crate::run_effects::dispatch_modify_generated_map_late(self, act_map, act_index);
+    }
+
+    /// C# `BigGameHunter.ModifyGeneratedMap` (`Models.Modifiers/BigGameHunter.cs`,
+    /// v0.111.0 to v0.114.0): counts from the generated map
+    /// (`new MapPointTypeCounts(map)`: its Unknowns and Rest Sites, the
+    /// modifiable ones only from v0.113.0; every Elite times 2.5, rounded half
+    /// to even; 3 Shops), Elites placed ignoring the rules, then a new map
+    /// of the same kind: a `StandardActMap` on a fresh `act_{n}_map` Rng, a
+    /// `SpoilsActMap` on its own `spoils_map` Rng. Any other map (Golden
+    /// Compass's golden path) is kept. `act_index` is 1-based.
+    fn big_game_hunter_map(
+        &mut self,
+        act_map: &mut crate::map::ActMap,
+        act_index: u8,
+        spoils: bool,
+    ) {
+        if self.golden_compass_act() == Some(act_index) {
+            return;
+        }
+        let counts = crate::map_generator::big_game_hunter_counts(act_map, self.game_version);
+        let num_rooms = act_map.map_length - 1;
+        let name = if spoils { "spoils_map".to_string() } else { format!("act_{act_index}_map") };
+        let mut rng =
+            crate::dotnet_rng::Rng::with_name_for(self.game_version, self.rng.seed, &name);
+        *act_map = if spoils {
+            let map = crate::map_generator::generate_spoils_act_map_with_counts(
+                self.game_version,
+                num_rooms,
+                &mut rng,
+                counts,
+            );
+            self.spoils_quest_coord = spoils_quest_point(&map);
+            map
+        } else {
+            crate::map_generator::generate_act_map_with_counts(
+                self.game_version,
+                num_rooms,
+                &mut rng,
+                false,
+                counts,
+            )
+        };
+    }
+
+    /// The act Golden Compass replaces with its golden path
+    /// (`GoldenCompass.ModifyGeneratedMap`), if any: the act it captured.
+    fn golden_compass_act(&self) -> Option<u8> {
+        if !self.owns_active_relic(crate::RelicId::GoldenCompass) {
+            return None;
+        }
+        let act = self.relic_counters.get(&crate::RelicId::GoldenCompass).copied().unwrap_or(0);
+        u8::try_from(act).ok().filter(|&a| a != 0)
     }
 
     /// The Spoils Map quest card's map hooks. While the card sits in the deck,
@@ -5742,7 +5857,7 @@ impl RunState {
     /// then records the first Treasure point in grid order (column-major,
     /// `ActMap.GetAllMapPoints`) as the quest node (`SpoilsMap.cs:63-79`).
     /// `act_index` is 1-based here.
-    fn apply_spoils_map(&mut self, act_map: &mut crate::map::ActMap, act_index: u8) {
+    fn apply_spoils_map(&mut self, act_map: &mut crate::map::ActMap, act_index: u8) -> bool {
         const SPOILS_ACT: u8 = 2;
         if act_index != SPOILS_ACT
             || !self
@@ -5750,7 +5865,7 @@ impl RunState {
                 .iter()
                 .any(|c| c.card_id == crate::cards::CardId::SpoilsMap)
         {
-            return;
+            return false;
         }
         let mut rng = self.rng.named("spoils_map");
         *act_map = crate::map_generator::generate_spoils_act_map_for(
@@ -5760,12 +5875,8 @@ impl RunState {
             self.map_ascension(),
             i32::from(act_index),
         );
-        self.spoils_quest_coord = act_map
-            .points
-            .iter()
-            .filter(|p| p.point_type == crate::map::MapPointType::Treasure)
-            .map(|p| p.coord)
-            .min_by_key(|c| (c.col, c.row));
+        self.spoils_quest_coord = spoils_quest_point(act_map);
+        true
     }
 
     /// C# `OneOffSynchronizer.TryHandleSpoilsMap` (`OneOffSynchronizer.cs:148-166`),
@@ -5963,18 +6074,39 @@ impl RunState {
         cards: impl IntoIterator<Item = Card>,
         source: crate::relic_effects::AddSource,
     ) {
-        let mut added: Vec<crate::run_effects::CardAddedRunCtx> = Vec::new();
+        let mut added: Vec<(crate::run_effects::CardAddedRunCtx, Card)> = Vec::new();
         for mut card in cards {
             self.modify_card_being_added_to_deck(&mut card);
-            added.push(crate::run_effects::CardAddedRunCtx {
-                card_id: card.card_id,
-                card_type: card.card_type,
-                source,
-            });
+            added.push((
+                crate::run_effects::CardAddedRunCtx {
+                    card_id: card.card_id,
+                    card_type: card.card_type,
+                    source,
+                },
+                card,
+            ));
             self.master_deck.push(card);
         }
-        for ctx in &added {
+        for (ctx, card) in &added {
             let _ = crate::run_effects::dispatch_on_card_added_to_deck(self, ctx);
+            self.hoarder_after_card_added(*card, source);
+        }
+    }
+
+    /// C# `Hoarder.AfterCardChangedPiles` (`Models.Modifiers/Hoarder.cs`,
+    /// v0.111.0 to v0.114.0), a modifier after the relics: a card created into
+    /// the deck (old pile None, not a clone) gets two clones, each its own
+    /// `CardPileCmd.Add(clone, Deck, Bottom, this)`. Transforms (old pile
+    /// Deck) and clones (BingBong's, Hoarder's own) are left alone.
+    pub fn hoarder_after_card_added(&mut self, card: Card, source: crate::relic_effects::AddSource) {
+        use crate::relic_effects::AddSource as S;
+        if !self.has_modifier(crate::modifiers::Modifier::Hoarder)
+            || matches!(source, S::Transform | S::HoarderClone | S::BingBongDuplicate)
+        {
+            return;
+        }
+        for _ in 0..crate::modifiers::HOARDER_CLONES {
+            self.add_card_to_deck_with_hooks(card, S::HoarderClone);
         }
     }
 
@@ -6129,6 +6261,13 @@ impl RunState {
     /// A reward set's `GoldReward` taken: [`Self::gain_gold`], or, while a
     /// [`Self::reward_screen`] set is generated, a gold entry on the screen.
     pub fn gain_reward_gold(&mut self, amount: i32) {
+        // `Midas.TryModifyRewardsLate` (`Models.Modifiers/Midas.cs`): every
+        // `GoldReward` of a combat's reward set becomes `Amount * 2`.
+        let amount = if self.has_modifier(crate::modifiers::Modifier::Midas) {
+            amount.saturating_mul(2)
+        } else {
+            amount
+        };
         if let Some(capture) = self.reward_capture.as_mut() {
             capture.push(ScreenReward::Gold(amount));
             return;
@@ -6883,7 +7022,7 @@ impl RunState {
         // is non-load-bearing for parity (combat shuffle randomizes).
         // C# `CardCmd.Transform` hooks each Deck replacement (GH #806).
         for card in replacements.into_iter().take(take) {
-            self.add_card_to_deck_with_hooks(card, crate::relic_effects::AddSource::Other);
+            self.add_card_to_deck_with_hooks(card, crate::relic_effects::AddSource::Transform);
         }
         take
     }
@@ -6981,7 +7120,7 @@ impl RunState {
         // Append replacements in ascending original-index order, each through
         // the deck-add hooks as C# `CardCmd.Transform` does (GH #806).
         for (_, replacement) in pairs {
-            self.add_card_to_deck_with_hooks(replacement, crate::relic_effects::AddSource::Other);
+            self.add_card_to_deck_with_hooks(replacement, crate::relic_effects::AddSource::Transform);
         }
         transformed
     }
@@ -11395,4 +11534,14 @@ mod tests {
         assert!(RestSiteOption::Lift { lifts_done: 2 }.enabled());
         assert!(!RestSiteOption::Lift { lifts_done: 3 }.enabled());
     }
+}
+
+/// `SpoilsMap.ModifyGeneratedMapLate` (`SpoilsMap.cs:63-79`): the quest node
+/// is the first Treasure point in grid order (column-major).
+fn spoils_quest_point(map: &crate::map::ActMap) -> Option<crate::map::MapCoord> {
+    map.points
+        .iter()
+        .filter(|p| p.point_type == crate::map::MapPointType::Treasure)
+        .map(|p| p.coord)
+        .min_by_key(|c| (c.col, c.row))
 }

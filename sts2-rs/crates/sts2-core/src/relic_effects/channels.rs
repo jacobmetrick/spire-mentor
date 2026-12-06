@@ -4454,6 +4454,11 @@ pub enum AddSource {
     ShopPurchase,
     /// Catch-all: synthetic / test / debug add.
     Other,
+    /// A transform's replacement (`CardCmd.Transform`): C# reports it as
+    /// leaving the Deck pile, not as created (`oldPileType` Deck).
+    Transform,
+    /// One of the `Hoarder` modifier's clones (`clonedBy` Hoarder).
+    HoarderClone,
 }
 
 /// Payload for the `on_card_added_to_deck` channel.

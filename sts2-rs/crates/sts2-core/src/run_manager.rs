@@ -440,6 +440,9 @@ pub struct ContentCallbacks {
     /// card reward resolves. `None` skips the extra reward.
     pub generate_extra_combat_card_reward:
         Option<fn(rs: &mut RunState) -> crate::runstate::CardReward>,
+    /// The run modifiers' `AfterActEntered` for an act after the first
+    /// (`CursedRun`'s curse); act 1's runs with the run's creation.
+    pub modifiers_after_act_entered: Option<fn(rs: &mut RunState)>,
     /// Roll the extra card reward a relic's `TryModifyRewards` adds to a
     /// combat (Prayer Wheel: `CardCreationOptions.ForRoom(Monster)`, White
     /// Star: `ForRoom(Boss)`), with the odds of the given room type, as a
@@ -857,6 +860,13 @@ pub struct RunManager {
     /// ([`Self::dread_after_act_entered`], GH #1346). Always `false` outside
     /// the window between that roll and the act advance.
     dread_act_entry_done: bool,
+    /// Keep [`Self::before_ancient`] (off by default: only a save writer needs it, and it costs a copy of
+    /// the run at each act's end).
+    keep_before_ancient: bool,
+    /// The run as it stood when the boss's rewards closed, before the next act's Ancient started (its
+    /// heal, its options, its `AfterRoomEntered`); see [`Self::run_at_ancient_save`]. Only with
+    /// [`Self::set_keep_before_ancient`].
+    before_ancient: Option<Box<RunManager>>,
     /// Set when an intermediate page of a multi-page event offered rewards
     /// (C# `RewardsCmd.OfferCustom` awaited inside the option, e.g. Dream
     /// Catcher's card from DenseVegetation's mimicked rest heal). Once the
@@ -1308,6 +1318,8 @@ impl RunManager {
             pending_run_win: false,
             ancient_heal_done: false,
             dread_act_entry_done: false,
+            keep_before_ancient: false,
+            before_ancient: None,
             resume_event_after_rewards: false,
             resume_shop_after_rewards: None,
             parasol_resume: None,
@@ -1424,6 +1436,16 @@ impl RunManager {
         // RoomFullOfCheese).
         self.run_state.acts[0].events_visited += 1;
         self.phase = Phase::Event;
+        // With modifiers and none of them offering a Neow option,
+        // `GenerateInitialOptions` returns no option at all: the event is
+        // over on entry and the player goes on to the map.
+        if !self.run_state.game_mode.is_blitz()
+            && !self.run_state.modifiers.is_empty()
+            && !self.run_state.modifiers.iter().any(|m| m.has_neow_option())
+        {
+            let _ = self.run_state.exit_event_room();
+            self.phase = Phase::MapChoice;
+        }
         self
     }
 
@@ -1452,6 +1474,15 @@ impl RunManager {
             self.run_state
                 .master_deck
                 .retain(|c| c.card_id == crate::cards::CardId::AscendersBane);
+        }
+        // The act-1 map was built before the run had its modifiers; one that
+        // rebuilds maps (`ModifyGeneratedMap`) gets it built again from a
+        // fresh `act_1_map` stream, as the game builds it once with them.
+        if modifiers.contains(&crate::modifiers::Modifier::BigGameHunter)
+            && self.run_state.current_act_map.is_some()
+        {
+            self.run_state.rng.map_rngs.clear();
+            self.run_state.generate_map();
         }
         self
     }
@@ -2053,6 +2084,61 @@ impl RunManager {
                 .collect(),
         );
         self.phase = Phase::Rewards;
+    }
+
+    /// Keep a copy of the run when each boss's rewards close, for [`Self::run_at_ancient_save`].
+    pub fn set_keep_before_ancient(&mut self, keep: bool) {
+        self.keep_before_ancient = keep;
+        if !keep {
+            self.before_ancient = None;
+        }
+    }
+
+    /// The run as the game saves it in the map move into the next act's Ancient, while this run stands on
+    /// that Ancient's screen ([`Phase::BossRelic`]); `None` elsewhere or without
+    /// [`Self::set_keep_before_ancient`].
+    ///
+    /// C# `RunManager.EnterAct` (act index > 0) sets the new act (`SetActInternal`: act index, visited
+    /// coords cleared, unknown-map-point odds reset, new map), runs `BeforeActEntered` /
+    /// `AfterActEntered` and enters a `MapRoom`; the player's move to the act's starting point then saves
+    /// (`EnterMapCoord` -> `EnterMapPointInternal` -> `SaveManager.SaveRun`) before the Ancient's room is
+    /// entered. So the save holds the act advance, but not the Ancient's heal (`BeforeEventStarted`), its
+    /// options (Dusty Tome's `Rewards` read), its `AfterRoomEntered` (Maw Bank, Terminal) or the act's
+    /// `events_visited` bump (`MarkRoomVisited` on entry), which this engine applies when the screen opens.
+    ///
+    /// The boss reward's full-belt potion swaps resolve on this screen here (`PotionSwap`), but on the
+    /// reward screen in C#, before the move: the potion belt is this run's.
+    #[must_use]
+    pub fn run_at_ancient_save(&self) -> Option<RunManager> {
+        if self.phase != Phase::BossRelic {
+            return None;
+        }
+        let mut m = (**self.before_ancient.as_ref()?).clone();
+        // `advance_boss_act` skips the heal and the room-entered hooks when the Ancient's screen "already"
+        // ran them, and the Dread bane when it is already in the deck (added before the copy).
+        m.ancient_heal_done = true;
+        m.dread_act_entry_done = true;
+        m.pending_boss_act_advance = false;
+        m.boss_relic_options.clear();
+        m.run_state.potions.clone_from(&self.run_state.potions);
+        m.run_state
+            .pending_potion_swaps
+            .clone_from(&self.run_state.pending_potion_swaps);
+        m.run_state.potions_overflow_dropped = self.run_state.potions_overflow_dropped;
+        let act_before = m.run_state.act_index;
+        m.advance_boss_act();
+        if m.run_state.act_index == act_before {
+            return None;
+        }
+        if let Some(act) = m
+            .run_state
+            .acts
+            .get_mut(usize::from(m.run_state.act_index).saturating_sub(1))
+        {
+            act.events_visited = act.events_visited.saturating_sub(1);
+        }
+        m.phase = Phase::MapChoice;
+        Some(m)
     }
 
     /// Open [`Phase::BossRelic`] offering `relics` — the post-boss relic pick,
@@ -2726,7 +2812,11 @@ impl RunManager {
                         }
                     }
                 }
-                if !inv.removal_used && gold >= cost_of(inv.removal_cost) {
+                // `Hoarder.ShouldAllowMerchantCardRemoval`: no removal.
+                if !inv.removal_used
+                    && gold >= cost_of(inv.removal_cost)
+                    && !self.run_state.has_modifier(crate::modifiers::Modifier::Hoarder)
+                {
                     // v0.107.1 shop removal is `CardSelectCmd.FromDeckForRemoval`
                     // with NO extra filter (`OneOffSynchronizer.DoMerchantCard
                     // Removal` → `CardModel.IsRemovable`: `Type != Quest &&
@@ -4368,8 +4458,23 @@ impl RunManager {
         if potion_dropped {
             reward_set.push((2, RewardSlot::Other));
         }
-        reward_set.push((5, RewardSlot::Room));
+        // `Vintage.TryModifyRewardsLate` (`Models.Modifiers/Vintage.cs`): in
+        // a Monster room every `CardReward` of the set becomes a
+        // `RelicReward`. The room's card reward is populated first (its
+        // draws stand), then dropped; the relic populates after the room's
+        // extra rewards, ahead of the hook additions.
+        let vintage = reward_room_type == crate::runstate::RoomType::Monster
+            && self.run_state.has_modifier(crate::modifiers::Modifier::Vintage);
+        if !vintage {
+            reward_set.push((5, RewardSlot::Room));
+        }
         self.roll_card_reward_options();
+        if vintage {
+            self.card_reward_options.clear();
+            self.card_reward_upgraded.clear();
+            self.card_reward_enchantments.clear();
+            self.card_reward_reroll = None;
+        }
         // Blitz Monster room: `[CardReward(Common), PotionReward?]`, the
         // potion populated after the card.
         if self.populate_blitz_room_potion(reward_room_type) {
@@ -4441,6 +4546,10 @@ impl RunManager {
         // The room's `ExtraRewards` populate after the base set (Elite relic
         // included) and before the hook additions below.
         reward_set.extend(self.populate_fixed_extra_gold_rewards());
+        if vintage {
+            self.run_state.offer_random_relic_rewards(1, &[None]);
+            reward_set.push((3, RewardSlot::Other));
+        }
         // `Hook.ModifyRewards` additions, populated after the base rewards
         // (`Rewards/RewardsSet.cs:139-146`) in the relics' hook order:
         //  - BlackStar (Elite) appends one more `RelicReward(player)`
@@ -4987,9 +5096,16 @@ impl RunManager {
         if self.run_state.game_version < crate::GameVersion::V0_111_0 {
             return;
         }
-        let mut rewards = vec![crate::runstate::Reward::Card(
-            crate::runstate::CardReward::from_options(card_options),
-        )];
+        // A Vintage Monster room's set holds no `CardReward` (it became a
+        // relic), so Lasting Candy doesn't count it.
+        let vintage = room_type == crate::runstate::RoomType::Monster
+            && self.run_state.has_modifier(crate::modifiers::Modifier::Vintage);
+        let mut rewards = Vec::new();
+        if !vintage {
+            rewards.push(crate::runstate::Reward::Card(
+                crate::runstate::CardReward::from_options(card_options),
+            ));
+        }
         if let Some(id) = elite_relic {
             rewards.push(crate::runstate::Reward::Relic(
                 crate::runstate::RelicReward::new(id),
@@ -5100,6 +5216,7 @@ impl RunManager {
                 self.run_state.master_deck.push(card);
                 let _ =
                     crate::run_effects::dispatch_on_card_added_to_deck(&mut self.run_state, &ctx);
+                self.run_state.hoarder_after_card_added(card, ctx.source);
             }
             self.card_reward_options.clear();
             self.advance_after_card_reward();
@@ -5156,6 +5273,7 @@ impl RunManager {
                 self.run_state.master_deck.push(card);
                 let _ =
                     crate::run_effects::dispatch_on_card_added_to_deck(&mut self.run_state, &ctx);
+                self.run_state.hoarder_after_card_added(card, ctx.source);
                 self.card_reward_options.clear();
             }
             Some(_) => return ActionResult::InvalidForPhase,
@@ -5184,6 +5302,7 @@ impl RunManager {
                 self.run_state.master_deck.push(card);
                 let _ =
                     crate::run_effects::dispatch_on_card_added_to_deck(&mut self.run_state, &ctx);
+                self.run_state.hoarder_after_card_added(card, ctx.source);
             }
         }
         self.advance_after_card_reward();
@@ -6207,6 +6326,11 @@ impl RunManager {
                 self.dread_after_act_entered();
                 self.dread_act_entry_done = true;
             }
+            if self.keep_before_ancient {
+                let mut before = self.clone();
+                before.before_ancient = None;
+                self.before_ancient = Some(Box::new(before));
+            }
             if let Some(gen) = self.callbacks.generate_boss_relic_pool {
                 self.boss_relic_options = gen(&mut self.run_state);
             }
@@ -6422,6 +6546,9 @@ impl RunManager {
                 act_map.attach_second_boss();
             }
             let _ = crate::run_effects::dispatch_after_act_entered(&mut self.run_state, new_act);
+            if let Some(after) = self.callbacks.modifiers_after_act_entered {
+                after(&mut self.run_state);
+            }
             self.run_state.current_act_map = Some(act_map);
             // No Ancient screen opened (empty pool): the Ancient room is still
             // entered, so fire its `AfterRoomEntered` here (EventRoom.cs:81).
@@ -6755,6 +6882,9 @@ impl RunManager {
     }
 
     fn do_shop_remove_card(&mut self, deck_idx: usize) -> ActionResult {
+        if self.run_state.has_modifier(crate::modifiers::Modifier::Hoarder) {
+            return ActionResult::InvalidForPhase;
+        }
         let Some(inv) = self.shop_inventory.as_mut() else {
             return ActionResult::InvalidForPhase;
         };
@@ -8334,6 +8464,9 @@ impl RunManager {
             act_map.attach_second_boss();
         }
         let _ = crate::run_effects::dispatch_after_act_entered(&mut self.run_state, new_act);
+        if let Some(after) = self.callbacks.modifiers_after_act_entered {
+            after(&mut self.run_state);
+        }
         // Then the Ancient EventRoom is entered (EventRoom.cs:81).
         self.fire_ancient_room_entered();
         Some(act_map)
@@ -11358,6 +11491,63 @@ mod tests {
                 before + 12,
                 "exactly one Ancient-room entry (screen opened: {opens_screen})"
             );
+        }
+    }
+
+    #[test]
+    fn run_at_ancient_save_is_the_new_act_before_the_ancient_starts() {
+        fn pool_stub(_rs: &mut RunState) -> Vec<crate::RelicId> {
+            vec![crate::RelicId::Anchor, crate::RelicId::CallingBell]
+        }
+        for keep in [true, false] {
+            let cb = ContentCallbacks {
+                generate_boss_relic_pool: Some(pool_stub),
+                ..ContentCallbacks::default()
+            };
+            let mut rm = RunManager::new(0, CharacterId::Ironclad).with_content_callbacks(cb);
+            rm.set_keep_before_ancient(keep);
+            rm.run_state.act_index = 1;
+            rm.run_state.max_hp = 80;
+            rm.run_state.current_hp = 30;
+            rm.run_state.current_room =
+                Some(crate::runstate::Room::new(crate::runstate::RoomType::Boss));
+            rm.combat = Some(crate::CombatState {
+                is_over: true,
+                player_won: true,
+                ..crate::CombatState::default()
+            });
+            rm.set_phase(Phase::Combat);
+            assert!(
+                rm.run_at_ancient_save().is_none(),
+                "not on the Ancient's screen"
+            );
+            let _ = rm.exit_combat_and_transition();
+            while rm.phase() == Phase::CardReward {
+                let _ = rm.take_action(RunAction::PickCardReward { idx: None });
+            }
+            assert_eq!(rm.phase(), Phase::BossRelic);
+            assert_eq!(rm.run_state.current_hp, 80, "the Ancient healed on entry");
+            assert_eq!(rm.run_state.act_index, 1, "the act advances at the pick");
+            let Some(saved) = rm.run_at_ancient_save() else {
+                assert!(!keep, "kept, so there is a run at the save");
+                continue;
+            };
+            assert!(keep);
+            assert_eq!(saved.run_state.act_index, 2, "the act has advanced");
+            assert_eq!(saved.run_state.current_hp, 30, "before the Ancient's heal");
+            assert!(saved.run_state.visited_map_coords.is_empty());
+            assert!(saved.boss_relic_options().is_empty());
+            assert_eq!(saved.phase(), Phase::MapChoice);
+            if let (Some(a), Some(b)) = (saved.run_state.acts.get(1), rm.run_state.acts.get(1)) {
+                assert_eq!(
+                    a.events_visited, b.events_visited,
+                    "the Ancient's visit is not counted yet"
+                );
+            }
+            // The run itself goes on unchanged.
+            let _ = rm.take_action(RunAction::PickBossRelic { idx: 0 });
+            assert_eq!(rm.run_state.act_index, 2);
+            assert_eq!(rm.run_state.current_hp, 80);
         }
     }
 

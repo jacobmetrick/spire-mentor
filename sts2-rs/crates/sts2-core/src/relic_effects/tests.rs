@@ -2092,6 +2092,8 @@ fn h_duplicate_listener(_s: &mut CombatState, ctx: &CardAddedCtx) -> EffectResul
         AddSource::BingBongDuplicate => 4,
         AddSource::ShopPurchase => 5,
         AddSource::Other => 6,
+        AddSource::Transform => 7,
+        AddSource::HoarderClone => 8,
     };
     LAST_DUPLICATE_SOURCE.store(tag, Ordering::SeqCst);
     EffectResult::Resolved

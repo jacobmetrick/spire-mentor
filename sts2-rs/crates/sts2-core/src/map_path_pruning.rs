@@ -242,7 +242,7 @@ fn repair_point_type(
 /// and the top room row (`map_length - 1`, RestSite) are pinned by
 /// `assign_room_types` and must never be re-stamped. Mirrors the C#
 /// `CanBeModified = false` flags set at those rows in `StandardActMap`.
-const fn is_pinned_row(row: i32, map_length: i32) -> bool {
+pub(crate) const fn is_pinned_row(row: i32, map_length: i32) -> bool {
     row == 1 || row == map_length - 7 || row == map_length - 1
 }
 
@@ -1392,6 +1392,7 @@ mod tests {
             num_shops: 3,
             num_unknowns: 12,
             num_rests: 5,
+            elites_ignore_rules: false,
         };
         let mut rng2 = Rng::new(2026);
         prune_and_repair(&mut map, &mut rng2, counts, crate::GameVersion::V0_107_1);

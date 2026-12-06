@@ -394,6 +394,44 @@ fn terminal_after_room_entered(state: &mut CombatState) {
     }
 }
 
+/// `Murderous.AfterRoomEntered` / `AfterCreatureAddedToCombat`
+/// (`Models.Modifiers/Murderous.cs`, v0.111.0 to v0.114.0): 3 Strength.
+const MURDEROUS_STRENGTH: i32 = 3;
+
+/// C# `Murderous.AfterRoomEntered` for a combat room: 3 `StrengthPower` on
+/// every creature of the combat, the player's side first
+/// (`CombatState.Creatures`). A no-op without the modifier.
+fn murderous_after_room_entered(state: &mut CombatState) {
+    if !state.murderous {
+        return;
+    }
+    let creatures: Vec<crate::CreatureUid> =
+        state.player.creature_uid.into_iter().chain(state.enemy_uids.iter().copied()).collect();
+    for uid in creatures {
+        crate::card_effects::apply_power_to_creature(
+            state,
+            uid,
+            crate::PowerKind::Strength,
+            MURDEROUS_STRENGTH,
+        );
+    }
+}
+
+/// C# `Murderous.AfterCreatureAddedToCombat`: an enemy added once the
+/// combat is under way gets 3 Strength (the opening roster gets it at room
+/// entry). Listeners run relics first, then modifiers, then the dominion.
+pub(crate) fn murderous_after_creature_added(state: &mut CombatState, uid: crate::CreatureUid) {
+    if !state.murderous || state.phase == CombatPhase::Setup {
+        return;
+    }
+    crate::card_effects::apply_power_to_creature(
+        state,
+        uid,
+        crate::PowerKind::Strength,
+        MURDEROUS_STRENGTH,
+    );
+}
+
 /// v0.113.0 `RingingTriangle.AfterRoomEntered(CombatRoom)`
 /// (RingingTriangle.cs:19-25): apply 1 RetainHand to the owner, the seated
 /// player. C# fires it from `CombatRoom.StartCombat` after `SetUpCombat`
@@ -586,7 +624,7 @@ pub fn start_combat(state: &mut CombatState) -> StepResult {
     // `AfterRoomEntered` listener (modifiers follow relics and potions), so it
     // splits the channel the same way.
     let dread = state.dominion.is_some();
-    let terminal = state.terminal_plating;
+    let terminal = state.terminal_plating || state.murderous;
     let split_room_entry = dread || terminal;
     let dread_marks = dread.then(|| crate::dread::enemy_power_marks(state));
     ringing_triangle_after_room_entered_v0113(state);
@@ -596,6 +634,7 @@ pub fn start_combat(state: &mut CombatState) -> StepResult {
             crate::dread::is_room_entry_relic,
         );
         terminal_after_room_entered(state);
+        murderous_after_room_entered(state);
     }
     if let Some(marks) = dread_marks {
         crate::dread::after_room_entered_enemies(state, &marks);

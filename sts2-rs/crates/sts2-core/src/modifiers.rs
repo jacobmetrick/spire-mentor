@@ -31,9 +31,68 @@ pub enum Modifier {
     /// leaves the grab bags, a `?` room can be an Elite (base odds 0.1), and
     /// an unrolled Treasure's odds grow twice as fast.
     DeadlyEvents,
+    /// `BigGameHunter` (`Models.Modifiers/BigGameHunter.cs`):
+    /// `ModifyGeneratedMap` rebuilds a standard or Spoils act map with 2.5
+    /// times its Elites, placed ignoring the placement rules; an elite
+    /// fight's card reward offers only Rare cards, at uniform odds.
+    BigGameHunter,
+    /// `Specialized` (`Models.Modifiers/Specialized.cs`): a Neow option adding
+    /// five copies of one random card of the character's pool.
+    Specialized,
+    /// `Insanity` (`Models.Modifiers/Insanity.cs`): `ClearsPlayerDeck`; a Neow
+    /// option adding thirty random cards of the character's pool; then
+    /// Pandora's Box leaves the grab bags.
+    Insanity,
+    /// `Draft` (`Models.Modifiers/Draft.cs`): `ClearsPlayerDeck`; a Neow
+    /// option offering ten unskippable three-card rewards; then Pandora's Box
+    /// leaves the grab bags.
+    Draft,
+    /// `Midas` (`Models.Modifiers/Midas.cs`): a combat's gold rewards are
+    /// doubled (`TryModifyRewardsLate`) and rest sites offer no Smith.
+    Midas,
+    /// `Murderous` (`Models.Modifiers/Murderous.cs`): every creature gets 3
+    /// Strength on entering a combat room, and so does each enemy added later.
+    Murderous,
+    /// `NightTerrors` (`Models.Modifiers/NightTerrors.cs`): a rest heals to
+    /// full max HP, then (unless mimicked) costs min(5, max HP - 1) max HP.
+    NightTerrors,
+    /// `Vintage` (`Models.Modifiers/Vintage.cs`): a Monster room's card
+    /// reward becomes a relic reward.
+    Vintage,
+    /// `Hoarder` (`Models.Modifiers/Hoarder.cs`): each card created into the
+    /// deck brings two clones, and the merchant removes no cards.
+    Hoarder,
+    /// `CursedRun` (`Models.Modifiers/CursedRun.cs`): on entering each act the
+    /// player gets one random curse.
+    CursedRun,
+    /// `CharacterCards` (`Models.Modifiers/CharacterCards.cs`): another
+    /// character's pool (its saved `CharacterModel`,
+    /// `RunState::character_cards`) joins card rewards and the merchant's
+    /// character cards.
+    CharacterCards,
 }
 
 impl Modifier {
+    /// Every modelled modifier.
+    pub const ALL: [Self; 16] = [
+        Self::SealedDeck,
+        Self::Flight,
+        Self::Terminal,
+        Self::AllStar,
+        Self::DeadlyEvents,
+        Self::BigGameHunter,
+        Self::Specialized,
+        Self::Insanity,
+        Self::Draft,
+        Self::Midas,
+        Self::Murderous,
+        Self::NightTerrors,
+        Self::Vintage,
+        Self::Hoarder,
+        Self::CursedRun,
+        Self::CharacterCards,
+    ];
+
     /// The modifier for a C# model id entry (`"SEALED_DECK"`, with or without
     /// the `MODIFIER.` prefix), or `None` for one the engine doesn't model.
     #[must_use]
@@ -44,6 +103,17 @@ impl Modifier {
             "TERMINAL" => Some(Self::Terminal),
             "ALL_STAR" => Some(Self::AllStar),
             "DEADLY_EVENTS" => Some(Self::DeadlyEvents),
+            "BIG_GAME_HUNTER" => Some(Self::BigGameHunter),
+            "SPECIALIZED" => Some(Self::Specialized),
+            "INSANITY" => Some(Self::Insanity),
+            "DRAFT" => Some(Self::Draft),
+            "MIDAS" => Some(Self::Midas),
+            "MURDEROUS" => Some(Self::Murderous),
+            "NIGHT_TERRORS" => Some(Self::NightTerrors),
+            "VINTAGE" => Some(Self::Vintage),
+            "HOARDER" => Some(Self::Hoarder),
+            "CURSED_RUN" => Some(Self::CursedRun),
+            "CHARACTER_CARDS" => Some(Self::CharacterCards),
             _ => None,
         }
     }
@@ -57,23 +127,52 @@ impl Modifier {
             Self::Terminal => "TERMINAL",
             Self::AllStar => "ALL_STAR",
             Self::DeadlyEvents => "DEADLY_EVENTS",
+            Self::BigGameHunter => "BIG_GAME_HUNTER",
+            Self::Specialized => "SPECIALIZED",
+            Self::Insanity => "INSANITY",
+            Self::Draft => "DRAFT",
+            Self::Midas => "MIDAS",
+            Self::Murderous => "MURDEROUS",
+            Self::NightTerrors => "NIGHT_TERRORS",
+            Self::Vintage => "VINTAGE",
+            Self::Hoarder => "HOARDER",
+            Self::CursedRun => "CURSED_RUN",
+            Self::CharacterCards => "CHARACTER_CARDS",
         }
     }
 
     /// C# `ClearsPlayerDeck`.
     #[must_use]
     pub const fn clears_player_deck(self) -> bool {
-        matches!(self, Self::SealedDeck)
+        matches!(self, Self::SealedDeck | Self::Insanity | Self::Draft)
     }
 
     /// True when the modifier has a Neow option (`GenerateNeowOption` returns
     /// a function).
     #[must_use]
     pub const fn has_neow_option(self) -> bool {
-        matches!(self, Self::SealedDeck | Self::AllStar)
+        matches!(
+            self,
+            Self::SealedDeck | Self::AllStar | Self::Specialized | Self::Insanity | Self::Draft
+        )
     }
 }
 
+/// `BigGameHunter.ModifyGeneratedMap`: the regenerated map's Elite count is
+/// `(int)Math.Round(elites * 2.5f)`, rounding half to even.
+pub const BIG_GAME_HUNTER_ELITE_SCALE: f32 = 2.5;
+/// `Specialized.ObtainCards`: five copies.
+pub const SPECIALIZED_COPIES: usize = 5;
+/// `Insanity.ObtainCards`: thirty cards.
+pub const INSANITY_CARDS: usize = 30;
+/// `Draft.OfferRewards`: ten rewards of three cards.
+pub const DRAFT_REWARDS: usize = 10;
+/// `Draft.OfferRewards`: `new CardReward(options, 3, player)`.
+pub const DRAFT_REWARD_CARDS: usize = 3;
+/// `Hoarder.AfterCardChangedPiles`: two clones.
+pub const HOARDER_CLONES: usize = 2;
+/// `NightTerrors.AfterRestSiteHeal`: at most 5 max HP lost.
+pub const NIGHT_TERRORS_MAX_HP_LOSS: i32 = 5;
 /// `SealedDeck.ChooseCards`: thirty cards on offer.
 pub const SEALED_DECK_CARDS: usize = 30;
 /// `AllStar.ObtainCards`: five colorless cards.
@@ -91,9 +190,9 @@ mod tests {
     fn ids_round_trip() {
         assert_eq!(Modifier::from_id("MODIFIER.SEALED_DECK"), Some(Modifier::SealedDeck));
         assert_eq!(Modifier::from_id("SEALED_DECK"), Some(Modifier::SealedDeck));
-        assert_eq!(Modifier::from_id("DRAFT"), None);
+        assert_eq!(Modifier::from_id("HEADSTART"), None);
         assert_eq!(Modifier::SealedDeck.id(), "SEALED_DECK");
-        for m in [Modifier::Flight, Modifier::Terminal, Modifier::AllStar, Modifier::DeadlyEvents] {
+        for m in Modifier::ALL {
             assert_eq!(Modifier::from_id(m.id()), Some(m));
         }
     }

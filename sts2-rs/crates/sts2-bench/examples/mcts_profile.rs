@@ -147,6 +147,7 @@ fn make_nibbit_combat(seed: u64) -> CombatState {
         game_mode: sts2_core::GameMode::Standard,
         dominion: None,
         terminal_plating: false,
+        murderous: false,
         active_attack: None,
         energy_wasted: 0,
         cards_drawn: 0,

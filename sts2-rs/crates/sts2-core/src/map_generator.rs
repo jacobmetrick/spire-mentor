@@ -272,7 +272,12 @@ fn get_next_valid_type_from_queue(
     point_idx: MapPointIdx,
     map_length: i32,
     version: crate::GameVersion,
+    elites_ignore_rules: bool,
 ) -> MapPointType {
+    let valid = |t: MapPointType| {
+        (elites_ignore_rules && t == MapPointType::Elite)
+            || is_type_valid_for_point_v(map, point_idx, t, map_length, version)
+    };
     if version >= crate::GameVersion::V0_113_0 {
         // v0.113.0 `GetNextValidPointType` (`StandardActMap.cs:396-417`,
         // `SpoilsActMap.cs:425-446`): take the FIRST valid type and remove
@@ -281,7 +286,7 @@ fn get_next_valid_type_from_queue(
         // untouched (0.111's full rotation was also a no-op).
         let Some(pos) = pool
             .iter()
-            .position(|&t| is_type_valid_for_point_v(map, point_idx, t, map_length, version))
+            .position(|&t| valid(t))
         else {
             return MapPointType::Unassigned;
         };
@@ -290,7 +295,7 @@ fn get_next_valid_type_from_queue(
     let len = pool.len();
     for _ in 0..len {
         let candidate = pool.pop_front().expect("len > 0 inside loop");
-        if is_type_valid_for_point_v(map, point_idx, candidate, map_length, version) {
+        if valid(candidate) {
             return candidate;
         }
         pool.push_back(candidate);
@@ -305,6 +310,12 @@ pub struct PoolCounts {
     pub num_shops: i32,
     pub num_unknowns: i32,
     pub num_rests: i32,
+    /// C# `MapPointTypeCounts.PointTypesThatIgnoreRules` holding `Elite`
+    /// (only Big Game Hunter's override sets it): an Elite in the queue is
+    /// placed without the placement rules (`GetNextValidPointType`,
+    /// `StandardActMap.cs:397-418`, `SpoilsActMap.cs:425-446`). The repair
+    /// after pruning still follows them (`MapPathPruning.RepairPointType`).
+    pub elites_ignore_rules: bool,
 }
 
 /// Assign room types to every non-meta node. Fixed rows first
@@ -451,7 +462,14 @@ fn assign_room_types(
                 break;
             }
             let assigned =
-                get_next_valid_type_from_queue(&mut pool, map, *point_idx, map_length, version);
+                get_next_valid_type_from_queue(
+                &mut pool,
+                map,
+                *point_idx,
+                map_length,
+                version,
+                counts.elites_ignore_rules,
+            );
             if trace {
                 eprintln!(
                     "[ASN]   ({},{}) <- {:?} pool_remaining={}",
@@ -551,6 +569,7 @@ pub fn map_point_type_counts(rng: &mut Rng, ascension_level: i32, act_index: i32
             num_shops: 3,
             num_unknowns,
             num_rests,
+            elites_ignore_rules: false,
         };
     }
 
@@ -574,6 +593,7 @@ pub fn map_point_type_counts(rng: &mut Rng, ascension_level: i32, act_index: i32
             num_shops: 3,
             num_unknowns,
             num_rests,
+            elites_ignore_rules: false,
         };
     }
 
@@ -595,6 +615,7 @@ pub fn map_point_type_counts(rng: &mut Rng, ascension_level: i32, act_index: i32
             num_shops: 3,
             num_unknowns,
             num_rests,
+            elites_ignore_rules: false,
         };
     }
 
@@ -609,6 +630,41 @@ pub fn map_point_type_counts(rng: &mut Rng, ascension_level: i32, act_index: i32
         num_shops: 3,
         num_unknowns,
         num_rests,
+        elites_ignore_rules: false,
+    }
+}
+
+/// Big Game Hunter's `MapPointTypeCounts` for the map it replaces
+/// (`Models.Modifiers/BigGameHunter.cs`, `MapPointTypeCounts(ActMap)`):
+/// Unknowns and Rest Sites as the map has them (from v0.113.0 only the
+/// modifiable points, outside the pinned rows; v0.111.0 counted every
+/// point), every Elite times 2.5 rounded half to even, 3 Shops, and Elites
+/// placed ignoring the placement rules.
+#[must_use]
+pub fn big_game_hunter_counts(map: &ActMap, version: crate::GameVersion) -> PoolCounts {
+    let v113 = version >= crate::GameVersion::V0_113_0;
+    let live = || {
+        map.grid
+            .values()
+            .map(|&i| map.point(i))
+            .filter(|p| p.point_type != MapPointType::Boss && p.point_type != MapPointType::Ancient)
+    };
+    let modifiable = |t: MapPointType| {
+        live()
+            .filter(|p| {
+                p.point_type == t
+                    && !(v113 && crate::map_path_pruning::is_pinned_row(p.row(), map.map_length))
+            })
+            .count() as i32
+    };
+    let elites = live().filter(|p| p.point_type == MapPointType::Elite).count();
+    PoolCounts {
+        num_elites: (elites as f32 * crate::modifiers::BIG_GAME_HUNTER_ELITE_SCALE)
+            .round_ties_even() as i32,
+        num_shops: 3,
+        num_unknowns: modifiable(MapPointType::Unknown),
+        num_rests: modifiable(MapPointType::RestSite),
+        elites_ignore_rules: true,
     }
 }
 
@@ -876,12 +932,6 @@ pub fn generate_act_map_for(
     act_index: i32,
     num_elites_override: Option<i32>,
 ) -> ActMap {
-    let mut map = ActMap::new(num_rooms);
-    let start = map.get_or_create(3, 0);
-    map.start = Some(start);
-    let boss = map.get_or_create(3, map.map_length);
-    map.boss = Some(boss);
-
     // C# `StandardActMap` constructor (StandardActMap.cs:70-92) rolls
     // `_pointTypeCounts = actModel.GetMapPointTypes(mapRng)` BEFORE
     // calling `GenerateMap()`. Each gaussian roll consumes 2 underlying
@@ -894,6 +944,27 @@ pub fn generate_act_map_for(
     if let Some(override_val) = num_elites_override {
         counts.num_elites = override_val;
     }
+
+    generate_act_map_with_counts(version, num_rooms, rng, replace_treasure_with_elite, counts)
+}
+
+/// The `StandardActMap` constructor given its point-type counts: with C#'s
+/// `mapPointTypeCountsOverride` (`StandardActMap.cs:97`, Big Game Hunter's
+/// regenerated map) `GetMapPointTypes` is skipped, so no counts are rolled
+/// and the layout draws start where [`generate_act_map_for`]'s counts would.
+#[must_use]
+pub fn generate_act_map_with_counts(
+    version: crate::GameVersion,
+    num_rooms: i32,
+    rng: &mut Rng,
+    replace_treasure_with_elite: bool,
+    counts: PoolCounts,
+) -> ActMap {
+    let mut map = ActMap::new(num_rooms);
+    let start = map.get_or_create(3, 0);
+    map.start = Some(start);
+    let boss = map.get_or_create(3, map.map_length);
+    map.boss = Some(boss);
 
     let mut start_points: Vec<MapPointIdx> = Vec::with_capacity(MAP_ITERATIONS);
     for i in 0..MAP_ITERATIONS {
@@ -1198,6 +1269,10 @@ fn assign_spoils_room_types(
     // (`assign_room_types`); the spoils variant was missed.
     let start = map.start;
     let boss = map.boss;
+    let spoils_valid = |map: &ActMap, t: MapPointType, idx: MapPointIdx| {
+        (counts.elites_ignore_rules && t == MapPointType::Elite)
+            || is_spoils_type_valid(map, idx, t, map_length, version)
+    };
     for _ in 0..3 {
         if pool.is_empty() {
             break;
@@ -1224,7 +1299,7 @@ fn assign_spoils_room_types(
                 // Order-preserving queue pick (`SpoilsActMap.cs:425-446`).
                 if let Some(pos) = pool
                     .iter()
-                    .position(|&t| is_spoils_type_valid(map, *point_idx, t, map_length, version))
+                    .position(|&t| spoils_valid(map, t, *point_idx))
                 {
                     let candidate = pool.remove(pos).expect("position is in range");
                     map.point_mut(*point_idx).point_type = candidate;
@@ -1234,7 +1309,7 @@ fn assign_spoils_room_types(
             let len = pool.len();
             for _ in 0..len {
                 let candidate = pool.pop_front().expect("len > 0");
-                if is_spoils_type_valid(map, *point_idx, candidate, map_length, version) {
+                if spoils_valid(map, candidate, *point_idx) {
                     map.point_mut(*point_idx).point_type = candidate;
                     break;
                 }
@@ -1302,6 +1377,22 @@ pub fn generate_spoils_act_map_for(
     act_index: i32,
 ) -> ActMap {
     let counts = map_point_type_counts(rng, ascension_level, act_index);
+    generate_spoils_act_map_with_counts(version, num_rooms, rng, counts)
+}
+
+/// The `SpoilsActMap` constructor given its point-type counts (C#'s
+/// `mapPointTypeCountsOverride`, `SpoilsActMap.cs:97`): no counts rolled.
+///
+/// # Panics
+///
+/// Panics if `num_rooms < 7` (treasure row would be ≤0).
+#[must_use]
+pub fn generate_spoils_act_map_with_counts(
+    version: crate::GameVersion,
+    num_rooms: i32,
+    rng: &mut Rng,
+    counts: PoolCounts,
+) -> ActMap {
     let mut map = ActMap::new(num_rooms);
     let center = MAP_WIDTH / 2;
     let start_idx = map.get_or_create(center, 0);
@@ -1776,5 +1867,50 @@ mod tests {
         let row = m.get_row(treasure_row);
         assert_eq!(row.len(), 1, "all stray treasure-row nodes redirect to one");
         assert_eq!(row[0].point_type, MapPointType::Treasure);
+    }
+
+    fn live_count(map: &ActMap, t: MapPointType) -> usize {
+        map.grid.values().filter(|&&i| map.point(i).point_type == t).count()
+    }
+
+    /// Big Game Hunter: 2.5 times the map's Elites, rounded half to even
+    /// (`(int)Math.Round(5 * 2.5f)` is 12, not 13), its own Unknowns and
+    /// Rests, and Elites that ignore the rules: some land below row 6, which
+    /// the rules forbid.
+    #[test]
+    fn big_game_hunter_rebuilds_the_map_with_more_elites() {
+        let v = crate::GameVersion::V0_114_0;
+        let mut below_row_6 = 0;
+        for seed in [1i32, 7, 42, 99, 314, 2026] {
+            let base = generate_act_map_for(v, 15, &mut Rng::new(seed), 0, false, 1, None);
+            let counts = big_game_hunter_counts(&base, v);
+            assert_eq!(live_count(&base, MapPointType::Elite), 5, "seed {seed}");
+            assert_eq!(counts.num_elites, 12, "seed {seed}");
+            assert!(counts.elites_ignore_rules);
+            assert_eq!(counts.num_shops, 3);
+            let map = generate_act_map_with_counts(v, 15, &mut Rng::new(seed), false, counts);
+            let elites = live_count(&map, MapPointType::Elite);
+            assert!(elites > 5, "seed {seed}: {elites} elites");
+            below_row_6 += map
+                .grid
+                .values()
+                .filter(|&&i| map.point(i).point_type == MapPointType::Elite && map.point(i).row() < 6)
+                .count();
+        }
+        assert!(below_row_6 > 0, "no Elite ignored the lowest-row rule");
+    }
+
+    /// Without the override nothing changes: the same counts give the same map.
+    #[test]
+    fn generate_act_map_with_rolled_counts_is_the_standard_map() {
+        let v = crate::GameVersion::V0_114_0;
+        let a = generate_act_map_for(v, 15, &mut Rng::new(42), 0, false, 1, None);
+        let mut rng = Rng::new(42);
+        let counts = map_point_type_counts(&mut rng, 0, 1);
+        let b = generate_act_map_with_counts(v, 15, &mut rng, false, counts);
+        let types = |m: &ActMap| -> Vec<(MapCoord, MapPointType)> {
+            m.grid.iter().map(|(c, &i)| (*c, m.point(i).point_type)).collect()
+        };
+        assert_eq!(types(&a), types(&b));
     }
 }
