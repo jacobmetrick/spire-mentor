@@ -236,8 +236,12 @@ fn select_from_discard(
         return;
     }
     match candidates {
-        [] => {}
-        [uid] => take(state, *uid),
+        // `FromCombatPile` takes a choice ID before it looks at the cards; with none or one it settles by itself.
+        [] => state.reserve_choice_id(),
+        [uid] => {
+            state.reserve_choice_id();
+            take(state, *uid);
+        }
         _ => {
             let options: Vec<sts2_core::ChoiceOption> = candidates
                 .iter()

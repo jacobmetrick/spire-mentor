@@ -124,7 +124,7 @@ fn load_extras(d: &TapeDriver, c: &sts2_core::CombatState) -> Value {
         .unwrap_or_default();
     json!({"rngs": run, "player_rngs": player, "card_ids": ids, "next_card_id": next, "power_uids": puids,
         "extra_turns": c.combat_log.extra_turns_taken_this_combat, "impaled": impaled, "skip_ticks": skip_ticks,
-        "history": history(c)})
+        "history": history(c), "next_choice_id": d.next_choice_id()})
 }
 
 fn log_creature(c: &sts2_core::event_log::LogCreature) -> Value {

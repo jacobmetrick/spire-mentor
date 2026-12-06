@@ -39,6 +39,10 @@ pub(crate) fn play_hidden_daggers(
         state.player.hand.iter().copied().collect();
     let discard_count = original.len().min(2);
     if original.len() <= discard_count || sts2_core::combat_loop::combat_is_ending(state) {
+        // `FromHandForDiscard` takes a choice ID after its combat-end guard, before it settles by itself.
+        if !sts2_core::combat_loop::combat_is_ending(state) {
+            state.reserve_choice_id();
+        }
         // No meaningful choice (must discard every hand card, or none):
         // auto-discard, matching the FromHandForDiscard auto-resolve. Route
         // through the Sly-aware discard so a discarded Sly card (Tactician →

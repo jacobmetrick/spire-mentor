@@ -4121,6 +4121,14 @@ pub struct TurnEvents {
     /// (CombatManager.cs:1390-1424), reached by PaelsEye (GH #806). Carried on
     /// the wire as the seat-history `extra_turns_taken_this_combat` (GH #812).
     pub extra_turns_taken_this_combat: u16,
+    /// Player choice IDs the game reserved in this combat
+    /// (`PlayerChoiceSynchronizer.ReserveChoiceId`, through `CardSelectCmd`), as far as the engine counts them: one
+    /// per hand or pile choice it opens, settled by itself or not ([`CombatState::open_hand_choice`]), and one per
+    /// hand or pile select called with nothing to pick ([`CombatState::request_card_choice`]). Not counted: the
+    /// content shortcuts that settle a select before calling either, and choices under Whispering Earring's
+    /// selector (the game takes no ID then). A tape names the real ID of every choice the player made; cairn-sim
+    /// counts on from there. Combat-wide; not read by any rule.
+    pub choice_ids_reserved: u32,
     /// C# `CombatManager.PlayersTakingExtraTurn.Count > 0`: true while the
     /// player is taking an extra turn (PaelsEye, v0.111.0 Ambergris). C#
     /// clears and rebuilds the list at every end of turn
@@ -4752,6 +4760,7 @@ impl Clone for TurnEvents {
     fn clone(&self) -> Self {
         let Self {
             extra_turns_taken_this_combat,
+            choice_ids_reserved,
             taking_extra_turn,
             pendulum_ticked_this_combat,
             cards_drawn_by_effect_this_turn,
@@ -4823,6 +4832,7 @@ impl Clone for TurnEvents {
         } = self;
         Self {
             extra_turns_taken_this_combat: *extra_turns_taken_this_combat,
+            choice_ids_reserved: *choice_ids_reserved,
             taking_extra_turn: *taking_extra_turn,
             pendulum_ticked_this_combat: *pendulum_ticked_this_combat,
             cards_drawn_by_effect_this_turn: *cards_drawn_by_effect_this_turn,
@@ -8922,6 +8932,7 @@ impl CombatState {
         if crate::combat_loop::combat_is_ending(self) {
             return;
         }
+        self.reserve_choice_id();
         let auto = Self::kind_autoresolves_when_forced(pc.kind)
             && !pc.can_skip
             && pc.min_select >= 1
@@ -8937,6 +8948,14 @@ impl CombatState {
         }
     }
 
+    /// Count a player choice ID the game reserves here (see [`TurnEvents::choice_ids_reserved`]); none under
+    /// Whispering Earring's selector.
+    pub fn reserve_choice_id(&mut self) {
+        if !self.vakuu_selector {
+            self.combat_log.choice_ids_reserved = self.combat_log.choice_ids_reserved.saturating_add(1);
+        }
+    }
+
     pub fn request_card_choice(
         &mut self,
         kind: ChoiceKind,
@@ -8946,6 +8965,15 @@ impl CombatState {
         can_skip: bool,
     ) {
         if options.is_empty() {
+            // `FromHand`, `FromCombatPile` and `FromSimpleGrid` take a choice ID before they look at the cards (after
+            // the combat-end guard); a screen of generated cards with nothing on it takes none.
+            let generated = matches!(
+                kind,
+                ChoiceKind::AddGeneratedToHand | ChoiceKind::AddGeneratedFreeToHand | ChoiceKind::AddGeneratedRetainedToHand
+            );
+            if !generated && !self.is_over && !crate::combat_loop::combat_is_ending(self) {
+                self.reserve_choice_id();
+            }
             return;
         }
         // C# guards every `CardSelectCmd` variant on combat end —
