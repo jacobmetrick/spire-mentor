@@ -31,11 +31,18 @@ fn t(r: &Value) -> &str {
 
 /// `seek.handoff_points`: every map move the game saves inside, as `{floor, act, room, move_record,
 /// resume_record, room_enter_record}`.
+///
+/// In Blitz, `RunManager.EnterAct` moves to the next act's starting point (its Ancient) itself, saving
+/// there, so the tape has no map move into it: the hand-off is the vote to move to the next act
+/// (`move_record`), whose window reaches the Ancient's RoomEnter in a later act. Elsewhere that vote is
+/// followed by a MapRoom (the player's own move to the Ancient is a map move) or, after the last act's
+/// boss, by The Architect's room in the same act (no save).
 #[must_use]
 pub fn handoff_points(rows: &[Value]) -> Vec<Value> {
     let mut out = Vec::new();
     for (k, r) in rows.iter().enumerate() {
-        if t(r) != "Action_NetMoveToMapCoordAction" {
+        let next_act = t(r) == "Action_NetVoteToMoveToNextActAction";
+        if t(r) != "Action_NetMoveToMapCoordAction" && !next_act {
             continue;
         }
         let (mut exit_k, mut enter) = (None, None);
@@ -56,6 +63,12 @@ pub fn handoff_points(rows: &[Value]) -> Vec<Value> {
             }
         }
         let Some(enter) = enter else { continue };
+        if next_act
+            && (get(enter, "room").as_str() != Some("EventRoom")
+                || as_int(get(enter, "act")) <= as_int(get(get(r, "action"), "currentActIndex")))
+        {
+            continue;
+        }
         let first = &rows[exit_k.map_or(k + 1, |e| e + 1)];
         out.push(json!({
             "floor": get(enter, "floor"), "act": get(enter, "act"), "room": get(enter, "room"),
@@ -312,5 +325,47 @@ mod tests {
         assert!(pick(&p, Target::Floor(9))
             .unwrap_err()
             .contains("hand-off floors: [2, 3]"));
+    }
+
+    #[test]
+    fn next_act_vote_is_a_handoff_only_into_an_ancient() {
+        let vote = |s: i64, act: i64| {
+            row(
+                "Action_NetVoteToMoveToNextActAction",
+                s,
+                json!({"action": {"currentActIndex": act}}),
+            )
+        };
+        let rows = vec![
+            json!({"t": "tape_header"}),
+            // Blitz: straight into the next act's Ancient.
+            vote(10, 0),
+            row("Boundary_RoomExit", 11, json!({"floor": 8})),
+            row(
+                "Boundary_RoomEnter",
+                12,
+                json!({"floor": 9, "act": 1, "room": "EventRoom"}),
+            ),
+            // Standard: a MapRoom first (the move to the Ancient is a map move).
+            vote(20, 1),
+            row("Boundary_RoomExit", 21, json!({"floor": 17})),
+            row(
+                "Boundary_RoomEnter",
+                22,
+                json!({"floor": 17, "act": 2, "room": "MapRoom"}),
+            ),
+            // The last act: The Architect, same act.
+            vote(30, 2),
+            row(
+                "Boundary_RoomEnter",
+                31,
+                json!({"floor": 24, "act": 2, "room": "EventRoom"}),
+            ),
+        ];
+        let p = handoff_points(&rows);
+        assert_eq!(p.len(), 1, "{p:?}");
+        assert_eq!(p[0]["floor"], 9);
+        assert_eq!(p[0]["move_record"], 10);
+        assert_eq!(p[0]["resume_record"], 12);
     }
 }
