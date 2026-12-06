@@ -31,6 +31,55 @@ fn last_part(m: &Value) -> String {
     py_str(m).rsplit('.').next().unwrap_or("").to_string()
 }
 
+/// Why the engine can't model a modded run, or None. The engine models the base game only, so a tape is refused when
+/// it says a mod changed the run, by generic data only (spgn-spec E13, "Replaying a modded run"; no mod is named here):
+///
+/// - a loaded mod in the E13 build inventory (`mods[].affects_gameplay`, preamble key 30 entry key 3) that does not
+///   declare `affects_gameplay: false` in its manifest, or one in a resumed session's inventory
+///   (`later_mods_affecting_gameplay`, session key 30). The recorder and replayer declare `false`, so they never count;
+/// - any mod state or mod choice record (kinds 14 and 16, `mod_records`): a mod kept state in the run or showed its
+///   own screen.
+///
+/// A tape without a build inventory (older Cairn, spgn-recorder and Spirebird tapes) lists mods by ID only, which says
+/// nothing about what they did, so it is not refused here; a mod that changed such a run shows as a divergence.
+#[must_use]
+pub fn modded_run(h: &Value) -> Option<String> {
+    let affecting: Vec<String> = crate::py::items(get(h, "mods"))
+        .iter()
+        .filter(|m| {
+            !get(m, "affects_gameplay").is_null() && get(m, "affects_gameplay") != &json!(false)
+        })
+        .map(|m| py_str(get(m, "id")))
+        .collect();
+    let later = get(h, "later_mods_affecting_gameplay")
+        .as_u64()
+        .unwrap_or(0);
+    if !affecting.is_empty() {
+        let n = affecting.len();
+        return Some(format!(
+            "modded run ({n} mod{} affect{} gameplay: {})",
+            if n == 1 { "" } else { "s" },
+            if n == 1 { "s" } else { "" },
+            affecting.join(", ")
+        ));
+    }
+    if later > 0 {
+        return Some(format!(
+            "modded run ({later} mod{} in a resumed session affect{} gameplay)",
+            if later == 1 { "" } else { "s" },
+            if later == 1 { "s" } else { "" }
+        ));
+    }
+    let records = get(h, "mod_records").as_u64().unwrap_or(0);
+    if records > 0 {
+        return Some(format!(
+            "modded run ({records} mod state or mod choice record{})",
+            if records == 1 { "" } else { "s" }
+        ));
+    }
+    None
+}
+
 /// `tape_run_all.why_not`: why a tape can't be replayed, or None.
 #[must_use]
 pub fn why_not(h: &Value) -> Option<String> {
@@ -39,6 +88,9 @@ pub fn why_not(h: &Value) -> Option<String> {
     }
     if !crate::py::py_eq(get(h, "player_count"), &json!(1)) || truthy(get(h, "multiplayer")) {
         return Some("co-op".into());
+    }
+    if let Some(why) = modded_run(h) {
+        return Some(why);
     }
     if !unmodelled_modifiers(get(h, "modifiers")).is_empty() {
         let all: Vec<String> = crate::py::items(get(h, "modifiers"))
@@ -204,11 +256,48 @@ mod tests {
         let mut mode = ok.clone();
         mode["game_mode"] = json!(3);
         assert_eq!(why_not(&mode).as_deref(), Some("game mode 3"));
-        let mut ids = ok;
+        let mut ids = ok.clone();
         ids["has_net_ids"] = json!(false);
         assert_eq!(
             why_not(&ids).as_deref(),
             Some("no net-ID table, payloads can't be decoded")
+        );
+
+        // Mods: only what the tape says about them counts, never their names.
+        let quiet = json!({"id": "A", "version": "1", "affects_gameplay": false, "patches_outside_ui": 200});
+        let loud =
+            json!({"id": "B", "version": "1", "affects_gameplay": true, "patches_outside_ui": 3});
+        let mut m = ok.clone();
+        m["mods"] = json!([quiet.clone()]);
+        assert_eq!(why_not(&m), None);
+        m["mods"] = json!([quiet.clone(), loud.clone(), {"id": "C", "affects_gameplay": true}]);
+        assert_eq!(
+            why_not(&m).as_deref(),
+            Some("modded run (2 mods affect gameplay: B, C)")
+        );
+        m["mods"] = json!([loud]);
+        m["modifiers"] = json!(["MODIFIER.SOME_MOD_MODIFIER"]);
+        assert_eq!(
+            why_not(&m).as_deref(),
+            Some("modded run (1 mod affects gameplay: B)")
+        );
+        // No build inventory (an older tape): IDs alone refuse nothing.
+        let mut old = ok.clone();
+        old["mods"] = json!([{"id": "B", "version": "1"}]);
+        assert_eq!(why_not(&old), None);
+        let mut later = ok.clone();
+        later["mods"] = json!([quiet.clone()]);
+        later["later_mods_affecting_gameplay"] = json!(1);
+        assert_eq!(
+            why_not(&later).as_deref(),
+            Some("modded run (1 mod in a resumed session affects gameplay)")
+        );
+        let mut recs = ok;
+        recs["mods"] = json!([quiet]);
+        recs["mod_records"] = json!(3);
+        assert_eq!(
+            why_not(&recs).as_deref(),
+            Some("modded run (3 mod state or mod choice records)")
         );
     }
 

@@ -244,7 +244,11 @@ const RELIC_PROPS_UNMODELLED: [(&str, &str); 9] = [
 pub fn relic_skin(rs: &sts2_core::runstate::RunState, relic: &str) -> &'static str {
     const PAELS_LEGION: [&str; 4] = ["eyes", "horns", "spikes", "wings"];
     const BYRDPIP: [&str; 4] = ["version1", "version2", "version3", "version4"];
-    let options: &[&'static str] = if relic == "BYRDPIP" { &BYRDPIP } else { &PAELS_LEGION };
+    let options: &[&'static str] = if relic == "BYRDPIP" {
+        &BYRDPIP
+    } else {
+        &PAELS_LEGION
+    };
     let n = i32::try_from(options.len()).unwrap_or(1);
     let i = rs.rng.named(relic).next_int(0, n);
     options[usize::try_from(i).unwrap_or(0)]
@@ -1056,7 +1060,11 @@ impl Export {
             run["cairn_player_combat"] =
                 json!([{"net_id": 1, "turn_number": turn, "energy": energy, "stars": stars}]);
         }
-        for_build(&mut run, &py_str(get(hdr, "build_id")), truthy(get(hdr, "daily")));
+        for_build(
+            &mut run,
+            &py_str(get(hdr, "build_id")),
+            truthy(get(hdr, "daily")),
+        );
         if !engine_hist.is_empty() {
             gaps.push(format!(
                 "engine history has {} more entries than the tape floors",
@@ -1082,7 +1090,9 @@ impl Export {
 /// v0.111 run's cards with that build's ids. Other builds are left as they are.
 pub fn for_build(run: &mut Value, build: &str, daily: bool) {
     use sts2_core::GameVersion;
-    let Ok(v) = build.parse::<GameVersion>() else { return };
+    let Ok(v) = build.parse::<GameVersion>() else {
+        return;
+    };
     if v >= GameVersion::V0_113_0 {
         return;
     }
