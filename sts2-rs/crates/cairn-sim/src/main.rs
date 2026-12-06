@@ -153,6 +153,21 @@ fn main() -> ExitCode {
             }
             ExitCode::SUCCESS
         }
+        "combat-dump" => {
+            let [tape, out] = a.positional.as_slice() else {
+                return usage();
+            };
+            match combat_dump_cmd(tape, out) {
+                Ok(n) => {
+                    println!("{n} states: {out}");
+                    ExitCode::SUCCESS
+                }
+                Err(e) => {
+                    eprintln!("{e}");
+                    ExitCode::from(1)
+                }
+            }
+        }
         "seek" => match seek_cmd(&a) {
             Ok(()) => ExitCode::SUCCESS,
             Err(e) => {
@@ -313,4 +328,23 @@ fn seek_cmd(a: &Args) -> Result<(), String> {
         None => println!("{text}"),
     }
     Ok(())
+}
+
+/// `combat-dump TAPE OUT`: the engine's combat state before every in-combat decision, one JSON line each.
+fn combat_dump_cmd(tape: &str, out: &str) -> Result<usize, String> {
+    let t = cairn_sim::tape::load(Path::new(tape))?;
+    let mut d = cairn_sim::driver::TapeDriver::new(t, false, 1_000_000, None)?;
+    let dump = cairn_sim::combat_dump::attach(&mut d);
+    let started = std::time::Instant::now();
+    d.run();
+    let secs = started.elapsed().as_secs_f64();
+    let rows = std::mem::take(&mut dump.borrow_mut().rows);
+    let mut text = String::new();
+    for r in &rows {
+        text.push_str(&r.to_string());
+        text.push('\n');
+    }
+    std::fs::write(out, text).map_err(|e| format!("{out}: {e}"))?;
+    eprintln!("status {}, {} divergences, {secs:.2} s", d.res.status, d.res.divergences.len());
+    Ok(rows.len())
 }

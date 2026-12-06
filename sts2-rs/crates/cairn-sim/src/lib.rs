@@ -15,6 +15,7 @@
 //! - [`seek`]: `seek.py`, hand-off points and the seek shared by the CLI and the C ABI
 //! - [`ffi`]: the C ABI (`cairn_sim_call`, `cairn_sim_free`)
 
+pub mod combat_dump;
 pub mod console;
 pub mod driver;
 pub mod ffi;
