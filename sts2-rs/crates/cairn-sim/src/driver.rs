@@ -94,6 +94,12 @@ pub trait DriverHooks {
     fn before_take(&mut self, _d: &TapeDriver, _act: &Value) -> R {
         Ok(())
     }
+    /// At the game's move to the next act's starting point (its Ancient), which the engine has already
+    /// entered (its `boss_relic` phase), so no `move` is taken: `dest` is the point (`{col, row}`) and
+    /// `enter_row` the tape's RoomEnter of the Ancient's room. `Err(Stop::Captured)` ends the run.
+    fn at_ancient_move(&mut self, _d: &TapeDriver, _dest: &Value, _enter_row: &Value) -> R {
+        Ok(())
+    }
 }
 
 /// `replay.CHARACTER`.
@@ -839,7 +845,34 @@ impl TapeDriver {
         Ok(())
     }
 
+    /// [`DriverHooks::at_ancient_move`].
+    fn ancient_move_hook(&mut self, dest: &Value, enter: &Value) -> R {
+        if let Some(mut h) = self.hooks.take() {
+            let res = h.at_ancient_move(self, dest, enter);
+            self.hooks = Some(h);
+            res?;
+        }
+        Ok(())
+    }
+
     fn on_boundary_room_enter(&mut self, r: &Value) -> R {
+        if self.phase() == "boss_relic"
+            && get(r, "room").as_str() == Some("EventRoom")
+            && self.rm.run_state.game_mode.is_blitz()
+        {
+            // Blitz: `RunManager.EnterAct` moves to the act's starting point itself (`EnterMapCoord`, which
+            // saves), so the tape has no map move into the Ancient. The point is the source of the act's
+            // first map vote (`BlitzActMap.StartingMapPoint`, (3, 0)).
+            let start = self
+                .rows_window(self.i + 1, self.j.rows.len())
+                .iter()
+                .find(|x| t(x) == "Action_NetVoteForMapCoordAction")
+                .map(|x| get(get(get(x, "action"), "source"), "coord").clone())
+                .filter(|c| !c.is_null());
+            if let Some(start) = start {
+                self.ancient_move_hook(&start, r)?;
+            }
+        }
         if self.phase() == "boss_relic" {
             let what = if get(r, "room").as_str() == Some("EventRoom") {
                 "ancient room"
@@ -1210,7 +1243,17 @@ impl TapeDriver {
             self.leave_room()?;
         }
         if self.phase() == "boss_relic" {
-            // The move into the next act's Ancient room: the engine is already there.
+            // The move into the next act's Ancient room: the engine is already there. The game saves inside
+            // this move (`RunManager.EnterMapCoord` -> `EnterMapPointInternal`), so the hooks see it too.
+            let dest = get(get(r, "action"), "destination").clone();
+            let enter = self
+                .rows_window(self.i + 1, self.i + 12)
+                .iter()
+                .find(|x| t(x) == "Boundary_RoomEnter")
+                .cloned();
+            if let Some(enter) = enter {
+                self.ancient_move_hook(&dest, &enter)?;
+            }
             if let Some(ex) = self.next_room_exit() {
                 self.consumed.insert(s_of(&ex));
                 self.check_state(&ex, "room exit")?;

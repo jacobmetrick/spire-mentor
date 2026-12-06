@@ -605,6 +605,13 @@ impl DriverHooks for ExportHook {
     fn before_take(&mut self, d: &TapeDriver, act: &Value) -> R {
         self.0.borrow_mut().take(d, act)
     }
+
+    fn at_ancient_move(&mut self, d: &TapeDriver, dest: &Value, enter_row: &Value) -> R {
+        let Some(rm) = d.rm.run_at_ancient_save() else {
+            return Ok(());
+        };
+        self.0.borrow_mut().capture(d, &rm, dest, enter_row)
+    }
 }
 
 /// Attach an export to a driver: stop at the map move into `floor`, or keep every save with `all`.
@@ -614,6 +621,8 @@ pub fn attach(d: &mut TapeDriver, floor: i64, all: bool) -> Rc<RefCell<Export>> 
         all,
         ..Export::default()
     }));
+    // The save in the move into each act's Ancient is built from the run before that Ancient started.
+    d.rm.set_keep_before_ancient(true);
     d.hooks = Some(Box::new(ExportHook(Rc::clone(&ex))));
     ex
 }
@@ -762,7 +771,7 @@ impl Export {
     /// # Errors
     /// [`Stop::Captured`] at the target floor's move.
     pub fn take(&mut self, d: &TapeDriver, act: &Value) -> R {
-        if get(act, "action").as_str() != Some("move") || (!self.all && self.save.is_some()) {
+        if get(act, "action").as_str() != Some("move") {
             return Ok(());
         }
         let rows = &d.j.rows;
@@ -774,10 +783,6 @@ impl Export {
         else {
             return Ok(());
         };
-        let floor = as_int(get(nxt, "floor")).unwrap_or(0);
-        if !self.all && floor != self.target {
-            return Ok(());
-        }
         let Some(dest) = d
             .row
             .and_then(|i| rows.get(i))
@@ -786,10 +791,32 @@ impl Export {
         else {
             return Ok(());
         };
+        self.capture(d, &d.rm, dest, nxt)
+    }
+
+    /// Keep the save of the move to `dest` whose room the tape enters at `enter_row` (and stop at the target
+    /// floor unless keeping all), built from the run `rm` (see [`Self::build_from`]).
+    ///
+    /// # Errors
+    /// [`Stop::Captured`] at the target floor's move.
+    pub fn capture(
+        &mut self,
+        d: &TapeDriver,
+        rm: &sts2_core::run_manager::RunManager,
+        dest: &Value,
+        enter_row: &Value,
+    ) -> R {
+        if !self.all && self.save.is_some() {
+            return Ok(());
+        }
+        let floor = as_int(get(enter_row, "floor")).unwrap_or(0);
+        if !self.all && floor != self.target {
+            return Ok(());
+        }
         if self.all {
             self.target = floor;
         }
-        let (save, note) = self.build(d, dest, nxt);
+        let (save, note) = self.build_from(d, rm, dest, enter_row);
         if self.all {
             self.saves.push(Capture {
                 floor,
@@ -809,7 +836,19 @@ impl Export {
     /// `ExportDriver.build`: the save and its export note.
     #[allow(clippy::too_many_lines, clippy::many_single_char_names)]
     pub fn build(&self, d: &TapeDriver, dest: &Value, enter_row: &Value) -> (Value, Value) {
-        let rm = &d.rm;
+        self.build_from(d, &d.rm, dest, enter_row)
+    }
+
+    /// [`Self::build`] from the run `rm` (the driver's own, or the run as the game saves it in the move into
+    /// an act's Ancient, [`sts2_core::run_manager::RunManager::run_at_ancient_save`]).
+    #[allow(clippy::too_many_lines, clippy::many_single_char_names)]
+    pub fn build_from(
+        &self,
+        d: &TapeDriver,
+        rm: &sts2_core::run_manager::RunManager,
+        dest: &Value,
+        enter_row: &Value,
+    ) -> (Value, Value) {
         let p = emit_rm::debug_save_parts(rm);
         let hdr = &d.j.header;
         let character = py_str(get(hdr, "character"));
