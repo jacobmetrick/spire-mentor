@@ -93,6 +93,22 @@ fn load_extras(d: &TapeDriver, c: &sts2_core::CombatState) -> Value {
             puids.insert(uid.0.get().to_string(), json!(l));
         }
     }
+    // Powers whose next duration tick is skipped (`PowerModel.SkipNextDurationTick`; for Ritual the game's
+    // `_wasJustAppliedByEnemy`), by power uid.
+    let mut all_uids: Vec<u32> = player_uids.clone();
+    for uid in &c.enemy_uids {
+        if let Some(cr) = c.creatures.iter().find(|x| x.id == uid.0) {
+            all_uids.extend(cr.powers.iter().map(|p| p.0.get()));
+        }
+    }
+    let skip_ticks: Vec<u32> = all_uids
+        .into_iter()
+        .filter(|u| {
+            std::num::NonZeroU32::new(*u)
+                .and_then(|id| c.powers.get_by_id(id))
+                .is_some_and(|p| p.skip_next_tick)
+        })
+        .collect();
     // The Fool's impaled arrows as the game keeps them (`ImpaledPower.arrowSources`, its `HitCounter`), by
     // creature uid: the arrow-slot indices in FIFO order and the counter.
     let impaled: Map<String, Value> = sts2_core::fool::fool(c)
@@ -107,7 +123,7 @@ fn load_extras(d: &TapeDriver, c: &sts2_core::CombatState) -> Value {
         })
         .unwrap_or_default();
     json!({"rngs": run, "player_rngs": player, "card_ids": ids, "next_card_id": next, "power_uids": puids,
-        "extra_turns": c.combat_log.extra_turns_taken_this_combat, "impaled": impaled})
+        "extra_turns": c.combat_log.extra_turns_taken_this_combat, "impaled": impaled, "skip_ticks": skip_ticks})
 }
 
 impl DriverHooks for DumpHook {
