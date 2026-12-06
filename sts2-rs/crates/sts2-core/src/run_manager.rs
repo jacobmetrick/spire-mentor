@@ -4249,7 +4249,7 @@ impl RunManager {
                     // Hunt's card reward at the final boss, Rust ended the
                     // run). Before v0.113.0 the set is empty.
                     if self.run_state.game_version >= crate::GameVersion::V0_113_0 {
-                        self.populate_fixed_extra_gold_rewards();
+                        self.populate_fixed_extra_gold_rewards(false);
                     }
                     // `GenerateWithoutOffering` runs `Hook.ModifyRewards` on
                     // the set whatever it holds (`RewardsSet.cs:140`, every
@@ -4323,7 +4323,7 @@ impl RunManager {
                     // The kept extras are populated (one `Rewards` draw per
                     // fixed gold reward, TheHunt card rolls) ahead of the
                     // hook rewards, as on any other boss.
-                    self.populate_fixed_extra_gold_rewards();
+                    self.populate_fixed_extra_gold_rewards(false);
                 }
                 self.populate_hook_rewards(reward_room_type, hook_relics, false);
                 self.open_card_reward_phase();
@@ -4376,7 +4376,7 @@ impl RunManager {
             // Blitz: `[CardReward(Rare), PotionReward]`, populated in that
             // order (`BlitzRunModel.cs:108-116`).
             self.populate_blitz_room_potion(reward_room_type);
-            self.populate_fixed_extra_gold_rewards();
+            self.populate_fixed_extra_gold_rewards(false);
             // LavaRock's two act-1 boss relics, Wongo's three (`LavaRock.cs:38`,
             // `WongosMysteryTicket.cs:80`). They are obtained after the boss
             // card slate is rolled, so an egg among them upgrades the shown
@@ -4460,9 +4460,12 @@ impl RunManager {
         }
         // `Vintage.TryModifyRewardsLate` (`Models.Modifiers/Vintage.cs`): in
         // a Monster room every `CardReward` of the set becomes a
-        // `RelicReward`. The room's card reward is populated first (its
-        // draws stand), then dropped; the relic populates after the room's
-        // extra rewards, ahead of the hook additions.
+        // `RelicReward`, in its place. `Hook.ModifyRewards` runs once the set
+        // is populated (`RewardsSet.cs:133-145`), so the room's card reward
+        // and TheHunt's extra ones roll first (their draws stand) and are
+        // dropped; their relics populate after the room's extra rewards, in
+        // list order. A hook-added card (Prayer Wheel's) is never populated:
+        // its relic rolls in its hook place (`populate_hook_rewards`).
         let vintage = reward_room_type == crate::runstate::RoomType::Monster
             && self.run_state.has_modifier(crate::modifiers::Modifier::Vintage);
         if !vintage {
@@ -4545,10 +4548,14 @@ impl RunManager {
         );
         // The room's `ExtraRewards` populate after the base set (Elite relic
         // included) and before the hook additions below.
-        reward_set.extend(self.populate_fixed_extra_gold_rewards());
+        let (extra_set, hunt_cards) = self.populate_fixed_extra_gold_rewards(vintage);
+        reward_set.extend(extra_set);
         if vintage {
-            self.run_state.offer_random_relic_rewards(1, &[None]);
-            reward_set.push((3, RewardSlot::Other));
+            // The room's card reward, then each of TheHunt's.
+            for _ in 0..=hunt_cards {
+                self.run_state.offer_random_relic_rewards(1, &[None]);
+                reward_set.push((3, RewardSlot::Other));
+            }
         }
         // `Hook.ModifyRewards` additions, populated after the base rewards
         // (`Rewards/RewardsSet.cs:139-146`) in the relics' hook order:
@@ -4843,6 +4850,18 @@ impl RunManager {
                         }
                     }
                 }
+                // Vintage (Monster rooms) turns the added `CardReward` into a
+                // `RelicReward` before it is populated (`Vintage.cs`, late
+                // hook; `RewardsSet.cs:139-145`): no card roll, a relic roll
+                // in its place.
+                (crate::RelicId::PrayerWheel, RoomType::Monster)
+                    if self
+                        .run_state
+                        .has_modifier(crate::modifiers::Modifier::Vintage) =>
+                {
+                    self.run_state.offer_random_relic_rewards(1, &[None]);
+                    added_set.push((3, RewardSlot::Other));
+                }
                 (crate::RelicId::PrayerWheel, RoomType::Monster)
                 | (crate::RelicId::WhiteStar, RoomType::Elite) => {
                     let odds = if relic == crate::RelicId::WhiteStar {
@@ -4897,13 +4916,20 @@ impl RunManager {
     /// constructor and `GenerateWithoutOffering` skips it (`!IsPopulated`),
     /// so it reads nothing. Same in v0.111.0. Ported from
     /// manojnuthakki/spire-mentor 9262b2d6e.
-    fn populate_fixed_extra_gold_rewards(&mut self) -> Vec<(u8, RewardSlot)> {
+    ///
+    /// Under Vintage (`vintage`: a Monster room with the modifier) TheHunt's
+    /// card rewards are still rolled, then dropped; their count is returned
+    /// for the relics that replace them.
+    fn populate_fixed_extra_gold_rewards(
+        &mut self,
+        vintage: bool,
+    ) -> (Vec<(u8, RewardSlot)>, usize) {
         let mut added_set = Vec::new();
         let Some(combat) = self.combat.as_ref() else {
-            return added_set;
+            return (added_set, 0);
         };
         if !combat.player_won {
-            return added_set;
+            return (added_set, 0);
         }
         // Heist is added at the carrier's death, Royalties at combat end; one
         // draw each (solo: one Heist instance per merc theft).
@@ -4921,12 +4947,24 @@ impl RunManager {
         // Mid-combat kills, so ahead of Royalties' combat-end gold. (A Heist
         // carrier killed after a Fatal kill would populate after it; the two
         // never meet in one solo fight in practice.)
-        added_set.extend(self.roll_extra_combat_card_rewards(hunt_rewards));
+        let hunt_set = self.roll_extra_combat_card_rewards(hunt_rewards);
+        let mut hunt_cards = 0;
+        if vintage {
+            // Queued last, so removing from the back keeps the indexes valid.
+            for (_, slot) in hunt_set.into_iter().rev() {
+                if let RewardSlot::Queued(i) = slot {
+                    self.run_state.pending_rewards.remove(i);
+                    hunt_cards += 1;
+                }
+            }
+        } else {
+            added_set.extend(hunt_set);
+        }
         if royalties > 0 {
             let _ = self.run_state.rng.rewards.next_int(royalties, royalties);
             added_set.push((1, RewardSlot::Other));
         }
-        added_set
+        (added_set, hunt_cards)
     }
 
     /// Populate `count` extra card rewards the fight added to its room
@@ -8264,7 +8302,7 @@ impl RunManager {
                 crate::events::EventEncounter::BattlewornDummy(_)
             )
         {
-            self.populate_fixed_extra_gold_rewards();
+            self.populate_fixed_extra_gold_rewards(false);
         }
         // Tear down the parent event (C# `SetEventFinished` inside Resume /
         // the no-resume combat room exit). `exit_event_room` clears
@@ -10880,6 +10918,111 @@ mod tests {
                     .any(|c| c.card_id == crate::cards::CardId::Anger),
                 "{case}"
             );
+        }
+    }
+
+    /// Vintage (`Models.Modifiers/Vintage.cs`, late `TryModifyRewards`) swaps
+    /// every `CardReward` of a Monster room's set for a `RelicReward`, after
+    /// the set is populated (`RewardsSet.cs:133-145`): the room's card and
+    /// TheHunt's still roll their cards; Prayer Wheel's, added by the early
+    /// hook, is never rolled. Three relics are queued and no card is offered.
+    #[test]
+    fn vintage_swaps_the_hunts_and_prayer_wheels_card_rewards_for_relics() {
+        use std::cell::RefCell;
+        thread_local! {
+            static ROLLS: RefCell<Vec<&'static str>> = const { RefCell::new(Vec::new()) };
+        }
+        fn base_cards(_rs: &mut RunState) -> Vec<crate::cards::CardId> {
+            ROLLS.with(|r| r.borrow_mut().push("room card"));
+            vec![crate::cards::CardId::Bash]
+        }
+        fn hunt_cards(_rs: &mut RunState) -> crate::runstate::CardReward {
+            ROLLS.with(|r| r.borrow_mut().push("hunt card"));
+            crate::runstate::CardReward::from_options(vec![crate::cards::CardId::Anger])
+        }
+        fn hook_cards(
+            _rs: &mut RunState,
+            _room: crate::runstate::RoomType,
+        ) -> crate::runstate::CardReward {
+            ROLLS.with(|r| r.borrow_mut().push("prayer wheel card"));
+            crate::runstate::CardReward::from_options(vec![crate::cards::CardId::Anger])
+        }
+        fn no_potion(_rs: &mut RunState, _room: crate::runstate::RoomType) -> bool {
+            false
+        }
+        for vintage in [false, true] {
+            ROLLS.with(|r| r.borrow_mut().clear());
+            let cb = ContentCallbacks {
+                generate_card_reward_options: Some(base_cards),
+                generate_extra_combat_card_reward: Some(hunt_cards),
+                roll_hook_card_reward: Some(hook_cards),
+                apply_combat_gold_and_potion: Some(no_potion),
+                ..ContentCallbacks::default()
+            };
+            let mut rm = RunManager::new(7, CharacterId::Ironclad).with_content_callbacks(cb);
+            if vintage {
+                rm.run_state
+                    .modifiers
+                    .push(crate::modifiers::Modifier::Vintage);
+            }
+            let mut by_rarity = std::collections::BTreeMap::new();
+            for (rarity, relics) in [
+                (
+                    crate::RelicRarity::Common,
+                    vec![
+                        crate::RelicId::Anchor,
+                        crate::RelicId::Vajra,
+                        crate::RelicId::Lantern,
+                    ],
+                ),
+                (
+                    crate::RelicRarity::Uncommon,
+                    vec![crate::RelicId::Nunchaku, crate::RelicId::Shuriken],
+                ),
+                (
+                    crate::RelicRarity::Rare,
+                    vec![
+                        crate::RelicId::RoyalPoison,
+                        crate::RelicId::IceCream,
+                        crate::RelicId::Kunai,
+                    ],
+                ),
+            ] {
+                by_rarity.insert(rarity, relics);
+            }
+            rm.run_state
+                .populate_relic_grab_bag_by_rarity(by_rarity, vec![], vec![]);
+            rm.run_state.relics.push(crate::RelicId::PrayerWheel);
+            rm.run_state.current_room = Some(crate::runstate::Room::new(
+                crate::runstate::RoomType::Monster,
+            ));
+            let mut combat = crate::CombatState {
+                player_won: true,
+                ..crate::CombatState::default()
+            };
+            combat.combat_log.extra_card_rewards_this_combat = 1;
+            combat.is_over = true;
+            rm.combat = Some(combat);
+            rm.set_phase(Phase::Combat);
+            let _ = rm.exit_combat_and_transition();
+            let rolls = ROLLS.with(|r| r.borrow().clone());
+            let queued_cards = rm
+                .run_state
+                .pending_rewards
+                .iter()
+                .filter(|r| matches!(r, crate::runstate::Reward::Card(_)))
+                .count();
+            if vintage {
+                assert_eq!(rolls, ["room card", "hunt card"]);
+                assert!(rm.card_reward_options.is_empty());
+                assert_eq!(queued_cards, 0);
+                assert_eq!(rm.run_state.relic_rewards.len(), 3);
+            } else {
+                assert_eq!(rolls, ["room card", "hunt card", "prayer wheel card"]);
+                assert_eq!(rm.card_reward_options, vec![crate::cards::CardId::Bash]);
+                assert_eq!(queued_cards, 2);
+                assert!(rm.run_state.relic_rewards.is_empty());
+            }
         }
     }
 

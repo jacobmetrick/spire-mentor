@@ -6258,16 +6258,24 @@ impl RunState {
         }
     }
 
-    /// A reward set's `GoldReward` taken: [`Self::gain_gold`], or, while a
-    /// [`Self::reward_screen`] set is generated, a gold entry on the screen.
-    pub fn gain_reward_gold(&mut self, amount: i32) {
-        // `Midas.TryModifyRewardsLate` (`Models.Modifiers/Midas.cs`): every
-        // `GoldReward` of a combat's reward set becomes `Amount * 2`.
-        let amount = if self.has_modifier(crate::modifiers::Modifier::Midas) {
+    /// The amount a reward set's `GoldReward` pays. `Midas.TryModifyRewardsLate`
+    /// (`Models.Modifiers/Midas.cs`) makes every `GoldReward` of every set
+    /// `Amount * 2`: a combat room's and a custom one (`RewardsCmd.OfferCustom`,
+    /// room null, e.g. Crystal Sphere's gold), as `Hook.ModifyRewards` runs for
+    /// each (`RewardsSet.GenerateWithoutOffering`). Gold an event pays with
+    /// `PlayerCmd.GainGold` is not a reward and is not doubled.
+    pub fn reward_gold_amount(&self, amount: i32) -> i32 {
+        if self.has_modifier(crate::modifiers::Modifier::Midas) {
             amount.saturating_mul(2)
         } else {
             amount
-        };
+        }
+    }
+
+    /// A reward set's `GoldReward` taken: [`Self::gain_gold`], or, while a
+    /// [`Self::reward_screen`] set is generated, a gold entry on the screen.
+    pub fn gain_reward_gold(&mut self, amount: i32) {
+        let amount = self.reward_gold_amount(amount);
         if let Some(capture) = self.reward_capture.as_mut() {
             capture.push(ScreenReward::Gold(amount));
             return;

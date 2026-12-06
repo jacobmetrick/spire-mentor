@@ -582,7 +582,11 @@ fn offer_rewards(state: &mut RunState, rng: &mut Rng, revealed: &[CrystalSphereI
             continue;
         };
         match reward {
-            SphereReward::Gold(amount) => state.gain_gold(amount),
+            // A `GoldReward` of the sphere's custom set: Midas doubles it.
+            SphereReward::Gold(amount) => {
+                let amount = state.reward_gold_amount(amount);
+                state.gain_gold(amount);
+            }
             SphereReward::Potion(Some(kind)) => {
                 let _ = state.claim_potion_reward(kind);
             }
@@ -837,6 +841,28 @@ mod tests {
             crate::cards::spec_index::rarity_for_card_id_in(*id, rs.game_version)
                 == Some(CardRarity::Common)
         }));
+    }
+
+    /// Midas doubles the sphere's gold: its `GoldReward` is in a custom set
+    /// (`RewardsCmd.OfferCustom`), and `Hook.ModifyRewards` runs Midas's late
+    /// hook on every set (`Midas.cs`, `RewardsSet.cs:137`). The populate draw
+    /// is unchanged.
+    #[test]
+    fn midas_doubles_the_spheres_gold() {
+        use CrystalSphereItemKind as K;
+        for (midas, want) in [(false, 30), (true, 60)] {
+            let mut rs = RunState::new();
+            rs.gold = 0;
+            if midas {
+                rs.modifiers.push(sts2_core::modifiers::Modifier::Midas);
+            }
+            let mut event = rng(99);
+            let mut replay = event.clone();
+            offer_rewards(&mut rs, &mut event, &[K::Gold { big: true }]);
+            assert_eq!(replay.next_int_exclusive(30, 31), 30);
+            assert_eq!(event, replay, "one populate draw");
+            assert_eq!(rs.gold, want, "midas {midas}");
+        }
     }
 
     /// The Curse adds a Doubt when revealed (not as a reward).

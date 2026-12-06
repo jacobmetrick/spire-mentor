@@ -178,6 +178,28 @@ fn hoarder_clones_each_new_card_twice_and_blocks_shop_removal() {
     assert_eq!(rm.run_state.master_deck.len(), before + 4);
 }
 
+/// No card, power, monster or potion adds to the deck during a fight
+/// (v0.114.0: no `CardPileCmd.Add(.., PileType.Deck)` in those models). The
+/// adds that follow a fight are hooked deck adds from no pile, so Hoarder
+/// clones each: Pael's Tooth's return (`PaelsTooth.AfterCombatEnd`), a
+/// thief's stolen card (`SpecialCardReward.OnSelect`) and a curse an event
+/// adds (`CardPileCmd.AddCurseToDeck`).
+#[test]
+fn hoarder_clones_the_cards_a_fight_or_event_adds() {
+    use sts2_core::relic_effects::AddSource;
+    for source in [
+        AddSource::RelicGain,
+        AddSource::Reward,
+        AddSource::EventGain,
+    ] {
+        let mut rm = run(&["HOARDER"]);
+        let before = rm.run_state.master_deck.len();
+        let card = rm.run_state.master_deck[0];
+        rm.run_state.add_card_to_deck_with_hooks(card, source);
+        assert_eq!(rm.run_state.master_deck.len(), before + 3, "{source:?}");
+    }
+}
+
 #[test]
 fn cursed_run_adds_a_curse_on_entering_act_one() {
     let plain = run(&[]);
