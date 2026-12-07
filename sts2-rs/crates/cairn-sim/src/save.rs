@@ -267,7 +267,7 @@ pub fn card_props(card: &sts2_core::cards::Card) -> Option<Value> {
 
 /// Relics whose `[SavedProperty]` values the engine doesn't model (v0.114.0 `Models.Relics`): their props
 /// stay a gap when owned.
-const RELIC_PROPS_UNMODELLED: [(&str, &str); 9] = [
+const RELIC_PROPS_UNMODELLED: [(&str, &str); 7] = [
     ("ARCHAIC_TOOTH", "StarterCard, AncientCard"),
     ("BYRDINE", "Hair"),
     ("DUSTY_TOME", "AncientCard"),
@@ -277,10 +277,21 @@ const RELIC_PROPS_UNMODELLED: [(&str, &str); 9] = [
     ),
     ("GOLDEN_COMPASS", "GoldenPathAct"),
     ("PAELS_TOOTH", "SerializableCards"),
-    ("PAELS_WING", "RewardsSacrificed"),
-    ("SEA_GLASS", "CharacterId"),
     ("TOUCH_OF_OROBAS", "StarterRelic, UpgradedRelic"),
 ];
+
+/// A character's `ModelId` entry (`CHARACTER.DEFECT`).
+const fn character_key(c: sts2_core::potions::CharacterId) -> &'static str {
+    use sts2_core::potions::CharacterId::{Defect, Fool, Ironclad, Necrobinder, Regent, Silent};
+    match c {
+        Ironclad => "IRONCLAD",
+        Silent => "SILENT",
+        Defect => "DEFECT",
+        Regent => "REGENT",
+        Necrobinder => "NECROBINDER",
+        Fool => "FOOL",
+    }
+}
 
 /// The skin a pet relic picks when obtained: `Skin = new Rng(Owner, Id, 0).NextItem(SkinOptions)` (v0.114.0
 /// `Models.Relics/PaelsLegion.cs:122`, `Byrdpip.cs:78`), a stream off the run's seed that the engine's
@@ -324,6 +335,7 @@ pub fn relic_props_full(
         let mut ints_: Vec<(&str, i64)> = Vec::new();
         let mut strings: Vec<(&str, &str)> = Vec::new();
         let mut bools: Vec<(&str, bool)> = Vec::new();
+        let mut model_ids: Vec<(&str, String)> = Vec::new();
         if let Some((prop, m)) = relic_prop(name) {
             if let Some(v) = c {
                 ints_.push((prop, m.map_or(v, |m| py_mod(v, m))));
@@ -375,6 +387,13 @@ pub fn relic_props_full(
             }
             "LAVA_LAMP" => bools.push(("TookDamageThisCombat", false)),
             "PAELS_LEGION" => strings.push(("Skin", relic_skin(rs, name))),
+            // PaelsWing.RewardsSacrificed: every card reward sacrificed, never reduced (the relic tests it modulo 2).
+            "PAELS_WING" => ints_.push(("RewardsSacrificed", i64::from(rs.pael_sacrificed_count()))),
+            // SeaGlass.CharacterId: the character Orobas stamped it with.
+            "SEA_GLASS" => model_ids.push((
+                "CharacterId",
+                format!("CHARACTER.{}", character_key(rs.sea_glass_character())),
+            )),
             _ => {}
         }
         if rs.wax_relics.contains(&rid) {
@@ -403,6 +422,13 @@ pub fn relic_props_full(
                 .map(|(n, v)| json!({"name": n, "value": v}))
                 .collect();
             o.insert("strings".into(), Value::Array(l));
+        }
+        if !model_ids.is_empty() {
+            let l: Vec<Value> = model_ids
+                .iter()
+                .map(|(n, v)| json!({"name": n, "value": v}))
+                .collect();
+            o.insert("model_ids".into(), Value::Array(l));
         }
         if !o.is_empty() {
             props.insert(format!("RELIC.{name}"), Value::Object(o));
@@ -705,7 +731,12 @@ impl Export {
     /// `ExportDriver.step`'s tracking, after the driver handled row `ri`: when each card and relic arrives,
     /// and what each floor's room was.
     pub fn step(&mut self, d: &TapeDriver, ri: usize) {
-        let f = as_int(&d.res.floor).unwrap_or(0).max(1);
+        // What the map move row does happens on entering the next room (Lord's Parasol's free shop is bought
+        // there), after the game appended that room to its map history: it belongs to the next floor
+        // (`RelicCmd.Obtain` / `CardPileCmd.Add`: `FloorAddedToDeck = TotalFloor`). The row still carries the
+        // floor being left.
+        let f = as_int(&d.res.floor).unwrap_or(0).max(1)
+            + i64::from(row_t(&d.j.rows[ri]) == "Action_NetMoveToMapCoordAction");
         let now = vitals(d);
         if let Some(before) = self.last {
             self.stats
@@ -1615,9 +1646,11 @@ mod tests {
             RelicId::SwordOfStone,
             RelicId::WingedBoots,
             RelicId::SeaGlass,
+            RelicId::PaelsWing,
             RelicId::Vambrace,
         ];
         rs.winged_boots_off_path_used = 2;
+        rs.pael_state.sacrificed_count = 3;
         rs.wax_relics.insert(RelicId::Vambrace);
         rs.melted_relics.insert(RelicId::Vambrace);
         let c = json!({"BONE_TEA": 0, "LIZARD_TAIL": 1, "SWORD_OF_STONE": 3, "VAMBRACE": 1});
@@ -1634,11 +1667,19 @@ mod tests {
         assert_eq!(props["RELIC.SWORD_OF_STONE"]["ints"][0]["value"], 3);
         assert_eq!(props["RELIC.WINGED_BOOTS"]["ints"][0]["value"], 2);
         assert_eq!(
+            props["RELIC.PAELS_WING"],
+            json!({"ints": [{"name": "RewardsSacrificed", "value": 3}]})
+        );
+        assert_eq!(
             props["RELIC.VAMBRACE"],
             json!({"bools": [{"name": "IsWax", "value": true}, {"name": "IsMelted", "value": true}]})
         );
-        assert!(!props.contains_key("RELIC.SEA_GLASS"));
-        assert_eq!(gaps, ["relic props not modelled: SEA_GLASS (CharacterId)"]);
+        // RunState::new is an Ironclad run: Orobas stamps another character.
+        let sea = &props["RELIC.SEA_GLASS"]["model_ids"][0];
+        assert_eq!(sea["name"], "CharacterId");
+        assert_eq!(sea["value"], format!("CHARACTER.{}", character_key(rs.sea_glass_character())));
+        assert_ne!(sea["value"], "CHARACTER.IRONCLAD");
+        assert!(gaps.is_empty());
     }
 
     #[test]
