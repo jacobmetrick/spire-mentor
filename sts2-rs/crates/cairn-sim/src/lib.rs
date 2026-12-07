@@ -37,8 +37,8 @@ use serde_json::Value;
 
 /// Replay one tape (with the run history of a mid-run tape) and return `Result.__dict__`.
 ///
-/// The profile's first run is not replayed: the result is `status: "skipped"` with the reason
-/// ([`run_all::first_run`]), as `run-all` and `tape_why_not` give it, so a caller that converts a tape without asking
+/// The profile's first run, or a run with locked epochs the engine does not model, is not replayed: the result is
+/// `status: "skipped"` with the reason ([`run_all::first_run`], [`run_all::locked_epochs`]), as `run-all` and `tape_why_not` give it, so a caller that converts a tape without asking
 /// `tape_why_not` first still gets a clean refusal instead of a divergence at the first map move.
 ///
 /// # Errors
@@ -50,7 +50,11 @@ pub fn replay(
     verbose: bool,
 ) -> Result<Value, String> {
     let tape = tape::load(path)?;
-    if let Some(why) = tape.rows.first().and_then(run_all::first_run) {
+    if let Some(why) = tape
+        .rows
+        .first()
+        .and_then(|h| run_all::first_run(h).or_else(|| run_all::locked_epochs(h)))
+    {
         return Ok(serde_json::json!({
             "seed": tape.seed, "build": tape.build, "character": tape.character,
             "ascension": tape.ascension, "mode": tape.game_mode, "rows": tape.rows.len(),

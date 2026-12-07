@@ -104,6 +104,69 @@ pub fn first_run(h: &Value) -> Option<String> {
     })
 }
 
+/// Whether a locked epoch only gates a start-screen choice: a character (`<CHARACTER>1_EPOCH`) or a game mode. A run
+/// made with that choice had it revealed, so its lock changes nothing in the run.
+fn gates_start_choice(id: &str) -> bool {
+    const MODES: [&str; 4] = [
+        "BLITZ_EPOCH",
+        "DREAD_EPOCH",
+        "DAILY_RUN_EPOCH",
+        "CUSTOM_AND_SEEDS_EPOCH",
+    ];
+    const CHARACTERS: [&str; 6] = [
+        "IRONCLAD",
+        "SILENT",
+        "DEFECT",
+        "REGENT",
+        "NECROBINDER",
+        "FOOL",
+    ];
+    MODES.contains(&id)
+        || id
+            .strip_suffix("1_EPOCH")
+            .is_some_and(|c| CHARACTERS.contains(&c))
+}
+
+/// The tape's locked epochs (header key 104, tape-convert's `locked_epochs`) that the engine models: their cards,
+/// relics and potions leave its pools ([`sts2_content::unlocks::set_locked_epochs`]). An epoch the build lacks is
+/// left out.
+#[must_use]
+pub fn modelled_locked_epochs(
+    h: &Value,
+    version: sts2_core::GameVersion,
+) -> Vec<sts2_content::unlocks::Epoch> {
+    crate::py::items(get(h, "locked_epochs"))
+        .iter()
+        .filter_map(|e| sts2_content::unlocks::Epoch::from_id(&py_str(e)))
+        .filter(|e| e.exists_in(version))
+        .collect()
+}
+
+/// The tape's locked epochs whose effect on the run the engine does not model: not a pool epoch
+/// ([`modelled_locked_epochs`]) and not one that only gates a start-screen choice. Neow's, the other acts', the
+/// Ancients' and the events' epochs change which rooms and offers the run has.
+#[must_use]
+pub fn unmodelled_locked_epochs(h: &Value) -> Vec<String> {
+    crate::py::items(get(h, "locked_epochs"))
+        .iter()
+        .map(py_str)
+        .filter(|e| sts2_content::unlocks::Epoch::from_id(e).is_none() && !gates_start_choice(e))
+        .collect()
+}
+
+/// Why the engine can't model the run's locked epochs ([`unmodelled_locked_epochs`]), or None.
+#[must_use]
+pub fn locked_epochs(h: &Value) -> Option<String> {
+    let locked = unmodelled_locked_epochs(h);
+    (!locked.is_empty()).then(|| {
+        format!(
+            "locked epoch{} the engine does not model: {}",
+            if locked.len() == 1 { "" } else { "s" },
+            locked.join(", ")
+        )
+    })
+}
+
 /// `tape_run_all.why_not`: why a tape can't be replayed, or None.
 #[must_use]
 pub fn why_not(h: &Value) -> Option<String> {
@@ -117,6 +180,9 @@ pub fn why_not(h: &Value) -> Option<String> {
         return Some(why);
     }
     if let Some(why) = first_run(h) {
+        return Some(why);
+    }
+    if let Some(why) = locked_epochs(h) {
         return Some(why);
     }
     if game_mode_name(get(h, "build").as_str(), get(h, "game_mode")).is_none() {
@@ -292,6 +358,30 @@ mod tests {
             why_not(&first).as_deref(),
             Some("the profile's first run (the tutorial run: fixed rooms and rewards the engine does not model)")
         );
+
+        // Locked epochs (header key 104): pool epochs are modelled, start-screen ones change nothing, others refuse.
+        let mut ep = ok.clone();
+        ep["locked_epochs"] = json!([
+            "IRONCLAD2_EPOCH",
+            "RELIC1_EPOCH",
+            "POTION2_EPOCH",
+            "SILENT1_EPOCH",
+            "DREAD_EPOCH",
+            "CUSTOM_AND_SEEDS_EPOCH"
+        ]);
+        assert_eq!(why_not(&ep), None);
+        assert_eq!(
+            modelled_locked_epochs(&ep, sts2_core::GameVersion::V0_114_0).len(),
+            3
+        );
+        ep["locked_epochs"] = json!(["IRONCLAD2_EPOCH", "NEOW_EPOCH", "UNDERDOCKS_EPOCH"]);
+        assert_eq!(
+            why_not(&ep).as_deref(),
+            Some("locked epochs the engine does not model: NEOW_EPOCH, UNDERDOCKS_EPOCH")
+        );
+        // The Fool's epochs are not in builds before v0.113.0.
+        ep["locked_epochs"] = json!(["FOOL2_EPOCH"]);
+        assert!(modelled_locked_epochs(&ep, sts2_core::GameVersion::V0_111_0).is_empty());
 
         // Mods: only what the tape says about them counts, never their names.
         let quiet = json!({"id": "A", "version": "1", "affects_gameplay": false, "patches_outside_ui": 200});
