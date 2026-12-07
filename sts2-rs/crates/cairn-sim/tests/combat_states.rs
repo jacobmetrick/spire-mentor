@@ -22,6 +22,7 @@ fn combat_rows_carry_the_fights_history_and_skipped_ticks() {
     for r in &rows {
         let load = &r["load"];
         assert!(load["skip_ticks"].is_array(), "skip_ticks in every row");
+        assert_eq!(load["hunt_card_rewards"], 0, "The Hunt's card rewards in every row (the fixture has none)");
         let h = load["history"].as_array().expect("history in every row");
         for e in h {
             let e = e.as_array().expect("a row is [round, side, kind, fields]");

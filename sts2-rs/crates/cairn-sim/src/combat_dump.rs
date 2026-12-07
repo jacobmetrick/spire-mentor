@@ -11,7 +11,8 @@
 //! - for the combat loader's later stages: `power_uids`, `extra_turns`, `impaled`, `skip_ticks` (power uids whose
 //!   next duration tick is skipped), `history` (the fight's event log), `next_choice_id` (the game's next player
 //!   choice ID), `escaped` (monsters that fled, by uid) and `heist_recovered_gold` (stolen gold a killed Heist carrier
-//!   handed back: the room's extra gold reward) and `swipe` (cards a Swipe thief stole, by thief and card uid).
+//!   handed back: the room's extra gold reward), `hunt_card_rewards` (card rewards The Hunt added for its Fatal kills,
+//!   one each: the room's extra card rewards) and `swipe` (cards a Swipe thief stole, by thief and card uid).
 
 use std::cell::RefCell;
 use std::collections::BTreeSet;
@@ -151,7 +152,14 @@ fn load_extras(d: &TapeDriver, c: &sts2_core::CombatState) -> Value {
     json!({"rngs": run, "player_rngs": player, "card_ids": ids, "next_card_id": next, "power_uids": puids,
         "extra_turns": c.combat_log.extra_turns_taken_this_combat, "impaled": impaled, "skip_ticks": skip_ticks,
         "history": history(c), "next_choice_id": d.next_choice_id(), "escaped": escaped,
-        "heist_recovered_gold": c.heist_recovered_gold, "swipe": swipe})
+        "heist_recovered_gold": c.heist_recovered_gold, "hunt_card_rewards": hunt_card_rewards(c), "swipe": swipe})
+}
+
+/// The card rewards The Hunt added to the room so far this fight: the game's `TheHunt.OnPlay` adds one
+/// (`CombatRoom.AddExtraReward`, a 3-card reward for the room) per Fatal kill. A load past such a kill skips it, so
+/// the loader adds them to the live room.
+fn hunt_card_rewards(c: &sts2_core::CombatState) -> u16 {
+    c.combat_log.extra_card_rewards_this_combat
 }
 
 fn log_creature(c: &sts2_core::event_log::LogCreature) -> Value {
@@ -236,4 +244,16 @@ pub fn attach_only(d: &mut TapeDriver, only: Option<BTreeSet<i64>>) -> Rc<RefCel
     let dump = Rc::new(RefCell::new(Dump { rows: Vec::new(), only }));
     d.hooks = Some(Box::new(DumpHook(Rc::clone(&dump))));
     dump
+}
+
+#[cfg(test)]
+mod tests {
+    /// The Hunt's count rides as the engine keeps it: one per Fatal kill, 0 in a fight without one.
+    #[test]
+    fn hunt_card_rewards_count_the_fatal_kills() {
+        let mut c = sts2_core::CombatState::default();
+        assert_eq!(super::hunt_card_rewards(&c), 0);
+        c.combat_log.extra_card_rewards_this_combat = 2;
+        assert_eq!(super::hunt_card_rewards(&c), 2);
+    }
 }
