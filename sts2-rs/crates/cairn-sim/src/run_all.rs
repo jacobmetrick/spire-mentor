@@ -15,7 +15,8 @@ pub fn modelled_modifiers() -> Vec<&'static str> {
     sts2_core::modifiers::Modifier::ALL.iter().map(|m| m.id()).collect()
 }
 
-/// `replay.unmodelled_modifiers`.
+/// The run's modifiers that are not the base game's: `Modifier::ALL` is every `Models.Modifiers` model of the game
+/// (`DeprecatedModifier` aside, which no run is created with), so any other id was added by a mod.
 #[must_use]
 pub fn unmodelled_modifiers(mods: &Value) -> Vec<String> {
     crate::py::items(mods)
@@ -36,7 +37,9 @@ fn last_part(m: &Value) -> String {
 ///   declare `affects_gameplay: false` in its manifest, or one in a resumed session's inventory
 ///   (`later_mods_affecting_gameplay`, session key 30). The recorder and replayer declare `false`, so they never count;
 /// - any mod state or mod choice record (kinds 14 and 16, `mod_records`): a mod kept state in the run or showed its
-///   own screen.
+///   own screen;
+/// - a run modifier (key 5) that is not one of the base game's ([`unmodelled_modifiers`]): a mod added it. This is
+///   the only sign on a tape without a build inventory.
 ///
 /// A tape without a build inventory (older Cairn, spgn-recorder and Spirebird tapes) lists mods by ID only, which says
 /// nothing about what they did, so it is not refused here; a mod that changed such a run shows as a divergence.
@@ -75,6 +78,14 @@ pub fn modded_run(h: &Value) -> Option<String> {
             if records == 1 { "" } else { "s" }
         ));
     }
+    let added = unmodelled_modifiers(get(h, "modifiers"));
+    if !added.is_empty() {
+        return Some(format!(
+            "modded run (modifier{} not in the base game: {})",
+            if added.len() == 1 { "" } else { "s" },
+            added.join(", ")
+        ));
+    }
     None
 }
 
@@ -107,13 +118,6 @@ pub fn why_not(h: &Value) -> Option<String> {
     }
     if let Some(why) = first_run(h) {
         return Some(why);
-    }
-    if !unmodelled_modifiers(get(h, "modifiers")).is_empty() {
-        let all: Vec<String> = crate::py::items(get(h, "modifiers"))
-            .iter()
-            .map(last_part)
-            .collect();
-        return Some(format!("modifiers: {}", all.join(", ")));
     }
     if game_mode_name(get(h, "build").as_str(), get(h, "game_mode")).is_none() {
         return Some(format!("game mode {}", py_str(get(h, "game_mode"))));
@@ -267,7 +271,7 @@ mod tests {
         mods["modifiers"] = json!(["MODIFIER.TERMINAL", "MODIFIER.HEADSTART"]);
         assert_eq!(
             why_not(&mods).as_deref(),
-            Some("modifiers: TERMINAL, HEADSTART")
+            Some("modded run (modifier not in the base game: HEADSTART)")
         );
         let mut mode = ok.clone();
         mode["game_mode"] = json!(3);

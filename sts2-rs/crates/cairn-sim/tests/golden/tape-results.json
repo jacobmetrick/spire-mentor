@@ -118,7 +118,7 @@
   "result": "Victory",
   "seed": "0WNU9HPX4TJ8",
   "status": "skipped",
-  "why": "modifiers: SEALED_DECK, NEOW_STARTER_CHOICE"
+  "why": "modded run (modifier not in the base game: NEOW_STARTER_CHOICE)"
  },
  {
   "ascension": 5,
@@ -239,7 +239,7 @@
   "result": "Abandoned",
   "seed": "1C95S17ZVDK7",
   "status": "skipped",
-  "why": "modifiers: SEALED_DECK, FLIGHT, CARD_SWARM, HEADSTART, NEOW_STARTER_CHOICE"
+  "why": "modded run (modifiers not in the base game: CARD_SWARM, HEADSTART, NEOW_STARTER_CHOICE)"
  },
  {
   "ascension": 1,
@@ -432,7 +432,7 @@
   "result": "Victory",
   "seed": "2MNC4JFKTHRY",
   "status": "skipped",
-  "why": "modifiers: SEALED_DECK, NEOW_STARTER_CHOICE"
+  "why": "modded run (modifier not in the base game: NEOW_STARTER_CHOICE)"
  },
  {
   "ascension": 4,
@@ -495,7 +495,7 @@
   "result": "Victory",
   "seed": "4G6M8BT3DCU2",
   "status": "skipped",
-  "why": "modifiers: SEALED_DECK, NEOW_STARTER_CHOICE"
+  "why": "modded run (modifier not in the base game: NEOW_STARTER_CHOICE)"
  },
  {
   "ascension": 1,
@@ -526,7 +526,7 @@
   "result": "Victory",
   "seed": "5LP9WFZGF3RV",
   "status": "skipped",
-  "why": "modifiers: SEALED_DECK, FLIGHT, RICH_LOOT, CARD_SWARM, HEADSTART, NEOW_STARTER_CHOICE"
+  "why": "modded run (modifiers not in the base game: RICH_LOOT, CARD_SWARM, HEADSTART, NEOW_STARTER_CHOICE)"
  },
  {
   "ascension": 1,
@@ -593,7 +593,7 @@
   "result": "Victory",
   "seed": "A7FR1Q1XQLCB",
   "status": "skipped",
-  "why": "modifiers: SEALED_DECK, SPECIALIZED_PICK_ANY, FLIGHT, CARD_SWARM, HEADSTART, NEOW_STARTER_CHOICE"
+  "why": "modded run (modifiers not in the base game: SPECIALIZED_PICK_ANY, CARD_SWARM, HEADSTART, NEOW_STARTER_CHOICE)"
  },
  {
   "ascension": 1,
@@ -926,7 +926,7 @@
   "result": "Abandoned",
   "seed": "QCHJARFTP3K3",
   "status": "skipped",
-  "why": "modifiers: SEALED_DECK, FLIGHT, RICH_LOOT, CARD_SWARM, HEADSTART, NEOW_STARTER_CHOICE"
+  "why": "modded run (modifiers not in the base game: RICH_LOOT, CARD_SWARM, HEADSTART, NEOW_STARTER_CHOICE)"
  },
  {
   "ascension": 1,
@@ -975,7 +975,7 @@
   "result": "Abandoned",
   "seed": "REWZXLEPV5VT",
   "status": "skipped",
-  "why": "modifiers: SEALED_DECK, FLIGHT, CARD_SWARM, HEADSTART, NEOW_STARTER_CHOICE"
+  "why": "modded run (modifiers not in the base game: CARD_SWARM, HEADSTART, NEOW_STARTER_CHOICE)"
  },
  {
   "ascension": 1,
@@ -1208,7 +1208,7 @@
   "result": "Victory",
   "seed": "ZS9AUA98C73V",
   "status": "skipped",
-  "why": "modifiers: SEALED_DECK, NEOW_STARTER_CHOICE"
+  "why": "modded run (modifier not in the base game: NEOW_STARTER_CHOICE)"
  },
  {
   "ascension": 1,
