@@ -308,6 +308,8 @@ impl TapeDriver {
             mode: None,
             game_mode: Some(&j.game_mode),
             modifiers: &modifiers,
+            // The locked epochs that change the run's rooms (no Neow, no Underdocks, Ancients and events out).
+            content_locks: crate::run_all::content_locks(&j.rows[0]),
         })?;
         // The game always shows turn-start picks (Entropy's transform); the tape records the pick, so the
         // engine must offer it instead of taking the first cards.

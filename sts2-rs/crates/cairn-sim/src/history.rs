@@ -524,8 +524,16 @@ impl HistoryStart {
 
     fn enter_floor(&mut self, d: &mut TapeDriver, f: i64, upto: i64, tape_cols: &[i64]) -> R {
         let typ = flat_v(get(self.point(f)?, "map_point_type"));
-        if f == 1 {
+        if f == 1 && !d.rm.run_state.content_locks.neow {
             return Ok(()); // Neow: the run starts in its event
+        }
+        if f == 1 {
+            // No Neow (its epoch locked): the run starts on the map and its one move is to the starting point.
+            let moves: Vec<Value> = d.actions().into_iter().filter(|a| act_is(a, "move")).collect();
+            if moves.len() != 1 {
+                return Err(self.fail(d, "act start", "one move to the starting point", d.phase()));
+            }
+            return d.take(moves[0].clone());
         }
         if typ == flat("ancient") {
             // The engine opens the next act's Ancient as it leaves the boss (its boss_relic phase).
