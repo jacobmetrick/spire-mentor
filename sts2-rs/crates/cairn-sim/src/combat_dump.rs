@@ -11,7 +11,7 @@
 //! - for the combat loader's later stages: `power_uids`, `extra_turns`, `impaled`, `skip_ticks` (power uids whose
 //!   next duration tick is skipped), `history` (the fight's event log), `next_choice_id` (the game's next player
 //!   choice ID), `escaped` (monsters that fled, by uid) and `heist_recovered_gold` (stolen gold a killed Heist carrier
-//!   handed back: the room's extra gold reward).
+//!   handed back: the room's extra gold reward) and `swipe` (cards a Swipe thief stole, by thief and card uid).
 
 use std::cell::RefCell;
 use std::collections::BTreeSet;
@@ -124,6 +124,17 @@ fn load_extras(d: &TapeDriver, c: &sts2_core::CombatState) -> Value {
         })
         .map(|cr| cr.id.get())
         .collect();
+    // Cards stolen this combat by a Swipe thief (the game's `SwipePower.StolenCard`, removed from the run deck at the
+    // steal and given back when the thief dies): the thief's creature uid, the stolen combat card's uid (keyed as in
+    // `card_ids`; from its master-deck index) and whether it was given back.
+    let swipe: Vec<Value> = c
+        .swipe_stolen
+        .iter()
+        .map(|s| {
+            let card = s.deck_index.and_then(|i| c.deck_link.and_then(|l| l.uid_of(i))).map(|u| u.get());
+            json!({"thief": s.thief.0.get(), "card": card, "deck_index": s.deck_index, "reclaimed": s.reclaimed})
+        })
+        .collect();
     // The Fool's impaled arrows as the game keeps them (`ImpaledPower.arrowSources`, its `HitCounter`), by
     // creature uid: the arrow-slot indices in FIFO order and the counter.
     let impaled: Map<String, Value> = sts2_core::fool::fool(c)
@@ -140,7 +151,7 @@ fn load_extras(d: &TapeDriver, c: &sts2_core::CombatState) -> Value {
     json!({"rngs": run, "player_rngs": player, "card_ids": ids, "next_card_id": next, "power_uids": puids,
         "extra_turns": c.combat_log.extra_turns_taken_this_combat, "impaled": impaled, "skip_ticks": skip_ticks,
         "history": history(c), "next_choice_id": d.next_choice_id(), "escaped": escaped,
-        "heist_recovered_gold": c.heist_recovered_gold})
+        "heist_recovered_gold": c.heist_recovered_gold, "swipe": swipe})
 }
 
 fn log_creature(c: &sts2_core::event_log::LogCreature) -> Value {
