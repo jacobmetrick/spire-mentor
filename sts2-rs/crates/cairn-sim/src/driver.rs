@@ -283,31 +283,36 @@ impl TapeDriver {
         };
         let locked = crate::run_all::modelled_locked_epochs(&j.rows[0], version);
         sts2_content::unlocks::set_locked_epochs(&locked, version);
-        let (mut rm, _) = sts2_wire::run_builder::build_run(&sts2_wire::run_builder::RunOptions {
-            seed: 0,
-            character: &character,
-            deck: None,
-            max_hp: None,
-            string_seed: Some(&seed),
-            ascension_level: as_int(&j.ascension).unwrap_or(0) as u8,
-            neow_start: true,
-            interactive_card_removal: Some(true),
-            direct_event_relic_grant: None,
-            interactive_card_upgrade: Some(true),
-            interactive_card_transform: Some(true),
-            interactive_potion_swap: true,
-            ooc_potion_actions: false,
-            deck_select_screens: true,
-            reward_screen: true,
-            act1: "roll",
-            game_version: if j.build.is_null() {
-                None
-            } else {
-                Some(&build)
-            },
-            mode: None,
-            game_mode: Some(&j.game_mode),
-            modifiers: &modifiers,
+        // The run's unseen encounters (header key 105) pick each act's boss by the game's discovery order while the
+        // rooms are generated.
+        let unseen = crate::run_all::discovery_unseen_encounters(&j.rows[0]);
+        let (mut rm, _) = sts2_core::run_room_gen::with_unseen_encounters(&unseen, || {
+            sts2_wire::run_builder::build_run(&sts2_wire::run_builder::RunOptions {
+                seed: 0,
+                character: &character,
+                deck: None,
+                max_hp: None,
+                string_seed: Some(&seed),
+                ascension_level: as_int(&j.ascension).unwrap_or(0) as u8,
+                neow_start: true,
+                interactive_card_removal: Some(true),
+                direct_event_relic_grant: None,
+                interactive_card_upgrade: Some(true),
+                interactive_card_transform: Some(true),
+                interactive_potion_swap: true,
+                ooc_potion_actions: false,
+                deck_select_screens: true,
+                reward_screen: true,
+                act1: "roll",
+                game_version: if j.build.is_null() {
+                    None
+                } else {
+                    Some(&build)
+                },
+                mode: None,
+                game_mode: Some(&j.game_mode),
+                modifiers: &modifiers,
+            })
         })?;
         // The game always shows turn-start picks (Entropy's transform); the tape records the pick, so the
         // engine must offer it instead of taking the first cards.
@@ -1049,7 +1054,13 @@ impl TapeDriver {
             if !num_of.contains_key(&NumKey::Sid(sid)) {
                 let top = num_of
                     .keys()
-                    .filter_map(|k| if let NumKey::Sid(s) = k { Some(*s) } else { None })
+                    .filter_map(|k| {
+                        if let NumKey::Sid(s) = k {
+                            Some(*s)
+                        } else {
+                            None
+                        }
+                    })
                     .max();
                 if let Some(top) = top {
                     for gone in top + 1..sid {
@@ -1064,7 +1075,13 @@ impl TapeDriver {
         let next = num_of.len();
         let by_sid = num_of
             .into_iter()
-            .filter_map(|(k, n)| if let NumKey::Sid(s) = k { Some((s, n)) } else { None })
+            .filter_map(|(k, n)| {
+                if let NumKey::Sid(s) = k {
+                    Some((s, n))
+                } else {
+                    None
+                }
+            })
             .collect();
         Ok((by_sid, next))
     }
@@ -1210,7 +1227,11 @@ impl TapeDriver {
             "Session" => {
                 // A resumed session makes new synchronizers (`RunManager.InitializeShared`): the game counts its
                 // choice IDs from 0 again.
-                let reserved = self.rm.combat.as_ref().map_or(0, |c| c.combat_log.choice_ids_reserved);
+                let reserved = self
+                    .rm
+                    .combat
+                    .as_ref()
+                    .map_or(0, |c| c.combat_log.choice_ids_reserved);
                 self.choice_base = Some((0, reserved, self.fights));
                 Ok(())
             }
@@ -1702,14 +1723,26 @@ impl TapeDriver {
     #[must_use]
     pub fn next_choice_id(&self) -> Option<i64> {
         let (base, at, fight) = self.choice_base.as_ref()?;
-        let reserved = self.rm.combat.as_ref().map_or(0, |c| c.combat_log.choice_ids_reserved);
-        let since = if *fight == self.fights { reserved.saturating_sub(*at) } else { reserved };
+        let reserved = self
+            .rm
+            .combat
+            .as_ref()
+            .map_or(0, |c| c.combat_log.choice_ids_reserved);
+        let since = if *fight == self.fights {
+            reserved.saturating_sub(*at)
+        } else {
+            reserved
+        };
         Some(base + i64::from(since))
     }
 
     fn on_choice(&mut self, r: &Value) -> R {
         if let Some(id) = get(r, "choice_id").as_i64() {
-            let reserved = self.rm.combat.as_ref().map_or(0, |c| c.combat_log.choice_ids_reserved);
+            let reserved = self
+                .rm
+                .combat
+                .as_ref()
+                .map_or(0, |c| c.combat_log.choice_ids_reserved);
             self.choice_base = Some((id + 1, reserved, self.fights));
         }
         let res = get(r, "result");
@@ -1769,7 +1802,10 @@ impl TapeDriver {
         }
         // The alternative at index i of a reward of n cards; Skip (or a card) leaves it to the claim rows.
         let alt_at = |n: i64| -> Option<&'static str> {
-            usize::try_from(i - n).ok().and_then(|k| alts.get(k).copied()).filter(|a| *a != "skip")
+            usize::try_from(i - n)
+                .ok()
+                .and_then(|k| alts.get(k).copied())
+                .filter(|a| *a != "skip")
         };
         if self.phase() == "rewards" {
             // Of several card rewards, the one picked from (when a pick from another follows) doesn't offer
@@ -1777,7 +1813,9 @@ impl TapeDriver {
             let n_of = |e: &Value| items(get(e, "options")).len() as i64;
             let next = self.next_card_claim();
             let offers = |e: &Value, w: &str| {
-                items(get(e, "options")).iter().any(|o| card_key(&py_str(o)).0 == w)
+                items(get(e, "options"))
+                    .iter()
+                    .any(|o| card_key(&py_str(o)).0 == w)
             };
             let cards: Vec<Value> = self
                 .reward_screen_entries()
@@ -1800,7 +1838,9 @@ impl TapeDriver {
             self.res.decisions += 1;
             return Ok(true);
         }
-        let Some(alt) = alt_at(n) else { return Ok(false) };
+        let Some(alt) = alt_at(n) else {
+            return Ok(false);
+        };
         let act = json!({"action": alt});
         // The engine offers the reroll only with this host flag on (parity mode leaves it off).
         self.rm.run_state.card_reward_reroll = true;
@@ -1821,12 +1861,17 @@ impl TapeDriver {
         for x in self.rows_from(self.i + 1) {
             if matches!(
                 t(x),
-                "Action_NetMoveToMapCoordAction" | "Boundary_RoomExit" | "Action_NetVoteForMapCoordAction"
+                "Action_NetMoveToMapCoordAction"
+                    | "Boundary_RoomExit"
+                    | "Action_NetVoteForMapCoordAction"
             ) {
                 return None;
             }
             let f = get(x, "fields");
-            if t(x) == "RewardClaim" && get(f, "Type").as_str() == Some("Card") && !truthy(get(f, "Skipped")) {
+            if t(x) == "RewardClaim"
+                && get(f, "Type").as_str() == Some("Card")
+                && !truthy(get(f, "Skipped"))
+            {
                 let m = short_v(get(f, "Model"));
                 return (!m.is_empty()).then(|| card_key(&m).0);
             }
@@ -3016,11 +3061,22 @@ fn with_modifier_settings(
         return Ok(ids);
     }
     let version = build.parse::<sts2_core::GameVersion>().unwrap_or_default();
-    let player = j.character.rsplit('.').next().unwrap_or("").to_ascii_uppercase();
+    let player = j
+        .character
+        .rsplit('.')
+        .next()
+        .unwrap_or("")
+        .to_ascii_uppercase();
     let c = crate::modifier_props::character_cards(&j.header, &ids, history, version, seed, &player)
         .ok_or("modifier CHARACTER_CARDS without its character (no header props, run history or daily roll)")?;
     Ok(ids
         .into_iter()
-        .map(|m| if m == "CHARACTER_CARDS" { format!("{m}:{c}") } else { m })
+        .map(|m| {
+            if m == "CHARACTER_CARDS" {
+                format!("{m}:{c}")
+            } else {
+                m
+            }
+        })
         .collect())
 }

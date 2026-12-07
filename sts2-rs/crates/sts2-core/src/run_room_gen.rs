@@ -318,6 +318,10 @@ struct ActGenData {
     /// `own ++ sharedSubset` is the `up_front.NextItem` pool that selects
     /// the act's Ancient event (`ActModel.cs:297`).
     own_ancients: &'static [AncientId],
+    /// `BossDiscoveryOrder` in C# declaration order: an act's first boss here
+    /// that the run's unlock state has not seen replaces the rolled boss
+    /// ([`with_unseen_encounters`]).
+    boss_discovery_order: &'static [&'static str],
 }
 
 // ── Encounter tag constants (discriminant identity only) ────────────────────
@@ -454,6 +458,7 @@ const ACT1_OVERGROWTH_DATA: ActGenData = ActGenData {
     num_weak: 3,
     base_rooms: 15,
     own_ancients: ACT1_ANCIENTS,
+    boss_discovery_order: &["VANTOM_BOSS", "CEREMONIAL_BEAST_BOSS", "THE_KIN_BOSS"],
 };
 
 /// Act 1 (Underdocks) — the alternate at the same index. `BaseNumberOfRooms`
@@ -467,6 +472,11 @@ const ACT1_UNDERDOCKS_DATA: ActGenData = ActGenData {
     num_weak: 3,
     base_rooms: 15,
     own_ancients: ACT1_ANCIENTS,
+    boss_discovery_order: &[
+        "WATERFALL_GIANT_BOSS",
+        "SOUL_FYSH_BOSS",
+        "LAGAVULIN_MATRIARCH_BOSS",
+    ],
 };
 
 const ACT2_DATA: ActGenData = ActGenData {
@@ -476,6 +486,11 @@ const ACT2_DATA: ActGenData = ActGenData {
     num_weak: 2,
     base_rooms: 14,
     own_ancients: ACT2_ANCIENTS,
+    boss_discovery_order: &[
+        "THE_INSATIABLE_BOSS",
+        "KNOWLEDGE_DEMON_BOSS",
+        "KAISER_CRAB_BOSS",
+    ],
 };
 
 const ACT3_DATA: ActGenData = ActGenData {
@@ -485,6 +500,7 @@ const ACT3_DATA: ActGenData = ActGenData {
     num_weak: 2,
     base_rooms: 13,
     own_ancients: ACT3_ANCIENTS,
+    boss_discovery_order: &["QUEEN_BOSS", "TEST_SUBJECT_BOSS", "AEONGLASS_BOSS"],
 };
 
 /// Every act model the game ships, INCLUDING both Act-1 variants. This is the
@@ -871,6 +887,11 @@ pub fn generate_all_rooms_in(
     (0..3)
         .map(|i| {
             let mut rooms = generate_act_rooms(up_front, acts[i], subset[i], version, mode);
+            // `ActModel.ApplyDiscoveryOrderModifications` (`RunManager.GenerateRooms`, before the
+            // second boss): the act's first discovery-order boss the run has not seen. No RNG.
+            if let Some(boss) = first_unseen_boss(acts[i]) {
+                rooms.boss_id = boss;
+            }
             if i == 2 && has_double_boss {
                 // Last act only (`i == State.Acts.Count - 1`,
                 // `RunManager.cs:501`): pick the second boss from the
@@ -891,6 +912,46 @@ pub fn generate_all_rooms_in(
             rooms
         })
         .collect()
+}
+
+thread_local! {
+    /// The encounters (`UPPER_SNAKE` entries) the run being built has not
+    /// seen, for the boss discovery order; empty = everything seen.
+    static UNSEEN_ENCOUNTERS: std::cell::RefCell<Vec<String>> =
+        const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// Run `f` (a run build that generates rooms) with `unseen` as the run's
+/// unseen encounters: C# `RunManager.GenerateRooms` then calls
+/// `ActModel.ApplyDiscoveryOrderModifications(RunState.UnlockState)`, which
+/// puts each act's first `BossDiscoveryOrder` boss with
+/// `!UnlockState.HasSeenEncounter` in its boss room, before the A10 second
+/// boss is rolled. The game does that only when `ShouldApplyTutorialModifications`
+/// (a standard, non-custom run), so the caller passes an empty list otherwise.
+/// Scoped to this thread and to `f`; nested calls restore the outer list.
+pub fn with_unseen_encounters<R>(unseen: &[String], f: impl FnOnce() -> R) -> R {
+    struct Restore(Vec<String>);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            let prev = std::mem::take(&mut self.0);
+            UNSEEN_ENCOUNTERS.with(|u| *u.borrow_mut() = prev);
+        }
+    }
+    let _restore = Restore(
+        UNSEEN_ENCOUNTERS.with(|u| std::mem::replace(&mut *u.borrow_mut(), unseen.to_vec())),
+    );
+    f()
+}
+
+/// The act's first discovery-order boss the run has not seen, if any.
+fn first_unseen_boss(act: &ActGenData) -> Option<&'static str> {
+    UNSEEN_ENCOUNTERS.with(|u| {
+        let u = u.borrow();
+        act.boss_discovery_order
+            .iter()
+            .copied()
+            .find(|b| u.iter().any(|e| e == b))
+    })
 }
 
 impl crate::runstate::RunState {
@@ -1104,6 +1165,14 @@ mod tests {
                     .collect();
                 assert_eq!(ancients, decomp_ancients, "{dir} {class} AllAncients");
                 assert_eq!(
+                    data.boss_discovery_order.to_vec(),
+                    listed(&src, "BossDiscoveryOrder", "Encounter")
+                        .iter()
+                        .map(|c| upper_snake(c))
+                        .collect::<Vec<_>>(),
+                    "{dir} {class} BossDiscoveryOrder"
+                );
+                assert_eq!(
                     data.num_weak,
                     int_prop(&src, "NumberOfWeakEncounters"),
                     "{dir} {class}"
@@ -1118,6 +1187,50 @@ mod tests {
         if checked == 0 {
             eprintln!("skipping: no decompiled acts (set STS2_DECOMP_ROOT)");
         }
+    }
+
+    /// Boss discovery order: each act's first unseen discovery-order boss
+    /// replaces the rolled one, the up-front stream is read the same, and the
+    /// A10 second boss is rolled against the replacement.
+    #[test]
+    fn unseen_bosses_follow_the_discovery_order() {
+        let gen = |unseen: &[&str]| {
+            let unseen: Vec<String> = unseen.iter().map(|s| (*s).to_owned()).collect();
+            with_unseen_encounters(&unseen, || {
+                let mut rng = Rng::new(1234);
+                let rooms = generate_all_rooms_for(
+                    crate::GameVersion::V0_114_0,
+                    &mut rng,
+                    true,
+                    ActVariant::Overgrowth,
+                );
+                (rooms, rng.next_int_exclusive(0, 1 << 30))
+            })
+        };
+        let (base, after) = gen(&[]);
+        // Everything unseen: the first boss of each act's order.
+        let all: Vec<&str> = ALL_ACT_MODELS
+            .iter()
+            .flat_map(|a| a.boss_discovery_order.iter().copied())
+            .collect();
+        let (fresh, after_fresh) = gen(&all);
+        assert_eq!(after, after_fresh, "no extra up-front reads");
+        let bosses: Vec<&str> = fresh.iter().map(|r| r.boss_id).collect();
+        assert_eq!(bosses, ["VANTOM_BOSS", "THE_INSATIABLE_BOSS", "QUEEN_BOSS"]);
+        assert_ne!(fresh[2].second_boss_id, Some("QUEEN_BOSS"));
+        assert!(fresh[2].second_boss_id.is_some());
+        // Only the act's later bosses unseen: the first unseen one in order.
+        let (later, _) = gen(&["THE_KIN_BOSS", "CEREMONIAL_BEAST_BOSS"]);
+        assert_eq!(later[0].boss_id, "CEREMONIAL_BEAST_BOSS");
+        assert_eq!(later[1].boss_id, base[1].boss_id);
+        // Non-boss unseen encounters change nothing.
+        let (other, _) = gen(&["NIBBITS_WEAK"]);
+        assert_eq!(
+            other.iter().map(|r| r.boss_id).collect::<Vec<_>>(),
+            base.iter().map(|r| r.boss_id).collect::<Vec<_>>()
+        );
+        // Scoped: outside the call nothing is unseen.
+        assert!(first_unseen_boss(&ACT1_OVERGROWTH_DATA).is_none());
     }
 
     /// Per-version event pools keyed on an explicit per-act field (PR #1319
