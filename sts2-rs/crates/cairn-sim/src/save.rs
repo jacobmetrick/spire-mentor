@@ -924,7 +924,9 @@ impl Export {
         }
         let room_type = lower_snake(&format!("{:?}", room.room_type));
         let mut finished = json!({
-            "encounter_id": rows[ei..ri].iter().find(|r| row_t(r) == "Boundary_CombatStart")
+            // The tape records the fight's CombatStart before its room entry.
+            "encounter_id": rows[..ri].iter().rev().take_while(|r| row_t(r) != "Boundary_RoomExit")
+                .find(|r| row_t(r) == "Boundary_CombatStart")
                 .and_then(|r| get(r, "data").as_str())
                 .map(|e| if e.starts_with("ENCOUNTER.") { e.to_string() } else { format!("ENCOUNTER.{e}") }),
             "event_id": null,
