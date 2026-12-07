@@ -126,3 +126,30 @@ fn run_all_matches_golden() {
         moved.join("\n")
     );
 }
+
+/// The profile's first run (played run 6, VA5WX19WNGX0: an Ironclad first run on a fresh profile, which diverged at
+/// the first map move because the game presents fixed first-run rooms) is refused with a reason, never simulated.
+/// The fixture's header row stands in for that tape's, with tape-convert's `first_run` set.
+#[test]
+fn first_run_is_skipped() {
+    let text = std::fs::read_to_string(here("tests/fixtures/first-floors.jsonl")).expect("fixture");
+    let mut lines: Vec<String> = text.lines().map(str::to_owned).collect();
+    let mut head: Value = serde_json::from_str(&lines[0]).expect("header row");
+    assert_eq!(head["t"], "tape_header");
+    head["first_run"] = Value::Bool(true);
+    lines[0] = head.to_string();
+    let dir = std::env::temp_dir().join(format!("cairn-sim-first-run-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("mkdir");
+    let path = dir.join("first-run.jsonl");
+    std::fs::write(&path, lines.join("\n") + "\n").expect("write");
+    let got = cairn_sim::replay(&path, None, 0, false).expect("replay");
+    let seek_why = cairn_sim::seek::why_not(&cairn_sim::tape::load(&path).expect("load"));
+    let _ = std::fs::remove_dir_all(&dir);
+    assert_eq!(got["status"], "skipped", "{}", pretty(&got));
+    assert_eq!(
+        got["why"],
+        "the profile's first run (the tutorial run: fixed rooms and rewards the engine does not model)"
+    );
+    assert_eq!(got["divergences"], Value::Array(vec![]));
+    assert_eq!(seek_why.as_deref(), got["why"].as_str());
+}

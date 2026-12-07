@@ -78,6 +78,21 @@ pub fn modded_run(h: &Value) -> Option<String> {
     None
 }
 
+/// Why the engine can't model the profile's first run (STS2's tutorial run), or None.
+///
+/// The header row's `first_run` (Playback `TapeRows.HeaderOf`: header key 106, or an E9 entry with number of runs 0)
+/// says the game ran its first-run rules, keyed on the players' number of runs being 0 (spgn-spec core 4.5 and
+/// `design/ftue.md`): a fixed Act 1 room order, the first `?` rooms, fixed card rewards, potions, relics and gold for
+/// an Ironclad with no epochs, Gorget in the first chest, and no Neow on a profile without its epoch. The engine
+/// starts every run with Neow and every epoch revealed and models none of these, so it would simulate another run;
+/// spgn-spec core 4.5 says a simulator that does not model them must not simulate such a tape.
+#[must_use]
+pub fn first_run(h: &Value) -> Option<String> {
+    truthy(get(h, "first_run")).then(|| {
+        "the profile's first run (the tutorial run: fixed rooms and rewards the engine does not model)".into()
+    })
+}
+
 /// `tape_run_all.why_not`: why a tape can't be replayed, or None.
 #[must_use]
 pub fn why_not(h: &Value) -> Option<String> {
@@ -88,6 +103,9 @@ pub fn why_not(h: &Value) -> Option<String> {
         return Some("co-op".into());
     }
     if let Some(why) = modded_run(h) {
+        return Some(why);
+    }
+    if let Some(why) = first_run(h) {
         return Some(why);
     }
     if !unmodelled_modifiers(get(h, "modifiers")).is_empty() {
@@ -259,6 +277,16 @@ mod tests {
         assert_eq!(
             why_not(&ids).as_deref(),
             Some("no net-ID table, payloads can't be decoded")
+        );
+
+        // The profile's first run (header key 106 or E9 number of runs 0, as tape-convert's `first_run`).
+        let mut first = ok.clone();
+        first["first_run"] = json!(false);
+        assert_eq!(why_not(&first), None);
+        first["first_run"] = json!(true);
+        assert_eq!(
+            why_not(&first).as_deref(),
+            Some("the profile's first run (the tutorial run: fixed rooms and rewards the engine does not model)")
         );
 
         // Mods: only what the tape says about them counts, never their names.
