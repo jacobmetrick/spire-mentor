@@ -317,6 +317,11 @@ impl TapeDriver {
         // The game always shows turn-start picks (Entropy's transform); the tape records the pick, so the
         // engine must offer it instead of taking the first cards.
         rm.run_state.interactive_turn_start_picks = true;
+        // The profile's first run: its number of runs and revealed epochs, for the first-run rules (no RNG, so after
+        // the build is the same as before it).
+        if let Some((runs, revealed, tutorial)) = crate::first_run::profile_runs(&j.rows[0], version) {
+            rm.run_state.set_profile_runs(runs, revealed, tutorial);
+        }
         let res = RunResult {
             seed: j.seed.clone(),
             build: j.build.clone(),

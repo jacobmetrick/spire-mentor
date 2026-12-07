@@ -192,6 +192,13 @@ pub fn relic_is_allowed_in(id: RelicId, csharp_total_floor: i32, mode: crate::Ga
     !(late && (relic_not_allowed_late_in_act3(id) || matches!(id, RelicId::PotionBelt)))
 }
 
+/// [`relic_is_allowed_in`] plus the first run's `LastingCandy.IsAllowedInternal`
+/// (`candy`: [`RunState::first_run_bars_relic`] of Lasting Candy, see
+/// [`crate::first_run`]).
+fn relic_allowed_now(id: RelicId, csharp_total_floor: i32, mode: crate::GameMode, candy: bool) -> bool {
+    relic_is_allowed_in(id, csharp_total_floor, mode) && !(candy && id == RelicId::LastingCandy)
+}
+
 /// Roll a relic-reward rarity bucket off `rng` — 50% Common, 33% Uncommon,
 /// 17% Rare. Mirrors Python `Player._roll_relic_rarity` / C#
 /// `RelicFactory.RollRarity`.
@@ -2298,6 +2305,19 @@ pub struct RunState {
     /// merchant's character cards. `None` without the modifier.
     pub character_cards: Option<crate::CharacterId>,
 
+    /// The profile's number of runs, C# `UnlockState.NumberOfRuns`
+    /// ([`crate::first_run`]). `None` unless a host sets it, read as a
+    /// profile with runs.
+    pub number_of_runs: Option<u32>,
+
+    /// The profile's revealed epochs, C# `UnlockState.EpochUnlockCount()`.
+    /// `None` unless a host sets it.
+    pub revealed_epochs: Option<u32>,
+
+    /// C# `RunManager.ShouldApplyTutorialModifications`: a standard game,
+    /// not a custom or daily one. Read only on a first run.
+    pub tutorial_modifications: bool,
+
     /// Storage for the current act's map. Populated by
     /// [`Self::generate_map`] (the immediate-regen primitive) and
     /// — when the run-loop driver runs — by the act-advance flow
@@ -2804,6 +2824,9 @@ impl Default for RunState {
             game_mode: crate::GameMode::Standard,
             modifiers: Vec::new(),
             character_cards: None,
+            number_of_runs: None,
+            revealed_epochs: None,
+            tutorial_modifications: false,
             current_act_map: None,
             spoils_quest_coord: None,
             pinned_act_boss: None,
@@ -5195,7 +5218,12 @@ impl RunState {
     /// applies before every front/back pull. See [`relic_is_allowed_at`].
     #[must_use]
     pub fn is_relic_allowed(&self, id: RelicId) -> bool {
-        relic_is_allowed_in(id, self.csharp_total_floor(), self.game_mode)
+        relic_allowed_now(
+            id,
+            self.csharp_total_floor(),
+            self.game_mode,
+            self.first_run_bars_relic(RelicId::LastingCandy),
+        )
     }
 
     /// Pop the first non-owned relic from the per-rarity grab-bag,
@@ -5232,7 +5260,8 @@ impl RunState {
     fn remove_disallowed_relics_from_player_grab_bag(&mut self) {
         let floor = self.csharp_total_floor();
         let mode = self.game_mode;
-        let allowed = |id: &RelicId| relic_is_allowed_in(*id, floor, mode);
+        let candy = self.first_run_bars_relic(RelicId::LastingCandy);
+        let allowed = |id: &RelicId| relic_allowed_now(*id, floor, mode, candy);
         for bucket in self.relic_grab_bag_by_rarity.values_mut() {
             bucket.retain(allowed);
         }
@@ -5384,9 +5413,10 @@ impl RunState {
         let owned: std::collections::BTreeSet<RelicId> = self.relics.iter().copied().collect();
         let floor = self.csharp_total_floor();
         let mode = self.game_mode;
+        let candy = self.first_run_bars_relic(RelicId::LastingCandy);
         // C# `RelicGrabBag.GetAvailableDeque` → `RemoveDisallowedRelicsFromDeques` on the shared bag.
         for bucket in self.shared_relic_grab_bag_by_rarity.values_mut() {
-            bucket.retain(|&id| relic_is_allowed_in(id, floor, mode));
+            bucket.retain(|&id| relic_allowed_now(id, floor, mode, candy));
         }
         for &candidate_rarity in rarity.fallback_order() {
             let Some(bucket) = self
@@ -5397,7 +5427,7 @@ impl RunState {
             };
             if let Some(idx) = bucket
                 .iter()
-                .position(|id| !owned.contains(id) && relic_is_allowed_in(*id, floor, mode))
+                .position(|id| !owned.contains(id) && relic_allowed_now(*id, floor, mode, candy))
             {
                 return Some(bucket.remove(idx));
             }
@@ -5434,12 +5464,13 @@ impl RunState {
         let owned: std::collections::BTreeSet<RelicId> = self.relics.iter().copied().collect();
         let floor = self.csharp_total_floor();
         let mode = self.game_mode;
+        let candy = self.first_run_bars_relic(RelicId::LastingCandy);
         for &candidate_rarity in rarity.fallback_order() {
             let Some(bucket) = self.relic_grab_bag_by_rarity.get_mut(&candidate_rarity) else {
                 continue;
             };
             if let Some(idx) = bucket.iter().rposition(|id| {
-                !owned.contains(id) && relic_is_allowed_in(*id, floor, mode) && filter(*id)
+                !owned.contains(id) && relic_allowed_now(*id, floor, mode, candy) && filter(*id)
             }) {
                 let picked = bucket.remove(idx);
                 self.relic_grab_bag.retain(|&r| r != picked);
@@ -5448,7 +5479,7 @@ impl RunState {
             }
         }
         if let Some(idx) = self.relic_grab_bag_fallback.iter().rposition(|id| {
-            !owned.contains(id) && relic_is_allowed_in(*id, floor, mode) && filter(*id)
+            !owned.contains(id) && relic_allowed_now(*id, floor, mode, candy) && filter(*id)
         }) {
             let picked = self.relic_grab_bag_fallback.remove(idx);
             self.relic_grab_bag.retain(|&r| r != picked);

@@ -19,6 +19,7 @@ pub mod combat_dump;
 pub mod console;
 pub mod driver;
 pub mod ffi;
+pub mod first_run;
 pub mod history;
 pub mod modifier_props;
 pub mod py;
