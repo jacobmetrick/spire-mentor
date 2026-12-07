@@ -8,6 +8,10 @@
 //!   the game's `RunRngType` / `PlayerRngType` names;
 //! - `card_ids`: the game's combat card number (`NetCombatCardDb`) of every card in a pile, by `stable_idx`, and
 //!   `next_card_id`, the number the next new card gets.
+//! - for the combat loader's later stages: `power_uids`, `extra_turns`, `impaled`, `skip_ticks` (power uids whose
+//!   next duration tick is skipped), `history` (the fight's event log), `next_choice_id` (the game's next player
+//!   choice ID), `escaped` (monsters that fled, by uid) and `heist_recovered_gold` (stolen gold a killed Heist carrier
+//!   handed back: the room's extra gold reward).
 
 use std::cell::RefCell;
 use std::collections::BTreeSet;
@@ -109,6 +113,17 @@ fn load_extras(d: &TapeDriver, c: &sts2_core::CombatState) -> Value {
                 .is_some_and(|p| p.skip_next_tick)
         })
         .collect();
+    // Monsters that escaped rather than died (the game's `CombatState.EscapedCreatures`, which the gold reward reads:
+    // `EncounterModel.CalculateGoldProportion`): HP 0 with an escape as their last move, by creature uid.
+    let escaped: Vec<u32> = c
+        .creatures
+        .iter()
+        .filter(|cr| {
+            cr.current_hp <= 0
+                && cr.intent_history.last_kind == Some(sts2_core::monsters::IntentKindTag::Escape)
+        })
+        .map(|cr| cr.id.get())
+        .collect();
     // The Fool's impaled arrows as the game keeps them (`ImpaledPower.arrowSources`, its `HitCounter`), by
     // creature uid: the arrow-slot indices in FIFO order and the counter.
     let impaled: Map<String, Value> = sts2_core::fool::fool(c)
@@ -124,7 +139,8 @@ fn load_extras(d: &TapeDriver, c: &sts2_core::CombatState) -> Value {
         .unwrap_or_default();
     json!({"rngs": run, "player_rngs": player, "card_ids": ids, "next_card_id": next, "power_uids": puids,
         "extra_turns": c.combat_log.extra_turns_taken_this_combat, "impaled": impaled, "skip_ticks": skip_ticks,
-        "history": history(c), "next_choice_id": d.next_choice_id()})
+        "history": history(c), "next_choice_id": d.next_choice_id(), "escaped": escaped,
+        "heist_recovered_gold": c.heist_recovered_gold})
 }
 
 fn log_creature(c: &sts2_core::event_log::LogCreature) -> Value {
