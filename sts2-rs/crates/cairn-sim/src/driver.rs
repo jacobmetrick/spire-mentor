@@ -271,6 +271,18 @@ impl TapeDriver {
         let seed = py_str(&j.seed);
         let build = py_str(&j.build);
         let modifiers = with_modifier_settings(modifiers, &j, history.as_ref(), &seed, &build)?;
+        // The run's locked epochs (header key 104): their cards, relics and potions leave the engine's pools before
+        // the run is built (the grab bags and Neow roll from them). The registry is process-wide, so every tape sets
+        // it, an unlocked one to nothing locked.
+        let version = if j.build.is_null() {
+            sts2_core::GameVersion::default()
+        } else {
+            build
+                .parse::<sts2_core::GameVersion>()
+                .map_err(|e| e.to_string())?
+        };
+        let locked = crate::run_all::modelled_locked_epochs(&j.rows[0], version);
+        sts2_content::unlocks::set_locked_epochs(&locked, version);
         let (mut rm, _) = sts2_wire::run_builder::build_run(&sts2_wire::run_builder::RunOptions {
             seed: 0,
             character: &character,

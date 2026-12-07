@@ -67,7 +67,7 @@
   "plays": 418,
   "records": 2787,
   "result": "Victory",
-  "rows": 2770,
+  "rows": 2772,
   "seed": "07_10_2026_1P",
   "status": "end"
  },
@@ -118,7 +118,7 @@
   "result": "Victory",
   "seed": "0WNU9HPX4TJ8",
   "status": "skipped",
-  "why": "modifiers: SEALED_DECK, NEOW_STARTER_CHOICE"
+  "why": "modded run (modifier not in the base game: NEOW_STARTER_CHOICE)"
  },
  {
   "ascension": 5,
@@ -206,7 +206,7 @@
   "plays": 639,
   "records": 2069,
   "result": "Victory",
-  "rows": 2062,
+  "rows": 2064,
   "seed": "18E0P229R2SD",
   "status": "end"
  },
@@ -239,7 +239,7 @@
   "result": "Abandoned",
   "seed": "1C95S17ZVDK7",
   "status": "skipped",
-  "why": "modifiers: SEALED_DECK, FLIGHT, CARD_SWARM, HEADSTART, NEOW_STARTER_CHOICE"
+  "why": "modded run (modifiers not in the base game: CARD_SWARM, HEADSTART, NEOW_STARTER_CHOICE)"
  },
  {
   "ascension": 1,
@@ -327,7 +327,7 @@
   "plays": 139,
   "records": 998,
   "result": "Victory",
-  "rows": 989,
+  "rows": 990,
   "seed": "25_10_2026_1P",
   "status": "end"
  },
@@ -345,7 +345,7 @@
   "plays": 592,
   "records": 2122,
   "result": "Victory",
-  "rows": 2104,
+  "rows": 2106,
   "seed": "26_10_2026_1P",
   "status": "end"
  },
@@ -363,7 +363,7 @@
   "plays": 503,
   "records": 2410,
   "result": "Defeat",
-  "rows": 2394,
+  "rows": 2396,
   "seed": "27_09_2026_1P",
   "status": "end"
  },
@@ -399,7 +399,7 @@
   "plays": 415,
   "records": 2265,
   "result": "Victory",
-  "rows": 2229,
+  "rows": 2230,
   "seed": "28_09_2026_1P",
   "status": "end"
  },
@@ -417,7 +417,7 @@
   "plays": 584,
   "records": 2997,
   "result": "Victory",
-  "rows": 2991,
+  "rows": 2992,
   "seed": "29_09_2026_1P",
   "status": "end"
  },
@@ -432,7 +432,7 @@
   "result": "Victory",
   "seed": "2MNC4JFKTHRY",
   "status": "skipped",
-  "why": "modifiers: SEALED_DECK, NEOW_STARTER_CHOICE"
+  "why": "modded run (modifier not in the base game: NEOW_STARTER_CHOICE)"
  },
  {
   "ascension": 4,
@@ -495,7 +495,7 @@
   "result": "Victory",
   "seed": "4G6M8BT3DCU2",
   "status": "skipped",
-  "why": "modifiers: SEALED_DECK, NEOW_STARTER_CHOICE"
+  "why": "modded run (modifier not in the base game: NEOW_STARTER_CHOICE)"
  },
  {
   "ascension": 1,
@@ -526,7 +526,7 @@
   "result": "Victory",
   "seed": "5LP9WFZGF3RV",
   "status": "skipped",
-  "why": "modifiers: SEALED_DECK, FLIGHT, RICH_LOOT, CARD_SWARM, HEADSTART, NEOW_STARTER_CHOICE"
+  "why": "modded run (modifiers not in the base game: RICH_LOOT, CARD_SWARM, HEADSTART, NEOW_STARTER_CHOICE)"
  },
  {
   "ascension": 1,
@@ -542,7 +542,7 @@
   "plays": 849,
   "records": 2726,
   "result": "Victory",
-  "rows": 2723,
+  "rows": 2724,
   "seed": "5PG07TU25SEA",
   "status": "end"
  },
@@ -593,7 +593,7 @@
   "result": "Victory",
   "seed": "A7FR1Q1XQLCB",
   "status": "skipped",
-  "why": "modifiers: SEALED_DECK, SPECIALIZED_PICK_ANY, FLIGHT, CARD_SWARM, HEADSTART, NEOW_STARTER_CHOICE"
+  "why": "modded run (modifiers not in the base game: SPECIALIZED_PICK_ANY, CARD_SWARM, HEADSTART, NEOW_STARTER_CHOICE)"
  },
  {
   "ascension": 1,
@@ -627,7 +627,7 @@
   "plays": 619,
   "records": 2444,
   "result": "Victory",
-  "rows": 2437,
+  "rows": 2439,
   "seed": "FNLLXR25XG54",
   "status": "end"
  },
@@ -681,7 +681,7 @@
   "plays": 379,
   "records": 1922,
   "result": "Defeat",
-  "rows": 1919,
+  "rows": 1920,
   "seed": "K5B73QKU53JH",
   "status": "end"
  },
@@ -717,7 +717,7 @@
   "plays": 537,
   "records": 2332,
   "result": "Victory",
-  "rows": 2323,
+  "rows": 2325,
   "seed": "L0E04ZJ16Q6Z",
   "status": "end"
  },
@@ -785,7 +785,7 @@
   "plays": 925,
   "records": 2637,
   "result": "Victory",
-  "rows": 2634,
+  "rows": 2635,
   "seed": "LND1ENVLW35P",
   "status": "end"
  },
@@ -803,7 +803,7 @@
   "plays": 580,
   "records": 2404,
   "result": "Victory",
-  "rows": 2372,
+  "rows": 2373,
   "seed": "LREDWUWAUEHH",
   "status": "end"
  },
@@ -821,7 +821,7 @@
   "plays": 654,
   "records": 2853,
   "result": "Victory",
-  "rows": 2847,
+  "rows": 2848,
   "seed": "M5FT27H8CBAK",
   "status": "end"
  },
@@ -875,7 +875,7 @@
   "plays": 235,
   "records": 1435,
   "result": "Defeat",
-  "rows": 1415,
+  "rows": 1416,
   "seed": "PNEP1FPCUPY4",
   "status": "end"
  },
@@ -893,7 +893,7 @@
   "plays": 470,
   "records": 2670,
   "result": "Victory",
-  "rows": 2669,
+  "rows": 2670,
   "seed": "Q2KTXBGM3L8N",
   "status": "end"
  },
@@ -926,7 +926,7 @@
   "result": "Abandoned",
   "seed": "QCHJARFTP3K3",
   "status": "skipped",
-  "why": "modifiers: SEALED_DECK, FLIGHT, RICH_LOOT, CARD_SWARM, HEADSTART, NEOW_STARTER_CHOICE"
+  "why": "modded run (modifiers not in the base game: RICH_LOOT, CARD_SWARM, HEADSTART, NEOW_STARTER_CHOICE)"
  },
  {
   "ascension": 1,
@@ -942,7 +942,7 @@
   "plays": 521,
   "records": 2691,
   "result": "Victory",
-  "rows": 2577,
+  "rows": 2578,
   "seed": "QRGS4UMKLHMC",
   "status": "end"
  },
@@ -975,7 +975,7 @@
   "result": "Abandoned",
   "seed": "REWZXLEPV5VT",
   "status": "skipped",
-  "why": "modifiers: SEALED_DECK, FLIGHT, CARD_SWARM, HEADSTART, NEOW_STARTER_CHOICE"
+  "why": "modded run (modifiers not in the base game: CARD_SWARM, HEADSTART, NEOW_STARTER_CHOICE)"
  },
  {
   "ascension": 1,
@@ -1009,7 +1009,7 @@
   "plays": 435,
   "records": 2076,
   "result": "Victory",
-  "rows": 2069,
+  "rows": 2071,
   "seed": "RQ2GN9WW02EE",
   "status": "end"
  },
@@ -1121,7 +1121,7 @@
   "plays": 733,
   "records": 3389,
   "result": "Victory",
-  "rows": 3359,
+  "rows": 3366,
   "seed": "WY8S4RELNUH2",
   "status": "end"
  },
@@ -1139,7 +1139,7 @@
   "plays": 613,
   "records": 3028,
   "result": "Victory",
-  "rows": 2999,
+  "rows": 3000,
   "seed": "Y253KJZZL8XP",
   "status": "end"
  },
@@ -1175,7 +1175,7 @@
   "plays": 532,
   "records": 2450,
   "result": "Defeat",
-  "rows": 2447,
+  "rows": 2448,
   "seed": "YFP3NGN47W5D",
   "status": "end"
  },
@@ -1208,7 +1208,7 @@
   "result": "Victory",
   "seed": "ZS9AUA98C73V",
   "status": "skipped",
-  "why": "modifiers: SEALED_DECK, NEOW_STARTER_CHOICE"
+  "why": "modded run (modifier not in the base game: NEOW_STARTER_CHOICE)"
  },
  {
   "ascension": 1,
@@ -1296,7 +1296,7 @@
   "plays": 345,
   "records": 1542,
   "result": "Defeat",
-  "rows": 1510,
+  "rows": 1512,
   "seed": "1A8YABBLN28H",
   "status": "end"
  },
@@ -1360,7 +1360,7 @@
   "plays": 456,
   "records": 2497,
   "result": "Victory",
-  "rows": 2494,
+  "rows": 2495,
   "seed": "20_11_2026_1P",
   "status": "end"
  },
@@ -1378,7 +1378,7 @@
   "plays": 417,
   "records": 2044,
   "result": "Victory",
-  "rows": 2039,
+  "rows": 2040,
   "seed": "22_11_2026_1P",
   "status": "end"
  },
@@ -1396,7 +1396,7 @@
   "plays": 579,
   "records": 2800,
   "result": "Victory",
-  "rows": 2795,
+  "rows": 2797,
   "seed": "23_11_2026_1P",
   "status": "end"
  },
@@ -1458,19 +1458,14 @@
   "ascension": 0,
   "build": "v0.113.1",
   "character": "FOOL",
-  "checks": 30,
   "claimed_floor": 3,
-  "decisions": 6,
   "divergences": [],
-  "floor": 3,
-  "last_s": 69,
   "mode": "standard",
-  "plays": 10,
   "records": 70,
   "result": "Abandoned",
-  "rows": 71,
   "seed": "43WDGAJ4A22B",
-  "status": "end"
+  "status": "skipped",
+  "why": "the profile's first run (the tutorial run: fixed rooms and rewards the engine does not model)"
  },
  {
   "ascension": 1,
@@ -1594,7 +1589,7 @@
   "plays": 297,
   "records": 1501,
   "result": "Victory",
-  "rows": 1455,
+  "rows": 1458,
   "seed": "EJQXA03K2YT8",
   "status": "end"
  },
@@ -1612,7 +1607,7 @@
   "plays": 531,
   "records": 2464,
   "result": "Victory",
-  "rows": 2448,
+  "rows": 2452,
   "seed": "EZQ1W116JLS9",
   "status": "end"
  },
@@ -1630,7 +1625,7 @@
   "plays": 328,
   "records": 1632,
   "result": "Victory",
-  "rows": 1629,
+  "rows": 1630,
   "seed": "FPAXP2C4XEDH",
   "status": "end"
  },
@@ -1666,7 +1661,7 @@
   "plays": 236,
   "records": 1342,
   "result": "Defeat",
-  "rows": 1166,
+  "rows": 1168,
   "seed": "HGWQA098V9NV",
   "status": "end"
  },
@@ -1702,7 +1697,7 @@
   "plays": 9,
   "records": 104,
   "result": "Abandoned",
-  "rows": 93,
+  "rows": 95,
   "seed": "NJKU5V6FB8D5",
   "status": "end"
  },
@@ -1756,7 +1751,7 @@
   "plays": 450,
   "records": 2041,
   "result": "Victory",
-  "rows": 2030,
+  "rows": 2031,
   "seed": "Q5FPJ83ZTZ2K",
   "status": "end"
  },
@@ -1828,7 +1823,7 @@
   "plays": 240,
   "records": 1267,
   "result": "Defeat",
-  "rows": 1264,
+  "rows": 1265,
   "seed": "YZG7Z1T6S8HN",
   "status": "end"
  },
@@ -1846,7 +1841,7 @@
   "plays": 534,
   "records": 2542,
   "result": "Victory",
-  "rows": 2538,
+  "rows": 2539,
   "seed": "0QMW9DE588F4",
   "status": "end"
  },
@@ -1918,7 +1913,7 @@
   "plays": 409,
   "records": 1933,
   "result": "Victory",
-  "rows": 1926,
+  "rows": 1928,
   "seed": "29NTCMDF6R1Q",
   "status": "end"
  },
@@ -1967,7 +1962,7 @@
   "plays": 543,
   "records": 2774,
   "result": "Abandoned",
-  "rows": 2716,
+  "rows": 2717,
   "seed": "753HAH1CM4TA",
   "status": "end"
  },
@@ -2003,7 +1998,7 @@
   "plays": 469,
   "records": 2242,
   "result": "Victory",
-  "rows": 2216,
+  "rows": 2217,
   "seed": "9LJM56441HVB",
   "status": "end"
  },
@@ -2039,7 +2034,7 @@
   "plays": 133,
   "records": 735,
   "result": "Defeat",
-  "rows": 732,
+  "rows": 733,
   "seed": "CBT4L75XT6UB",
   "status": "end"
  },
@@ -2075,7 +2070,7 @@
   "plays": 860,
   "records": 3446,
   "result": "Victory",
-  "rows": 3407,
+  "rows": 3409,
   "seed": "ER0ZY92QYFGU",
   "status": "end"
  },
@@ -2111,7 +2106,7 @@
   "plays": 593,
   "records": 2432,
   "result": "Victory",
-  "rows": 2429,
+  "rows": 2430,
   "seed": "F93W0Y8BBTWQ",
   "status": "end"
  },
@@ -2147,7 +2142,7 @@
   "plays": 116,
   "records": 638,
   "result": "Defeat",
-  "rows": 631,
+  "rows": 632,
   "seed": "J342LPTVTCR2",
   "status": "end"
  },
@@ -2230,5 +2225,18 @@
   "seed": "ULVJWWA3VLAL",
   "status": "skipped",
   "why": "co-op"
+ },
+ {
+  "ascension": 0,
+  "build": "v0.114.0",
+  "character": "IRONCLAD",
+  "claimed_floor": 8,
+  "divergences": [],
+  "mode": "standard",
+  "records": 375,
+  "result": "InProgress",
+  "seed": "VA5WX19WNGX0",
+  "status": "skipped",
+  "why": "the profile's first run (the tutorial run: fixed rooms and rewards the engine does not model)"
  }
 ]

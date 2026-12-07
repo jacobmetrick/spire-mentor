@@ -15,7 +15,8 @@ pub fn modelled_modifiers() -> Vec<&'static str> {
     sts2_core::modifiers::Modifier::ALL.iter().map(|m| m.id()).collect()
 }
 
-/// `replay.unmodelled_modifiers`.
+/// The run's modifiers that are not the base game's: `Modifier::ALL` is every `Models.Modifiers` model of the game
+/// (`DeprecatedModifier` aside, which no run is created with), so any other id was added by a mod.
 #[must_use]
 pub fn unmodelled_modifiers(mods: &Value) -> Vec<String> {
     crate::py::items(mods)
@@ -36,7 +37,9 @@ fn last_part(m: &Value) -> String {
 ///   declare `affects_gameplay: false` in its manifest, or one in a resumed session's inventory
 ///   (`later_mods_affecting_gameplay`, session key 30). The recorder and replayer declare `false`, so they never count;
 /// - any mod state or mod choice record (kinds 14 and 16, `mod_records`): a mod kept state in the run or showed its
-///   own screen.
+///   own screen;
+/// - a run modifier (key 5) that is not one of the base game's ([`unmodelled_modifiers`]): a mod added it. This is
+///   the only sign on a tape without a build inventory.
 ///
 /// A tape without a build inventory (older Cairn, spgn-recorder and Spirebird tapes) lists mods by ID only, which says
 /// nothing about what they did, so it is not refused here; a mod that changed such a run shows as a divergence.
@@ -75,7 +78,93 @@ pub fn modded_run(h: &Value) -> Option<String> {
             if records == 1 { "" } else { "s" }
         ));
     }
+    let added = unmodelled_modifiers(get(h, "modifiers"));
+    if !added.is_empty() {
+        return Some(format!(
+            "modded run (modifier{} not in the base game: {})",
+            if added.len() == 1 { "" } else { "s" },
+            added.join(", ")
+        ));
+    }
     None
+}
+
+/// Why the engine can't model the profile's first run (STS2's tutorial run), or None.
+///
+/// The header row's `first_run` (Playback `TapeRows.HeaderOf`: header key 106, or an E9 entry with number of runs 0)
+/// says the game ran its first-run rules, keyed on the players' number of runs being 0 (spgn-spec core 4.5 and
+/// `design/ftue.md`): a fixed Act 1 room order, the first `?` rooms, fixed card rewards, potions, relics and gold for
+/// an Ironclad with no epochs, Gorget in the first chest, and no Neow on a profile without its epoch. The engine
+/// starts every run with Neow and every epoch revealed and models none of these, so it would simulate another run;
+/// spgn-spec core 4.5 says a simulator that does not model them must not simulate such a tape.
+#[must_use]
+pub fn first_run(h: &Value) -> Option<String> {
+    truthy(get(h, "first_run")).then(|| {
+        "the profile's first run (the tutorial run: fixed rooms and rewards the engine does not model)".into()
+    })
+}
+
+/// Whether a locked epoch only gates a start-screen choice: a character (`<CHARACTER>1_EPOCH`) or a game mode. A run
+/// made with that choice had it revealed, so its lock changes nothing in the run.
+fn gates_start_choice(id: &str) -> bool {
+    const MODES: [&str; 4] = [
+        "BLITZ_EPOCH",
+        "DREAD_EPOCH",
+        "DAILY_RUN_EPOCH",
+        "CUSTOM_AND_SEEDS_EPOCH",
+    ];
+    const CHARACTERS: [&str; 6] = [
+        "IRONCLAD",
+        "SILENT",
+        "DEFECT",
+        "REGENT",
+        "NECROBINDER",
+        "FOOL",
+    ];
+    MODES.contains(&id)
+        || id
+            .strip_suffix("1_EPOCH")
+            .is_some_and(|c| CHARACTERS.contains(&c))
+}
+
+/// The tape's locked epochs (header key 104, tape-convert's `locked_epochs`) that the engine models: their cards,
+/// relics and potions leave its pools ([`sts2_content::unlocks::set_locked_epochs`]). An epoch the build lacks is
+/// left out.
+#[must_use]
+pub fn modelled_locked_epochs(
+    h: &Value,
+    version: sts2_core::GameVersion,
+) -> Vec<sts2_content::unlocks::Epoch> {
+    crate::py::items(get(h, "locked_epochs"))
+        .iter()
+        .filter_map(|e| sts2_content::unlocks::Epoch::from_id(&py_str(e)))
+        .filter(|e| e.exists_in(version))
+        .collect()
+}
+
+/// The tape's locked epochs whose effect on the run the engine does not model: not a pool epoch
+/// ([`modelled_locked_epochs`]) and not one that only gates a start-screen choice. Neow's, the other acts', the
+/// Ancients' and the events' epochs change which rooms and offers the run has.
+#[must_use]
+pub fn unmodelled_locked_epochs(h: &Value) -> Vec<String> {
+    crate::py::items(get(h, "locked_epochs"))
+        .iter()
+        .map(py_str)
+        .filter(|e| sts2_content::unlocks::Epoch::from_id(e).is_none() && !gates_start_choice(e))
+        .collect()
+}
+
+/// Why the engine can't model the run's locked epochs ([`unmodelled_locked_epochs`]), or None.
+#[must_use]
+pub fn locked_epochs(h: &Value) -> Option<String> {
+    let locked = unmodelled_locked_epochs(h);
+    (!locked.is_empty()).then(|| {
+        format!(
+            "locked epoch{} the engine does not model: {}",
+            if locked.len() == 1 { "" } else { "s" },
+            locked.join(", ")
+        )
+    })
 }
 
 /// `tape_run_all.why_not`: why a tape can't be replayed, or None.
@@ -90,12 +179,11 @@ pub fn why_not(h: &Value) -> Option<String> {
     if let Some(why) = modded_run(h) {
         return Some(why);
     }
-    if !unmodelled_modifiers(get(h, "modifiers")).is_empty() {
-        let all: Vec<String> = crate::py::items(get(h, "modifiers"))
-            .iter()
-            .map(last_part)
-            .collect();
-        return Some(format!("modifiers: {}", all.join(", ")));
+    if let Some(why) = first_run(h) {
+        return Some(why);
+    }
+    if let Some(why) = locked_epochs(h) {
+        return Some(why);
     }
     if game_mode_name(get(h, "build").as_str(), get(h, "game_mode")).is_none() {
         return Some(format!("game mode {}", py_str(get(h, "game_mode"))));
@@ -249,7 +337,7 @@ mod tests {
         mods["modifiers"] = json!(["MODIFIER.TERMINAL", "MODIFIER.HEADSTART"]);
         assert_eq!(
             why_not(&mods).as_deref(),
-            Some("modifiers: TERMINAL, HEADSTART")
+            Some("modded run (modifier not in the base game: HEADSTART)")
         );
         let mut mode = ok.clone();
         mode["game_mode"] = json!(3);
@@ -260,6 +348,40 @@ mod tests {
             why_not(&ids).as_deref(),
             Some("no net-ID table, payloads can't be decoded")
         );
+
+        // The profile's first run (header key 106 or E9 number of runs 0, as tape-convert's `first_run`).
+        let mut first = ok.clone();
+        first["first_run"] = json!(false);
+        assert_eq!(why_not(&first), None);
+        first["first_run"] = json!(true);
+        assert_eq!(
+            why_not(&first).as_deref(),
+            Some("the profile's first run (the tutorial run: fixed rooms and rewards the engine does not model)")
+        );
+
+        // Locked epochs (header key 104): pool epochs are modelled, start-screen ones change nothing, others refuse.
+        let mut ep = ok.clone();
+        ep["locked_epochs"] = json!([
+            "IRONCLAD2_EPOCH",
+            "RELIC1_EPOCH",
+            "POTION2_EPOCH",
+            "SILENT1_EPOCH",
+            "DREAD_EPOCH",
+            "CUSTOM_AND_SEEDS_EPOCH"
+        ]);
+        assert_eq!(why_not(&ep), None);
+        assert_eq!(
+            modelled_locked_epochs(&ep, sts2_core::GameVersion::V0_114_0).len(),
+            3
+        );
+        ep["locked_epochs"] = json!(["IRONCLAD2_EPOCH", "NEOW_EPOCH", "UNDERDOCKS_EPOCH"]);
+        assert_eq!(
+            why_not(&ep).as_deref(),
+            Some("locked epochs the engine does not model: NEOW_EPOCH, UNDERDOCKS_EPOCH")
+        );
+        // The Fool's epochs are not in builds before v0.113.0.
+        ep["locked_epochs"] = json!(["FOOL2_EPOCH"]);
+        assert!(modelled_locked_epochs(&ep, sts2_core::GameVersion::V0_111_0).is_empty());
 
         // Mods: only what the tape says about them counts, never their names.
         let quiet = json!({"id": "A", "version": "1", "affects_gameplay": false, "patches_outside_ui": 200});
