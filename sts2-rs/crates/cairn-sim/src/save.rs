@@ -170,6 +170,52 @@ fn ints(list: &[(&str, i64)]) -> Value {
     json!({ "ints": l })
 }
 
+/// A card as the game saves it (`SerializableCard`): its id, the floor it joined the deck, its upgrade level,
+/// enchantment and `props`.
+#[must_use]
+pub fn save_card(c: &sts2_core::cards::Card, floor: i64) -> Value {
+    let mut card = Map::new();
+    card.insert(
+        "id".into(),
+        json!(format!("CARD.{}", game_card_id(c.card_id.to_python_name()))),
+    );
+    card.insert("floor_added_to_deck".into(), json!(floor));
+    let lvl = i64::from(c.upgraded) + i64::from(c.extra_upgrades);
+    if lvl != 0 {
+        card.insert("current_upgrade_level".into(), json!(lvl));
+    }
+    if let Some((id, amt)) = c.enchantments.iter().next() {
+        card.insert(
+            "enchantment".into(),
+            json!({"id": format!("ENCHANTMENT.{}", snake(id.python_name())), "amount": amt}),
+        );
+    }
+    if let Some(pr) = card_props(c) {
+        card.insert("props".into(), pr);
+    }
+    Value::Object(card)
+}
+
+/// A `SerializableReward` of kind `kind` (`reward_type`), every other field at the default the game writes
+/// (`Saves.Runs/SerializableReward.cs`).
+fn save_reward(kind: &str) -> Map<String, Value> {
+    let mut m = Map::new();
+    for (k, v) in [
+        ("reward_type", json!(kind)),
+        ("card_pools", json!([])),
+        ("gold_amount", json!(0)),
+        ("option_count", json!(0)),
+        ("predetermined_model_id", json!("NONE.NONE")),
+        ("rarity_odds", json!("none")),
+        ("source", json!("none")),
+        ("custom_description_encounter_source_id", json!("NONE.NONE")),
+        ("was_gold_stolen_back", json!(false)),
+    ] {
+        m.insert(k.into(), v);
+    }
+    m
+}
+
 /// A deck card's `props` (`SerializableCard.Props`, `SavedProperties.From`): the `[SavedProperty]` values of
 /// the seven card classes that have any (v0.114.0 `Models.Cards/{Dowsing,GeneticAlgorithm,Guilty,MadScience,
 /// ShowOff,SpoilsMap,TheScythe}.cs`), in declaration order; enums are written as their ints. None for every
@@ -599,6 +645,8 @@ pub struct Export {
     pub fight_end: Option<i64>,
     /// Why no fight-end save was made, when the engine refused one.
     pub refused: Option<String>,
+    /// [`Self::deck_floor`] as the last fight started: the floors of the cards a thief returns at its end.
+    pub fight_deck_floor: Vec<(String, i64)>,
 }
 
 /// The hook that feeds an [`Export`] (shared with the caller, which reads the saves after the run).
@@ -767,6 +815,7 @@ impl Export {
                 });
                 e.model_id = get(row, "data").clone();
                 e.turns = Some(0);
+                self.fight_deck_floor.clone_from(&self.deck_floor);
             }
             "Boundary_TurnStart" => {
                 if let Some(e) = self.rooms.get_mut(&floor) {
@@ -861,8 +910,8 @@ impl Export {
     /// roll. The room history holds the fight's own floor (entered, its turns taken), and the visited points
     /// hold its point once.
     ///
-    /// The room's `ExtraRewards` (rewards added during the fight) are written for gold handed back
-    /// (`HeistPower`); any other kind (a card a thief returns, The Hunt's cards) refuses the save.
+    /// The room's `ExtraRewards` (rewards added during the fight) are written by [`Self::fight_extra_rewards`]:
+    /// gold handed back (`HeistPower`), Royalties' gold, The Hunt's card rewards and the cards thieves return.
     ///
     /// # Errors
     /// [`Stop::Captured`] once the save is made or refused.
@@ -909,9 +958,15 @@ impl Export {
             return refuse(self, "no map move into the fight's room".into());
         };
         let rs = &rm.run_state;
-        if !rs.pending_swipe_returns.is_empty() || !rs.pending_rewards.is_empty() {
-            return refuse(self, "the fight added rewards the save writer doesn't model (a returned card, a card reward)".into());
+        if !rs.pending_rewards.is_empty() {
+            return refuse(
+                self,
+                "the run holds queued rewards the save writer doesn't model".into(),
+            );
         }
+        let Some(combat) = rm.combat.as_ref() else {
+            return refuse(self, "the engine kept no fight at this fight's end".into());
+        };
         let Some(room) = rs.current_room else {
             return refuse(self, "the engine has no current room".into());
         };
@@ -927,14 +982,11 @@ impl Export {
                 c.pop();
             }
         }
+        let character = py_str(get(&d.j.header, "character"));
+        let rewards = self.fight_extra_rewards(rm, combat, room.room_type, &character, floor);
         let mut extra = Map::new();
-        if !rs.pending_extra_reward_gold.is_empty() {
-            let gold: Vec<Value> = rs
-                .pending_extra_reward_gold
-                .iter()
-                .map(|g| json!({"reward_type": "gold", "gold_amount": g, "was_gold_stolen_back": true}))
-                .collect();
-            extra.insert("1".into(), Value::Array(gold));
+        if !rewards.is_empty() {
+            extra.insert("1".into(), Value::Array(rewards));
         }
         let room_type = lower_snake(&format!("{:?}", room.room_type));
         let mut finished = json!({
@@ -957,6 +1009,96 @@ impl Export {
         self.save = Some(save);
         self.note = Some(note);
         Err(Stop::Captured)
+    }
+
+    /// The rewards a won fight added to its room (`CombatRoom.ExtraRewards`), in the order the game populates
+    /// them when the save loads (`RewardsSet.WithRewardsFromRoom`): gold a Heist carrier handed back
+    /// (`GoldReward`, stolen back), The Hunt's card reward per Fatal kill (`TheHunt.cs` `OnPlay`:
+    /// `CardReward(CardCreationOptions.ForRoom(owner, roomType), 3)`), Royalties' gold, then each card a
+    /// thief returns (`SwipePower.cs` `BeforeDeath`: a `SpecialCardReward` of the deck card, described by the
+    /// `ThievingHopperWeak` encounter). Gold and card rewards read the rewards RNG as they populate, so their
+    /// order is the engine's (`RunManager::populate_fixed_extra_gold_rewards`); a returned card reads none.
+    ///
+    /// A card reward is written as `CardReward.ToSerializable` writes it: the character's card pool, an
+    /// encounter source and the room's rarity odds (`CardCreationOptions.ForRoom`). A returned card keeps the
+    /// floor it first joined the deck, found among the cards that left the deck since the fight started.
+    fn fight_extra_rewards(
+        &self,
+        rm: &sts2_core::run_manager::RunManager,
+        combat: &sts2_core::CombatState,
+        room_type: sts2_core::runstate::RoomType,
+        character: &str,
+        floor: i64,
+    ) -> Vec<Value> {
+        use sts2_core::runstate::RoomType;
+        let rs = &rm.run_state;
+        let mut out = Vec::new();
+        let gold = |amount: i32, stolen_back: bool| {
+            let mut r = save_reward("gold");
+            r.insert("gold_amount".into(), json!(amount));
+            r.insert("was_gold_stolen_back".into(), json!(stolen_back));
+            Value::Object(r)
+        };
+        // `pending_extra_reward_gold` holds the Heist gold first (when the carrier died), then Royalties'.
+        let mut golds = rs.pending_extra_reward_gold.iter();
+        if combat.heist_recovered_gold > 0 {
+            if let Some(&g) = golds.next() {
+                out.push(gold(g, true));
+            }
+        }
+        let odds = match room_type {
+            RoomType::Elite => "elite_encounter",
+            RoomType::Boss => "boss_encounter",
+            _ => "regular_encounter",
+        };
+        // `CharacterModel.CardPool`'s id: category `CARD_POOL`, entry the slug of `<Character>CardPool`.
+        let pool = format!("CARD_POOL.{character}_CARD_POOL");
+        for _ in 0..combat.combat_log.extra_card_rewards_this_combat {
+            let mut r = save_reward("card");
+            r.insert("card_pools".into(), json!([pool]));
+            r.insert("source".into(), json!("encounter"));
+            r.insert("rarity_odds".into(), json!(odds));
+            r.insert("option_count".into(), json!(3));
+            out.push(Value::Object(r));
+        }
+        for &g in golds {
+            out.push(gold(g, false));
+        }
+        // The cards that left the deck since the fight started, with their floors: a returned card was
+        // taken out of its slot (`remove_swiped_cards_from_master_deck`).
+        let old: Vec<String> = self
+            .fight_deck_floor
+            .iter()
+            .map(|(k, _)| k.trim_end_matches('+').to_string())
+            .collect();
+        let now: Vec<String> = rs
+            .master_deck
+            .iter()
+            .map(|c| format!("{:?}", c.card_id))
+            .collect();
+        let mut kept = vec![false; old.len()];
+        for (a, _, n) in matching_blocks(&old, &now) {
+            for k in &mut kept[a..a + n] {
+                *k = true;
+            }
+        }
+        for c in &rs.pending_swipe_returns {
+            let key = format!("{:?}", c.card_id);
+            let fl = (0..old.len())
+                .find(|&i| !kept[i] && old[i] == key)
+                .map_or(floor, |i| {
+                    kept[i] = true;
+                    self.fight_deck_floor[i].1
+                });
+            let mut r = save_reward("special_card");
+            r.insert("special_card".into(), save_card(c, fl));
+            r.insert(
+                "custom_description_encounter_source_id".into(),
+                json!("ENCOUNTER.THIEVING_HOPPER_WEAK"),
+            );
+            out.push(Value::Object(r));
+        }
+        out
     }
 
     // ── assembling the SerializableRun ────────────────────────────────
@@ -986,35 +1128,13 @@ impl Export {
             .collect();
         coords.push(json!({"col": get(dest, "col"), "row": get(dest, "row")}));
 
-        let mut deck = Vec::new();
-        for (c, (_, fl)) in items(get(&p, "deck")).iter().zip(&self.deck_floor) {
-            let mut card = Map::new();
-            card.insert(
-                "id".into(),
-                json!(format!("CARD.{}", game_card_id(&py_str(get(c, "id"))))),
-            );
-            card.insert("floor_added_to_deck".into(), json!(fl));
-            let lvl = i64::from(truthy(get(c, "upgraded")))
-                + as_int(get(c, "extra_upgrades")).unwrap_or(0);
-            if lvl != 0 {
-                card.insert("current_upgrade_level".into(), json!(lvl));
-            }
-            if let Some(e) = items(get(c, "enchantments")).first() {
-                card.insert(
-                    "enchantment".into(),
-                    json!({"id": format!("ENCHANTMENT.{}", snake(&py_str(&e[0]))), "amount": e[1]}),
-                );
-            }
-            if let Some(pr) = rm
-                .run_state
-                .master_deck
-                .get(deck.len())
-                .and_then(card_props)
-            {
-                card.insert("props".into(), pr);
-            }
-            deck.push(Value::Object(card));
-        }
+        let deck: Vec<Value> = rm
+            .run_state
+            .master_deck
+            .iter()
+            .zip(&self.deck_floor)
+            .map(|(c, (_, fl))| save_card(c, *fl))
+            .collect();
 
         let counters = get(&p, "relic_counters")
             .as_object()
@@ -1368,6 +1488,70 @@ mod tests {
         crate::driver::ensure_engine();
         sts2_core::build_card_for_version(id, false, sts2_core::GameVersion::V0_114_0)
             .unwrap_or_else(|| panic!("{id:?}"))
+    }
+
+    /// A fight's added rewards: Heist's gold, The Hunt's card rewards, Royalties' gold, then the cards thieves
+    /// returned, each returned card with the floor it first joined the deck.
+    #[test]
+    fn fight_extra_rewards_follow_the_game() {
+        use sts2_core::cards::CardId;
+        use sts2_core::runstate::RoomType;
+        let mut rm = sts2_core::run_manager::RunManager::new(7, sts2_core::CharacterId::Silent);
+        let strike = card(CardId::StrikeSilent);
+        let mut neutralize = card(CardId::Neutralize);
+        neutralize.upgraded = true;
+        // The deck as the fight started: Strike (floor 1), Neutralize (floor 1), Strike (floor 3); a thief took
+        // the second Strike and died, so the deck has lost it and the reward returns it.
+        rm.run_state.master_deck = vec![strike, neutralize];
+        rm.run_state.pending_swipe_returns = vec![strike];
+        rm.run_state.pending_extra_reward_gold = vec![25, 6];
+        let mut combat = sts2_core::CombatState {
+            heist_recovered_gold: 25,
+            ..sts2_core::CombatState::default()
+        };
+        combat.combat_log.extra_card_rewards_this_combat = 2;
+        let ex = Export {
+            fight_deck_floor: vec![
+                ("StrikeSilent".into(), 1),
+                ("Neutralize+".into(), 1),
+                ("StrikeSilent".into(), 3),
+            ],
+            ..Export::default()
+        };
+        let out = ex.fight_extra_rewards(&rm, &combat, RoomType::Elite, "SILENT", 5);
+        let kinds: Vec<&str> = out
+            .iter()
+            .map(|r| r["reward_type"].as_str().unwrap())
+            .collect();
+        assert_eq!(kinds, ["gold", "card", "card", "gold", "special_card"]);
+        assert_eq!(out[0]["gold_amount"], 25);
+        assert_eq!(out[0]["was_gold_stolen_back"], true);
+        assert_eq!(out[3]["gold_amount"], 6);
+        assert_eq!(out[3]["was_gold_stolen_back"], false);
+        assert_eq!(
+            out[1],
+            json!({"reward_type": "card", "card_pools": ["CARD_POOL.SILENT_CARD_POOL"], "gold_amount": 0,
+                   "option_count": 3, "predetermined_model_id": "NONE.NONE", "rarity_odds": "elite_encounter",
+                   "source": "encounter", "custom_description_encounter_source_id": "NONE.NONE",
+                   "was_gold_stolen_back": false})
+        );
+        assert_eq!(
+            out[4],
+            json!({"reward_type": "special_card", "special_card": {"id": "CARD.STRIKE_SILENT", "floor_added_to_deck": 3},
+                   "card_pools": [], "gold_amount": 0, "option_count": 0, "predetermined_model_id": "NONE.NONE",
+                   "rarity_odds": "none", "source": "none",
+                   "custom_description_encounter_source_id": "ENCOUNTER.THIEVING_HOPPER_WEAK",
+                   "was_gold_stolen_back": false})
+        );
+
+        // Without a Heist carrier's death the room's gold is Royalties'; a returned card not found in the
+        // fight's starting deck takes the fight's floor.
+        let combat = sts2_core::CombatState::default();
+        rm.run_state.pending_extra_reward_gold = vec![6];
+        let ex = Export::default();
+        let out = ex.fight_extra_rewards(&rm, &combat, RoomType::Monster, "SILENT", 5);
+        assert_eq!(out[0]["was_gold_stolen_back"], false);
+        assert_eq!(out[1]["special_card"]["floor_added_to_deck"], 5);
     }
 
     #[test]
