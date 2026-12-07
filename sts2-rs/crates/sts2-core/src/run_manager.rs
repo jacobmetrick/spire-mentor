@@ -3590,7 +3590,12 @@ impl RunManager {
             crate::card_rewards::RewardRarity::Uncommon => crate::runstate::RelicRarity::Uncommon,
             crate::card_rewards::RewardRarity::Rare => crate::runstate::RelicRarity::Rare,
         };
-        let picked = self.run_state.pop_relic_from_shared_grab_bag(rarity);
+        // `TryGetRelicForTutorial(player) ?? SharedGrabBag.PullFromFront(rarity)`:
+        // the first chest of a first run holds Gorget, rarity rolled anyway.
+        let picked = self
+            .run_state
+            .take_tutorial_chest_relic()
+            .or_else(|| self.run_state.pop_relic_from_shared_grab_bag(rarity));
         // C# `OneOffSynchronizer.DoTreasureRoomRewards`
         // (`OneOffSynchronizer.cs:104-117`): `double gold =
         // Rewards.NextInt(42, 53)`, then A3 Poverty multiplies the ROLLED
@@ -4486,10 +4491,16 @@ impl RunManager {
         // `RewardsSet.cs:139`; the reward is only taken afterwards). A White
         // Star dropped by this very elite must not add a card reward to it.
         let hook_relics = self.reward_hook_relics();
-        let potion_dropped = self
-            .callbacks
-            .apply_combat_gold_and_potion
-            .is_some_and(|apply| apply(&mut self.run_state, reward_room_type));
+        // A first run's fixed set (`RewardsSet.TryGenerateTutorialRewards`,
+        // crate::first_run) replaces the room's default rewards.
+        let tutorial = self.run_state.tutorial_combat_rewards(reward_room_type);
+        let potion_dropped = match &tutorial {
+            Some(t) => self.apply_tutorial_gold_and_potion(reward_room_type, t),
+            None => self
+                .callbacks
+                .apply_combat_gold_and_potion
+                .is_some_and(|apply| apply(&mut self.run_state, reward_room_type)),
+        };
         self.run_state.grant_extra_reward_gold();
         // The set in C# insertion order, as (`RewardsSetIndex`, slot), for
         // the `List.Sort` emulation below (`RewardsSet.cs:148`).
@@ -4498,9 +4509,10 @@ impl RunManager {
         // (`RewardsSet.cs:228`); Elite / Boss always. A Blitz room's
         // replaced set has no gold reward (`BlitzRunModel.cs:90-118`).
         let blitz = self.run_state.game_mode.is_blitz();
-        if !blitz
-            && (reward_room_type != crate::runstate::RoomType::Monster
-                || self.run_state.last_combat_gold_proportion > 0.0)
+        if tutorial.is_some()
+            || !blitz
+                && (reward_room_type != crate::runstate::RoomType::Monster
+                    || self.run_state.last_combat_gold_proportion > 0.0)
         {
             reward_set.push((1, RewardSlot::Other));
         }
@@ -4520,7 +4532,18 @@ impl RunManager {
         if !vintage {
             reward_set.push((5, RewardSlot::Room));
         }
-        self.roll_card_reward_options();
+        if let Some(t) = &tutorial {
+            // `new CardReward(cards, Encounter, player, ForRoom(player, room))`:
+            // manually set, unupgraded, no roll; a reroll uses `ForRoom`.
+            self.card_reward_options = t.cards.to_vec();
+            self.card_reward_upgraded.clear();
+            self.card_reward_enchantments.clear();
+            self.card_reward_reroll = Some(crate::runstate::CardRerollRecipe::ForRoom(
+                reward_room_type,
+            ));
+        } else {
+            self.roll_card_reward_options();
+        }
         if vintage {
             self.card_reward_options.clear();
             self.card_reward_upgraded.clear();
@@ -4562,8 +4585,14 @@ impl RunManager {
             // its card reward (`BlitzRunModel.cs:103-105`), each populated
             // like the standard one.
             let relic_rewards = if blitz { 2 } else { 1 };
-            self.run_state
-                .offer_random_relic_rewards(relic_rewards, &[None, None]);
+            // A tutorial elite's `GetTutorialRelicReward<T>`: T while the
+            // player's bag holds it (no roll), else a random relic reward.
+            match tutorial.as_ref().and_then(|t| t.relic) {
+                Some(relic) => self.run_state.offer_relic_rewards(relic, 1),
+                None => self
+                    .run_state
+                    .offer_random_relic_rewards(relic_rewards, &[None, None]),
+            }
             elite_relic = self.run_state.relic_rewards.get(queued).map(|r| r.relic_id);
             // The C# headless oracle auto-collects the Elite `RelicReward`
             // (along with gold + potion) the moment rewards are generated —
@@ -4641,6 +4670,35 @@ impl RunManager {
             hook_relics,
         );
         ActionResult::Advanced
+    }
+
+    /// The gold and potion of a first run's tutorial set
+    /// ([`crate::first_run::TutorialRewards`]), in place of
+    /// [`ContentCallbacks::apply_combat_gold_and_potion`]: the gold's one
+    /// `Rewards` read (a literal `GoldReward(10, 20)` after a normal fight, the
+    /// encounter's range otherwise), then the fixed potion, with no drop roll
+    /// and no pity move. Returns whether the set has a potion.
+    fn apply_tutorial_gold_and_potion(
+        &mut self,
+        room_type: crate::runstate::RoomType,
+        t: &crate::first_run::TutorialRewards,
+    ) -> bool {
+        let gold = match t.gold {
+            crate::first_run::TutorialGold::Range(low, high) => {
+                Some(self.run_state.rng.rewards.next_int(low, high))
+            }
+            crate::first_run::TutorialGold::Encounter => {
+                self.run_state.roll_encounter_gold(room_type, 1.0)
+            }
+        };
+        if let Some(amount) = gold {
+            self.run_state.gain_reward_gold(amount);
+        }
+        self.run_state.grant_extra_reward_gold();
+        if let Some(kind) = t.potion {
+            let _ = self.run_state.claim_potion_reward(kind);
+        }
+        t.potion.is_some()
     }
 
     /// Blitz only: the `PotionReward` of a won room's replaced reward set

@@ -520,6 +520,9 @@ pub fn initialize_run_setup(rm: &mut sts2_core::run_manager::RunManager) {
         has_double_boss,
         act1,
     );
+    // First run: `ActModel.ApplyDiscoveryOrderModifications` after each act's
+    // rooms (`RunManager.GenerateRooms`); no RNG (sts2_core::first_run).
+    rm.run_state.apply_act_discovery_order();
 
     // (5) Act 1's boss was pinned at construction (before rooms existed);
     // re-derive its identity from the freshly generated boss so the boss FOUGHT

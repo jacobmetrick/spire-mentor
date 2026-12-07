@@ -20,10 +20,9 @@
 //!
 //! ## What this module deliberately skips (parity-grade-but-bounded)
 //!
-//! - **First-run special** (Python `unlock_state.get(NUMBER_OF_RUNS)`
-//!   path forcing `EVENT` for the first 2 unknowns + `MONSTER` for the
-//!   3rd) — `UnlockState` isn't ported. Will rejoin once
-//!   `Player.unlock_state` lands.
+//! - **First-run special**: now in [`crate::first_run`]
+//!   ([`RunState::tutorial_unknown_room`]), read first by
+//!   [`RunState::resolve_unknown_room`].
 //! - **Per-card `modify_unknown_map_point_room_types`** — Python walks
 //!   `player.deck` cards before relics. No card today has that hook in
 //!   the Rust port; relic-side is the only listener that matters at
@@ -263,6 +262,11 @@ impl RunState {
     ///
     /// Bead `sts2-rs-khzyk` (P9.2.f bounded slice).
     pub fn resolve_unknown_room(&mut self, blacklist: BTreeSet<RoomType>) -> RoomType {
+        // First run: the first two `?` are events, the third a fight, before
+        // the blacklist, the hooks or the RNG (`UnknownMapPointOdds.Roll`).
+        if let Some(room) = self.tutorial_unknown_room() {
+            return room;
+        }
         // C# starts from every `_nonEventOdds` key plus Event, Elite
         // included (`UnknownMapPointOdds.Roll`); Elite only lands when a
         // modifier (`DeadlyEvents`) makes its odds non-negative.
