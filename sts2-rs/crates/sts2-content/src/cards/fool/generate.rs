@@ -243,6 +243,8 @@ pub(crate) fn play_the_hermit(state: &mut CombatState, _t: Option<CreatureUid>) 
     if sts2_core::combat_loop::combat_is_ending(state) {
         card_effects::discard_or_exhaust_curses_then_draw(state, &[], draw);
     } else if hand.len() <= 1 {
+        // `FromHand` takes a choice ID before it settles the pick itself (one card or none).
+        state.reserve_choice_id();
         card_effects::discard_or_exhaust_curses_then_draw(state, &hand, draw);
     } else {
         let options: Vec<sts2_core::ChoiceOption> = hand

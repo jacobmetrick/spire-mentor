@@ -35,6 +35,8 @@ pub(crate) fn play_cosmic_indifference(
     }
     // FromSimpleGrid(Discard, prefs(1)) → put chosen card on top of draw.
     if state.player.discard.len() <= 1 {
+        // The game takes a choice ID here (`CardSelectCmd`, after its combat-end guard) though it settles the select itself.
+        state.reserve_choice_id();
         // ≤1 discard card → decomp auto-takes it (count<=MinSelect short-circuit):
         // move the lone card (if any) to draw-top, no choice surfaced.
         if let Some(uid) = state.player.discard.first().copied() {

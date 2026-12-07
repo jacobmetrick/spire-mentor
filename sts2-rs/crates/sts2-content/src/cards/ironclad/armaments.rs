@@ -75,6 +75,10 @@ pub(crate) fn play_armaments(state: &mut CombatState, _t: Option<CreatureUid>) -
     // Base Armaments (decomp `FromHandForUpgrade`):
     //   list.Count <= 1 → auto-pick FirstOrDefault (no prompt);
     //   list.Count >= 2 → open the UpgradeInHand selection.
+    // `FromHandForUpgrade` takes a choice ID whether it asks (two or more upgradable cards, opened below without the
+    // engine's choice funnel) or settles it itself (none or one); the combat-end guard above comes first.
+    state.reserve_choice_id();
+
     if upgradable.len() >= 2 {
         let options: Vec<sts2_core::ChoiceOption> = upgradable
             .iter()

@@ -142,6 +142,9 @@ pub fn load_str(path: &Path, text: &str) -> Result<Tape, String> {
         obj.insert("t".into(), Value::from(tt.as_str()));
         if tt == "Boundary_RunStart" && out.iter().any(|x| t(x) == "Boundary_RunStart") {
             undo_to_save(&mut out, &mut r)?;
+            // The resumed session starts here (the tape's own Session row went with the rows the resume undid):
+            // the game makes new synchronizers, so its choice IDs count from 0 again (`TapeDriver::next_choice_id`).
+            out.push(serde_json::json!({"t": "Session", "s": get(&r, "s").clone(), "floor": get(&r, "floor").clone()}));
             continue;
         }
         out.push(r);

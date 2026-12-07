@@ -32,7 +32,12 @@ pub(crate) fn play_photon_cut(
     // C# `CardSelectCmd.FromHand` early-returns when `CombatManager.IsOverOrEnding`,
     // so a lethal Photon Cut never opens its put-back prompt — combat goes straight
     // to the reward. Without this Rust strands in a phantom `card_select`.
-    if state.player.hand.is_empty() || sts2_core::combat_loop::combat_is_ending(state) {
+    if sts2_core::combat_loop::combat_is_ending(state) {
+        return EffectResult::Resolved;
+    }
+    if state.player.hand.is_empty() {
+        // The game takes a choice ID here (`CardSelectCmd`, after its combat-end guard) though it settles the select itself.
+        state.reserve_choice_id();
         return EffectResult::Resolved;
     }
     // `CardSelectCmd.FromHand` with `CardSelectorPrefs(prompt, 1)` takes the

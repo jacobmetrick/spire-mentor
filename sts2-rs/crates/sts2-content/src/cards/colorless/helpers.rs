@@ -170,6 +170,10 @@ pub(crate) fn move_card_from_draw_to_hand_where(
         .filter(|uid| filter(&state.cards[uid.0.get() as usize - 1]))
         .collect();
     sort_draw_select(state, &mut candidates);
+    // The game takes a choice ID here (`CardSelectCmd`, after its combat-end guard) though it settles the select itself.
+    if candidates.len() <= 1 && !sts2_core::combat_loop::combat_is_ending(state) {
+        state.reserve_choice_id();
+    }
     match candidates.as_slice() {
         [] => {}
         [uid] => {

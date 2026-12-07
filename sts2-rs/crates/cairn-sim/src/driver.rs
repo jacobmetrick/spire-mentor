@@ -1187,6 +1187,13 @@ impl TapeDriver {
             "Action_NetUsePotionAction" => self.on_action_net_use_potion_action(r),
             "Action_NetDiscardPotionGameAction" => self.on_action_net_discard_potion_game_action(r),
             "Choice" => self.on_choice(r),
+            "Session" => {
+                // A resumed session makes new synchronizers (`RunManager.InitializeShared`): the game counts its
+                // choice IDs from 0 again.
+                let reserved = self.rm.combat.as_ref().map_or(0, |c| c.combat_log.choice_ids_reserved);
+                self.choice_base = Some((0, reserved, self.res.floor.clone()));
+                Ok(())
+            }
             "Aux_card_select" => self.on_aux_card_select(r),
             "RewardClaim" => self.on_reward_claim(r),
             "ShopBuy" => self.on_shop_buy(r, false),

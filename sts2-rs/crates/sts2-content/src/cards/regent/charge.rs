@@ -38,6 +38,10 @@ pub(crate) fn play_charge(state: &mut CombatState, _t: Option<CreatureUid>) -> E
     // branch below re-sorts by (Rarity, Id) per C# FromCombatPile.
     let ordered: Vec<sts2_core::CardUid> = state.player.draw.iter().copied().collect();
     if ordered.len() <= 2 {
+        // The game takes a choice ID here (`CardSelectCmd`, after its combat-end guard) though it settles the select itself.
+        if !sts2_core::combat_loop::combat_is_ending(state) {
+            state.reserve_choice_id();
+        }
         // C# fast path: cards.Count <= MinSelect(2) → auto-apply with no
         // prompt. count = min(2, len) covers the 0/1/2-draw edges.
         transform_first_n_to(

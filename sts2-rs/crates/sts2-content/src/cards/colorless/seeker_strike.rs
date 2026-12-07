@@ -62,6 +62,10 @@ pub(crate) fn play_seeker_strike(
     // An empty draw pile is shuffled too: from v0.113 that still reads one
     // `NextUnsignedLong`, which `shuffle_for` handles.
     if shuffled.is_empty() {
+        // The game takes a choice ID here (`CardSelectCmd`, after its combat-end guard) though it settles the select itself.
+        if !sts2_core::combat_loop::combat_is_ending(state) {
+            state.reserve_choice_id();
+        }
         return EffectResult::Resolved;
     }
     // A lethal SeekerStrike ends combat before the draw-pile select: C#
@@ -120,6 +124,8 @@ pub(crate) fn play_seeker_strike(
     // the discard pile instead when the hand already holds 10 cards
     // (CardPileCmd.cs:485-489), which an auto-play from the draw pile reaches.
     if let [uid] = subset.as_slice() {
+        // The game takes a choice ID here (`CardSelectCmd`, after its combat-end guard) though it settles the select itself.
+        state.reserve_choice_id();
         let uid = *uid;
         if let Some(pos) = state.player.draw.iter().position(|&u| u == uid) {
             let card = state.player.draw.remove(pos);

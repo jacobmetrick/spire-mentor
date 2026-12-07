@@ -47,6 +47,10 @@ pub(crate) fn play_true_grit(state: &mut CombatState, _t: Option<CreatureUid>) -
         // RNG (the player picks). No-op on an empty hand (C# `FromHand` →
         // `FirstOrDefault` null → no Exhaust). The block was already gained
         // above, matching C#'s GainBlock-then-FromHand order.
+        if state.player.hand.is_empty() && !sts2_core::combat_loop::combat_is_ending(state) {
+            // The game takes a choice ID here (`CardSelectCmd`, after its combat-end guard) though it settles the select itself.
+            state.reserve_choice_id();
+        }
         if !state.player.hand.is_empty() {
             state.open_hand_choice(sts2_core::PendingChoice {
                 kind: sts2_core::ChoiceKind::ExhaustFromHand,

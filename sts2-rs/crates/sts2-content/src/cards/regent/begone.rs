@@ -29,6 +29,10 @@ pub(crate) fn play_begone(state: &mut CombatState, _t: Option<CreatureUid>) -> E
     // No damage — Begone is a Self-targeted Skill in the C# source.
     // The created MinionStrike is upgraded iff Begone (the resolving card) is.
     let upgraded = sts2_core::card_effects::resolving_card_upgraded(state);
+    // The game takes a choice ID here (`CardSelectCmd`, after its combat-end guard) though it settles the select itself.
+    if state.player.hand.len() <= 1 && !sts2_core::combat_loop::combat_is_ending(state) {
+        state.reserve_choice_id();
+    }
     match state.player.hand.as_slice() {
         // Empty hand → FirstOrDefault() == null → no transform.
         [] => {}

@@ -9823,6 +9823,8 @@ impl CombatState {
             return;
         }
         if self.player.hand.len() <= 1 {
+            // `FromHand` takes a choice ID before its lone-card shortcut.
+            self.reserve_choice_id();
             if let Some(uid) = self.player.hand.first().copied() {
                 self.player.hand.remove(0);
                 self.player.draw.insert(0, uid);
