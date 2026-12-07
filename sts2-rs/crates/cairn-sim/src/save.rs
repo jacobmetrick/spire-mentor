@@ -871,7 +871,9 @@ impl Export {
             return Ok(());
         };
         let rows = &d.j.rows;
-        if row_t(&rows[ri]) != "Boundary_CombatEnd" || rows.get(ri + 1).and_then(|r| as_int(get(r, "s"))) != Some(want) {
+        if row_t(&rows[ri]) != "Boundary_CombatEnd"
+            || rows.get(ri + 1).and_then(|r| as_int(get(r, "s"))) != Some(want)
+        {
             return Ok(());
         }
         let refuse = |ex: &mut Self, why: String| {
@@ -879,15 +881,24 @@ impl Export {
             Err(Stop::Captured)
         };
         let Some(rm) = d.rm.run_at_combat_end() else {
-            return refuse(self, "the engine kept no run at this fight's end (not a won map fight)".into());
+            return refuse(
+                self,
+                "the engine kept no run at this fight's end (not a won map fight)".into(),
+            );
         };
-        let Some(ei) = rows[..ri].iter().rposition(|x| row_t(x) == "Boundary_RoomEnter") else {
+        let Some(ei) = rows[..ri]
+            .iter()
+            .rposition(|x| row_t(x) == "Boundary_RoomEnter")
+        else {
             return refuse(self, "no room entry before the fight's end".into());
         };
         let enter = &rows[ei];
         let floor = as_int(get(enter, "floor")).unwrap_or(0);
         if as_int(get(&rows[ri], "floor")) != Some(floor) {
-            return refuse(self, "the fight's end is not in the room last entered".into());
+            return refuse(
+                self,
+                "the fight's end is not in the room last entered".into(),
+            );
         }
         let Some(dest) = rows[..ei]
             .iter()
@@ -908,7 +919,10 @@ impl Export {
         let (mut save, note) = self.build_from(d, rm, &dest, enter);
         self.target = floor;
         // `build_from` adds the move's destination to the visited points, which the run already holds here.
-        if let Some(c) = save.get_mut("visited_map_coords").and_then(Value::as_array_mut) {
+        if let Some(c) = save
+            .get_mut("visited_map_coords")
+            .and_then(Value::as_array_mut)
+        {
             if c.len() >= 2 && c[c.len() - 1] == c[c.len() - 2] {
                 c.pop();
             }

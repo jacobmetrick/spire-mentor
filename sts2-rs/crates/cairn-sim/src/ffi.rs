@@ -180,7 +180,10 @@ fn fight_end_save(req: &Value) -> Result<Value, String> {
         return Err(why);
     }
     let Some(save) = e.save.take() else {
-        let why = format!("the engine stopped at floor {} before record {record}", py_str(&d.res.floor));
+        let why = format!(
+            "the engine stopped at floor {} before record {record}",
+            py_str(&d.res.floor)
+        );
         return Err(match d.res.divergences.first() {
             Some(x) => format!("{why} ({})", describe(x)),
             None => why,
