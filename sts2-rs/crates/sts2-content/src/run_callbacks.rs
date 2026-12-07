@@ -513,12 +513,15 @@ pub fn initialize_run_setup(rm: &mut sts2_core::run_manager::RunManager) {
     // v0.111.0: encounter retags (decomp SlitheringStranglerNormal.cs:33,
     // SnappingJaxfruitNormal.cs:12) change the no-repeat picks.
     let version = rm.run_state.game_version;
-    rm.run_state.generated_rooms = sts2_core::run_room_gen::generate_all_rooms_in(
+    // The run's locked room-content epochs (`RunState::content_locks`, set
+    // before this): their events and Ancients leave the pools.
+    rm.run_state.generated_rooms = sts2_core::run_room_gen::generate_all_rooms_locked(
         version,
         rm.run_state.game_mode,
         &mut rm.run_state.rng.up_front,
         has_double_boss,
         act1,
+        rm.run_state.content_locks,
     );
     // First run: `ActModel.ApplyDiscoveryOrderModifications` after each act's
     // rooms (`RunManager.GenerateRooms`); no RNG (sts2_core::first_run).

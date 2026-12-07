@@ -1380,10 +1380,15 @@ impl RunManager {
     pub fn with_rolled_act1(self) -> Self {
         // The run's master seed in its game build (GH #788) — for v0.107.1
         // this is `self.seed` as a `uint`, exactly the old `roll_acts(seed)`.
+        // A run whose unlock state lacks `UNDERDOCKS_EPOCH`
+        // (`RunState::content_locks`) has only Overgrowth to roll
+        // (`Underdocks.IsUnlocked`, `Underdocks.cs:111`).
         let acts = crate::act_selection::roll_acts_for(
             self.game_version,
             self.run_state.rng.seed,
-            &crate::act_selection::ActSelectionUnlocks::test_mode_on(true),
+            &crate::act_selection::ActSelectionUnlocks::test_mode_on(
+                !self.run_state.content_locks.underdocks,
+            ),
         );
         self.with_act1(acts[0])
     }
@@ -1458,6 +1463,37 @@ impl RunManager {
         {
             let _ = self.run_state.exit_event_room();
             self.phase = Phase::MapChoice;
+        }
+        self
+    }
+
+    /// Start the run the way the game does when the unlock state lacks
+    /// `NEOW_EPOCH`: no Neow room. C# `RunManager.SetStartedWithNeowFlag`
+    /// stores `StartedWithNeow = false` (`RunManager.cs:645`), the act-1 map's
+    /// starting point becomes a Monster room (`RunManager.cs:894-897`), and
+    /// `EnterAct(0)` enters a `MapRoom` instead of the starting point
+    /// (`RunManager.cs:1467-1470`), so the first move is to the starting
+    /// point itself, a fight against the act's first normal encounter.
+    ///
+    /// Sets [`crate::run_room_gen::ContentLocks::neow`]; chain it instead of
+    /// [`Self::with_neow_start`], after the rooms are generated (whose act-1
+    /// Ancient is then none).
+    ///
+    /// # Panics
+    ///
+    /// If the run has left its initial [`Phase::MapChoice`] or is in combat.
+    #[must_use]
+    pub fn start_without_neow(mut self) -> Self {
+        assert!(
+            self.phase == Phase::MapChoice && self.combat.is_none(),
+            "RunManager::start_without_neow must be chained before the run starts (phase = {:?})",
+            self.phase
+        );
+        self.run_state.content_locks.neow = true;
+        let act = self.run_state.act_index;
+        if let Some(mut map) = self.run_state.current_act_map.take() {
+            self.run_state.mark_no_neow_start(&mut map, act);
+            self.run_state.current_act_map = Some(map);
         }
         self
     }
@@ -3309,6 +3345,14 @@ impl RunManager {
         let Some(act_map) = self.run_state.current_act_map.as_ref() else {
             return Vec::new();
         };
+        // No Neow: the first move is to the starting point itself.
+        if self.run_state.at_no_neow_start() {
+            return act_map
+                .start
+                .map(|s| act_map.point(s).col())
+                .into_iter()
+                .collect();
+        }
         let cur = self.run_state.current_room.and_then(|r| r.map_coord);
         let children: Vec<&crate::map::MapPoint> = match cur {
             Some(coord) => act_map.children_of(coord),
@@ -3443,6 +3487,15 @@ impl RunManager {
                 // boss col for the degenerate single-row map. WingedBoots
                 // does not override the start row (matches C#, whose
                 // override lives only in the `currentPoint != null` path).
+                // No Neow: the starting point itself, a Monster room
+                // (`RunState::at_no_neow_start`).
+                None if self.run_state.at_no_neow_start() => (
+                    act_map
+                        .start
+                        .map(|s| act_map.point(s).clone())
+                        .filter(|p| p.col() == col),
+                    false,
+                ),
                 None => (
                     act_map
                         .start

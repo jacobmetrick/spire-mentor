@@ -39,10 +39,20 @@ fn the_driver_installs_the_tapes_locked_epochs() {
     assert!(!unlocks::any_locked());
     assert!(unlocks::locked_potions().is_empty());
 
-    // An epoch whose effect the engine does not model refuses the tape.
-    let t = tape_with(&["IRONCLAD2_EPOCH", "NEOW_EPOCH"]);
+    // The room-content epochs reach the run: without Neow it starts on the map, one move to the starting point.
+    let t = tape_with(&["IRONCLAD2_EPOCH", "NEOW_EPOCH", "DARV_EPOCH", "EVENT1_EPOCH", "ACT2_B_EPOCH"]);
+    assert_eq!(cairn_sim::seek::why_not(&t), None);
+    let d = cairn_sim::driver::TapeDriver::new(t, false, 0, None).expect("driver");
+    let locks = d.rm.run_state.content_locks;
+    assert!(locks.neow && locks.darv && locks.event1 && !locks.orobas);
+    assert_eq!(d.phase(), "map_choice");
+    let moves: Vec<_> = d.actions().into_iter().filter(|a| a["action"] == "move").collect();
+    assert_eq!(moves.len(), 1, "{moves:?}");
+
+    // An epoch no build has refuses the tape.
+    let t = tape_with(&["IRONCLAD2_EPOCH", "SOME_FUTURE_EPOCH"]);
     assert_eq!(
         cairn_sim::seek::why_not(&t).as_deref(),
-        Some("locked epoch the engine does not model: NEOW_EPOCH")
+        Some("locked epoch the engine does not model: SOME_FUTURE_EPOCH")
     );
 }

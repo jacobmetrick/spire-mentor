@@ -46,6 +46,11 @@ pub struct RunOptions<'a> {
     /// in the run's order. One the engine doesn't model is an error, never
     /// ignored: the run would differ from its first room.
     pub modifiers: &'a [String],
+    /// The epochs the run's unlock state lacks that change its rooms
+    /// (`RunState::content_locks`): Underdocks out of the act-1 roll, events
+    /// and Ancients out of the pools, and with Neow locked a run that starts
+    /// on the map (`neow_start` then ignored). Default: nothing locked.
+    pub content_locks: sts2_core::run_room_gen::ContentLocks,
 }
 
 impl Default for RunOptions<'_> {
@@ -71,6 +76,7 @@ impl Default for RunOptions<'_> {
             mode: None,
             game_mode: None,
             modifiers: &[],
+            content_locks: sts2_core::run_room_gen::ContentLocks::NONE,
         }
     }
 }
@@ -117,7 +123,10 @@ pub fn build_run(o: &RunOptions<'_>) -> Result<(RunManager, i32), String> {
         mode,
         game_mode,
         modifiers,
+        content_locks,
     } = *o;
+    // A run without Neow's epoch has no Neow room (`start_without_neow`).
+    let neow_start = neow_start && !content_locks.neow;
     // GH #981: `mode` names the whole deck-decision bundle at once, so a
     // host cannot turn on three flags and forget the fourth. It and the
     // individual flags are mutually exclusive — mixing them would make
@@ -270,6 +279,8 @@ pub fn build_run(o: &RunOptions<'_>) -> Result<(RunManager, i32), String> {
         .collect::<Result<Vec<_>, String>>()?;
     let mut inner = if modifiers.is_empty() { inner } else { inner.with_modifiers(&modifiers) };
     inner.run_state.character_cards = character_cards;
+    // Before the act-1 roll and the room generation, which read them.
+    inner.run_state.content_locks = content_locks;
     // Bead `sts2-rs-g24zv`: opt-in Neow-start. When `neow_start=True`,
     // the run lands in `Phase::Event` with `current_event=Neow` and
     // the 3-relic offers cached on `run_state.neow_offers`. Required
@@ -348,5 +359,8 @@ pub fn build_run(o: &RunOptions<'_>) -> Result<(RunManager, i32), String> {
     // function so they cannot diverge. See `initialize_run_setup` for the
     // verified `up_front` read order (beads mcesz / 7e04v / jenwp).
     sts2_content::run_callbacks::initialize_run_setup(&mut inner);
+    if content_locks.neow {
+        inner = inner.start_without_neow();
+    }
     Ok((inner, effective_seed))
 }

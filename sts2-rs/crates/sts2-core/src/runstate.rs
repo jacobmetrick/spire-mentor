@@ -2558,6 +2558,10 @@ pub struct RunState {
     /// run. Only [`ActVariant::Overgrowth`] and [`ActVariant::Underdocks`]
     /// are meaningful here — the acts at index 1 and 2 are singletons.
     pub act1: ActVariant,
+    /// The run's locked room-content epochs (Neow, Darv, Orobas, the gated
+    /// events): what `generated_rooms` leaves out, and with Neow locked the
+    /// act-1 start on the map. Default: nothing locked (`UnlockState.all`).
+    pub content_locks: crate::run_room_gen::ContentLocks,
 
     /// The character class for this run. Mirrors Python
     /// `RunState.__init__(character_id="Ironclad")` (the constructor
@@ -2885,6 +2889,7 @@ impl Default for RunState {
             // GH #544: the act-1 variant defaults to the historical
             // single-Act-1 behaviour. `RunManager::with_act1` overrides it.
             act1: ActVariant::Overgrowth,
+            content_locks: crate::run_room_gen::ContentLocks::NONE,
             // Bead `sts2-rs-xbkhd` (P9.3.b): default to Ironclad to
             // match Python's `RunState.__init__(character_id="Ironclad")`.
             // `RunManager::with_ascension` overwrites this with the
@@ -5940,6 +5945,37 @@ impl RunState {
         paid
     }
 
+    /// A run without Neow (its epoch locked, [`Self::content_locks`]) starts
+    /// act 1 on the map, its starting point a Monster room: C#
+    /// `RunManager.GenerateMap` sets `StartingMapPoint.PointType = Monster`
+    /// after the map hooks when `!ExtraFields.StartedWithNeow` and the act
+    /// index is 0 (`RunManager.cs:894-897`; not in Blitz, which builds its
+    /// own map). Any other map is left alone.
+    pub fn mark_no_neow_start(&self, map: &mut crate::map::ActMap, act_index_1_based: u8) {
+        if !self.content_locks.neow || act_index_1_based != 1 || self.game_mode.is_blitz() {
+            return;
+        }
+        if let Some(start) = map.start {
+            map.point_mut(start).point_type = crate::map::MapPointType::Monster;
+        }
+    }
+
+    /// Whether the run is at the start of act 1 without Neow: on the map,
+    /// not yet in a room, with the starting point a Monster room to travel
+    /// to ([`Self::mark_no_neow_start`]). C# `NMapScreen.RecalculateTravelability`
+    /// makes the starting point the only travelable point while no map coord
+    /// is visited (`NMapScreen.cs:950-953`).
+    #[must_use]
+    pub fn at_no_neow_start(&self) -> bool {
+        self.content_locks.neow
+            && self.act_index == 1
+            && self.current_room.and_then(|r| r.map_coord).is_none()
+            && self.current_act_map.as_ref().is_some_and(|m| {
+                m.start
+                    .is_some_and(|s| m.point(s).point_type == crate::map::MapPointType::Monster)
+            })
+    }
+
     /// Immediate-regen primitive for the current act's map. Mirrors
     /// Python `RunState.generate_map(self)` at
     /// `sts2-rl-agent@01c094d:sts2_env/run/run_state.py:1547-1575`:
@@ -5992,6 +6028,7 @@ impl RunState {
             )
         };
         self.modify_generated_map(&mut act_map, act_idx_1_based);
+        self.mark_no_neow_start(&mut act_map, act_idx_1_based);
         // A10 DoubleBoss: the FINAL act carries a second boss node directly
         // above the boss (C# threads `runState.Act.HasSecondBoss` into the
         // `StandardActMap` ctor, `StandardActMap.cs:96`; only the last act

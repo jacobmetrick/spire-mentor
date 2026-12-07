@@ -70,6 +70,113 @@ impl AncientId {
     }
 }
 
+/// The timeline epochs a run's unlock state lacks that change which rooms it
+/// generates (C# `UnlockState.IsEpochRevealed`; spgn-spec header key 104).
+/// The default locks nothing, which is `UnlockState.all`, so every run built
+/// without one is generated as before. The same in v0.111.0, v0.113.1 and
+/// v0.114.0; v0.107.1 is assumed to match (no build of it to check).
+///
+/// - `NEOW_EPOCH`: `Overgrowth`/`Underdocks.GetUnlockedAncients` drop Neow
+///   (`Overgrowth.cs:103`, `Underdocks.cs:98`), so act 1 has no Ancient, and
+///   `RunManager.SetStartedWithNeowFlag` (`RunManager.cs:645`) starts the run
+///   on the map instead ([`crate::run_manager::RunManager::start_without_neow`]).
+/// - `UNDERDOCKS_EPOCH`: `Underdocks.IsUnlocked` (`Underdocks.cs:111`), so
+///   `ActModel.GetRandomList` picks Overgrowth ([`crate::act_selection`]).
+/// - `DARV_EPOCH`: `UnlockState.SharedAncients` drops Darv
+///   (`UnlockState.cs:94`); `RunManager.GenerateRooms` then shuffles and
+///   shares out an empty list (`RunManager.cs:810-816`).
+/// - `OROBAS_EPOCH`: `Hive.GetUnlockedAncients` drops Orobas (`Hive.cs:101`).
+/// - `EVENT1/2/3_EPOCH`: `ActModel.GenerateRooms` removes the epoch's
+///   `Events` (TrashHeap, Reflections, ColorfulPhilosophers) from the act's
+///   event list before the shuffle (`ActModel.cs:344-355`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[allow(clippy::struct_excessive_bools)] // one flag per epoch
+pub struct ContentLocks {
+    pub neow: bool,
+    pub underdocks: bool,
+    pub darv: bool,
+    pub orobas: bool,
+    pub event1: bool,
+    pub event2: bool,
+    pub event3: bool,
+}
+
+impl ContentLocks {
+    /// Nothing locked (`UnlockState.all`).
+    pub const NONE: Self = Self {
+        neow: false,
+        underdocks: false,
+        darv: false,
+        orobas: false,
+        event1: false,
+        event2: false,
+        event3: false,
+    };
+
+    /// The C# epoch ids (`<Name>Epoch.Id`) this type models.
+    pub const EPOCH_IDS: [&'static str; 7] = [
+        "NEOW_EPOCH",
+        "UNDERDOCKS_EPOCH",
+        "DARV_EPOCH",
+        "OROBAS_EPOCH",
+        "EVENT1_EPOCH",
+        "EVENT2_EPOCH",
+        "EVENT3_EPOCH",
+    ];
+
+    /// Whether `id` is one of [`Self::EPOCH_IDS`] (case-insensitive).
+    #[must_use]
+    pub fn models(id: &str) -> bool {
+        Self::EPOCH_IDS.iter().any(|e| e.eq_ignore_ascii_case(id))
+    }
+
+    /// The locks for the locked epoch ids `ids`; ids this type does not
+    /// model are ignored.
+    #[must_use]
+    pub fn from_locked_ids<'a>(ids: impl IntoIterator<Item = &'a str>) -> Self {
+        let mut l = Self::NONE;
+        for id in ids {
+            let flag = match id.to_ascii_uppercase().as_str() {
+                "NEOW_EPOCH" => &mut l.neow,
+                "UNDERDOCKS_EPOCH" => &mut l.underdocks,
+                "DARV_EPOCH" => &mut l.darv,
+                "OROBAS_EPOCH" => &mut l.orobas,
+                "EVENT1_EPOCH" => &mut l.event1,
+                "EVENT2_EPOCH" => &mut l.event2,
+                "EVENT3_EPOCH" => &mut l.event3,
+                _ => continue,
+            };
+            *flag = true;
+        }
+        l
+    }
+
+    /// The events the locked `Event<N>Epoch`s remove (C# `Event1Epoch.Events`
+    /// etc., one each in every build).
+    #[must_use]
+    pub fn locked_events(self) -> Vec<&'static str> {
+        [
+            (self.event1, "TrashHeap"),
+            (self.event2, "Reflections"),
+            (self.event3, "ColorfulPhilosophers"),
+        ]
+        .into_iter()
+        .filter_map(|(locked, e)| locked.then_some(e))
+        .collect()
+    }
+
+    /// Whether an Ancient is in the unlocked pools.
+    #[must_use]
+    pub const fn ancient_unlocked(self, a: AncientId) -> bool {
+        !matches!(
+            (a, self.neow, self.darv, self.orobas),
+            (AncientId::Neow, true, _, _)
+                | (AncientId::Darv, _, true, _)
+                | (AncientId::Orobas, _, _, true)
+        )
+    }
+}
+
 /// Act 1 (Overgrowth) `AllAncients` (`Overgrowth.cs:26`): `[Neow]`.
 const ACT1_ANCIENTS: &[AncientId] = &[AncientId::Neow];
 /// Act 2 (Hive) `AllAncients` (`Hive.cs:24-28`), C# declaration order.
@@ -695,6 +802,7 @@ fn generate_act_rooms(
     subset_ancients: usize,
     version: crate::GameVersion,
     mode: crate::GameMode,
+    locks: ContentLocks,
 ) -> GeneratedActRooms {
     let enc = act.encounters;
     // `int num = isBlitz ? 1 : NumberOfWeakEncounters` (ActModel.cs:339).
@@ -705,10 +813,14 @@ fn generate_act_rooms(
     // `UnlockState.all`). The shuffle both drives the `up_front` cursor AND yields
     // the C#-faithful `RoomSet.events` identity order. Bead `sts2-rs-1hiht`.
     let (own_events, shared_events) = event_pools_for(act, version);
+    // The locked `Event<N>Epoch`s' events leave the list before the shuffle
+    // (`ActModel.cs:344-355`), one read fewer each.
+    let locked_events = locks.locked_events();
     let mut events_shuffled: Vec<&'static str> = own_events
         .iter()
         .copied()
         .chain(shared_events.iter().copied())
+        .filter(|e| !locked_events.contains(e))
         .collect();
     rng.shuffle_for(version, &mut events_shuffled);
 
@@ -780,7 +892,15 @@ fn generate_act_rooms(
     // of the shared subset (`[Darv]`, distributed across acts 2/3). One read
     // (`NextItem` = `NextInt(0, count - 1)`), identical to the prior
     // count-only consumption — capturing the identity is read-neutral.
-    let mut ancient_pool: Vec<AncientId> = act.own_ancients.to_vec();
+    // `GetUnlockedAncients` drops a locked Neow / Orobas; with Neow locked
+    // act 1's pool is empty and `NextItem` returns null without a read
+    // (`Rng.cs:300-310`).
+    let mut ancient_pool: Vec<AncientId> = act
+        .own_ancients
+        .iter()
+        .copied()
+        .filter(|a| locks.ancient_unlocked(*a))
+        .collect();
     ancient_pool.extend(std::iter::repeat_n(SHARED_ANCIENT, subset_ancients));
     let ancient = if ancient_pool.is_empty() {
         None
@@ -870,13 +990,38 @@ pub fn generate_all_rooms_in(
     has_double_boss: bool,
     act1: ActVariant,
 ) -> Vec<GeneratedActRooms> {
+    generate_all_rooms_locked(
+        version,
+        mode,
+        up_front,
+        has_double_boss,
+        act1,
+        ContentLocks::NONE,
+    )
+}
+
+/// [`generate_all_rooms_in`] for a run whose unlock state lacks the epochs
+/// `locks` names ([`ContentLocks`]): fewer events and Ancients in the pools.
+/// `locks.underdocks` is not read here: it decides `act1`.
+#[must_use]
+pub fn generate_all_rooms_locked(
+    version: crate::GameVersion,
+    mode: crate::GameMode,
+    up_front: &mut Rng,
+    has_double_boss: bool,
+    act1: ActVariant,
+    locks: ContentLocks,
+) -> Vec<GeneratedActRooms> {
     let acts = acts_for(act1);
-    // (1) SharedAncients.UnstableShuffle — 1 element ([Darv]): 0 reads before
-    // v0.113.0; from v0.113.0 the shuffle seeds its child Rng with one
-    // `NextUnsignedLong` whatever the length (`ListExtensions.cs:45-47`). Then
-    // (2) distribute the subset among acts 2,3 (`Acts.Skip(1)`).
-    up_front.shuffle_for(version, &mut [()]);
-    let mut remaining_shared_ancients: i32 = 1;
+    // (1) SharedAncients.UnstableShuffle — [Darv], or nothing with Darv's
+    // epoch locked (`UnlockState.cs:94`): 0 reads before v0.113.0; from
+    // v0.113.0 the shuffle seeds its child Rng with one `NextUnsignedLong`
+    // whatever the length (`ListExtensions.cs:45-47`). Then (2) distribute
+    // the subset among acts 2,3 (`Acts.Skip(1)`): `NextInt(list.Count + 1)`
+    // reads once per act, an empty list included (`RunManager.cs:811-816`).
+    let shared_ancients = usize::from(locks.ancient_unlocked(SHARED_ANCIENT));
+    up_front.shuffle_for(version, &mut vec![(); shared_ancients]);
+    let mut remaining_shared_ancients: i32 = shared_ancients as i32;
     let mut subset = [0usize; 3]; // index by act (0-based); act 0 gets none.
     for act_subset in subset.iter_mut().skip(1) {
         let count = up_front.next_int_exclusive(0, remaining_shared_ancients + 1);
@@ -886,7 +1031,7 @@ pub fn generate_all_rooms_in(
 
     (0..3)
         .map(|i| {
-            let mut rooms = generate_act_rooms(up_front, acts[i], subset[i], version, mode);
+            let mut rooms = generate_act_rooms(up_front, acts[i], subset[i], version, mode, locks);
             // `ActModel.ApplyDiscoveryOrderModifications` (`RunManager.GenerateRooms`, before the
             // second boss): the act's first discovery-order boss the run has not seen. No RNG.
             if let Some(boss) = first_unseen_boss(acts[i]) {
@@ -976,8 +1121,14 @@ impl crate::runstate::RunState {
             return;
         }
         let mut r = self.rng.up_front.clone();
-        let fresh =
-            generate_all_rooms_for(self.game_version, &mut r, self.has_double_boss, self.act1);
+        let fresh = generate_all_rooms_locked(
+            self.game_version,
+            crate::GameMode::Standard,
+            &mut r,
+            self.has_double_boss,
+            self.act1,
+            self.content_locks,
+        );
         let cur = usize::from(self.act_index.max(1)) - 1;
         let m = self.monster_combats_this_act as usize;
         let e = self.elite_combats_this_act as usize;
@@ -1598,5 +1749,289 @@ mod tests {
         }
         assert!(adj_new < adj_old, "old {adj_old} new {adj_new}");
         assert!(changed, "the retag must change some act-1 rolls");
+    }
+
+    /// Every rule `ContentLocks` models is the decomp's, in every build on
+    /// disk (`STS2_DECOMP_ROOT/<build>`): which epoch gates which event or
+    /// Ancient, that Underdocks' unlock and the no-Neow start read their
+    /// epochs, and that no game code reads `ACT2_B_EPOCH` / `ACT3_B_EPOCH`
+    /// (cairn-sim treats those as gating nothing).
+    #[test]
+    fn content_locks_match_the_decomp_in_every_build() {
+        fn read(root: &std::path::Path, rel: &str) -> String {
+            std::fs::read_to_string(root.join(rel)).unwrap_or_else(|e| panic!("{rel}: {e}"))
+        }
+        fn revealed(src: &str) -> Vec<&str> {
+            src.match_indices("IsEpochRevealed<")
+                .map(|(i, _)| {
+                    let rest = &src[i + "IsEpochRevealed<".len()..];
+                    &rest[..rest.find('>').expect(">")]
+                })
+                .collect()
+        }
+        let root = std::env::var_os("STS2_DECOMP_ROOT").map_or_else(
+            || {
+                std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                    .join("../../../sts2-wiki/decompiled")
+            },
+            std::path::PathBuf::from,
+        );
+        let mut checked = 0;
+        for dir in ["v0.107.1", "v0.111.0", "v0.113.1", "v0.114.0"] {
+            let b = root.join(dir);
+            if !b.join("MegaCrit.Sts2.Core.Timeline.Epochs/Event1Epoch.cs").is_file() {
+                eprintln!("skipping {dir}: no decompiled epochs at {}", b.display());
+                continue;
+            }
+            checked += 1;
+            // `Event<N>Epoch.Events`, one event each.
+            for (n, flag) in [
+                (
+                    1,
+                    ContentLocks {
+                        event1: true,
+                        ..ContentLocks::NONE
+                    },
+                ),
+                (
+                    2,
+                    ContentLocks {
+                        event2: true,
+                        ..ContentLocks::NONE
+                    },
+                ),
+                (
+                    3,
+                    ContentLocks {
+                        event3: true,
+                        ..ContentLocks::NONE
+                    },
+                ),
+            ] {
+                let src = read(&b, &format!("MegaCrit.Sts2.Core.Timeline.Epochs/Event{n}Epoch.cs"));
+                let events: Vec<&str> = src
+                    .match_indices("ModelDb.Event<")
+                    .map(|(i, _)| {
+                        let rest = &src[i + "ModelDb.Event<".len()..];
+                        &rest[..rest.find('>').expect(">")]
+                    })
+                    .collect();
+                assert_eq!(events, flag.locked_events(), "{dir} Event{n}Epoch.Events");
+            }
+            // `ActModel.GenerateRooms` filters on exactly the three event epochs.
+            let act_model = read(&b, "MegaCrit.Sts2.Core.Models/ActModel.cs");
+            assert_eq!(
+                revealed(&act_model),
+                ["Event1Epoch", "Event2Epoch", "Event3Epoch"],
+                "{dir} ActModel"
+            );
+            // The acts: Neow out of act 1's Ancients, Orobas out of act 2's,
+            // Underdocks' unlock; Glory gates nothing.
+            let acts = "MegaCrit.Sts2.Core.Models.Acts";
+            for (class, want, ancient) in [
+                ("Overgrowth", vec!["NeowEpoch"], Some("Neow")),
+                ("Underdocks", vec!["NeowEpoch", "UnderdocksEpoch"], Some("Neow")),
+                ("Hive", vec!["OrobasEpoch"], Some("Orobas")),
+                ("Glory", vec![], None),
+            ] {
+                let src = read(&b, &format!("{acts}/{class}.cs"));
+                assert_eq!(revealed(&src), want, "{dir} {class}");
+                if let Some(a) = ancient {
+                    assert!(
+                        src.contains(&format!("list.Remove(ModelDb.AncientEvent<{a}>())")),
+                        "{dir} {class} drops {a}"
+                    );
+                }
+            }
+            assert!(read(&b, &format!("{acts}/Underdocks.cs"))
+                .contains("return unlockState.IsEpochRevealed<UnderdocksEpoch>();"));
+            // `UnlockState.SharedAncients` drops Darv.
+            let unlock = read(&b, "MegaCrit.Sts2.Core.Unlocks/UnlockState.cs");
+            assert!(
+                unlock.contains("IsEpochRevealed<DarvEpoch>()")
+                    && unlock.contains("list.Remove(ModelDb.AncientEvent<Darv>())"),
+                "{dir} UnlockState.SharedAncients"
+            );
+            // The no-Neow start (`RunManager::start_without_neow`).
+            let rm = read(&b, "MegaCrit.Sts2.Core.Runs/RunManager.cs");
+            for needle in [
+                "StartedWithNeow = State.UnlockState.IsEpochRevealed<NeowEpoch>();",
+                "if (!State.ExtraFields.StartedWithNeow && State.CurrentActIndex == 0)",
+                "map.StartingMapPoint.PointType = MapPointType.Monster;",
+                "State.UnlockState.SharedAncients.ToList().UnstableShuffle(State.Rng.UpFront)",
+            ] {
+                assert!(rm.contains(needle), "{dir} RunManager: {needle}");
+            }
+            // The B acts' epochs only queue an unlock text, and the act
+            // choice, room generation and run start above never read them.
+            // (A grep of the whole v0.114.0 decomp finds no
+            // `IsEpochRevealed<Act2BEpoch>` / `<Act3BEpoch>` either; reading
+            // every file is too slow for a unit test.)
+            for e in ["Act2BEpoch", "Act3BEpoch"] {
+                let src = read(&b, &format!("MegaCrit.Sts2.Core.Timeline.Epochs/{e}.cs"));
+                assert!(
+                    src.contains("QueueMiscUnlock") && revealed(&src).is_empty(),
+                    "{dir} {e}"
+                );
+                for gameplay in [&act_model, &unlock, &rm] {
+                    assert!(!gameplay.contains(e), "{dir}: {e} read");
+                }
+                for class in ["Overgrowth", "Underdocks", "Hive", "Glory"] {
+                    assert!(!read(&b, &format!("{acts}/{class}.cs")).contains(e), "{dir} {class}: {e}");
+                }
+            }
+        }
+        if checked == 0 {
+            eprintln!("skipping: no decompiled epochs (set STS2_DECOMP_ROOT)");
+        }
+    }
+
+    const ALL_CONTENT_LOCKED: ContentLocks = ContentLocks {
+        neow: true,
+        underdocks: true,
+        darv: true,
+        orobas: true,
+        event1: true,
+        event2: true,
+        event3: true,
+    };
+
+    #[test]
+    fn content_lock_ids_round_trip() {
+        assert_eq!(
+            ContentLocks::from_locked_ids(ContentLocks::EPOCH_IDS),
+            ALL_CONTENT_LOCKED
+        );
+        assert_eq!(
+            ContentLocks::from_locked_ids(["IRONCLAD2_EPOCH", "ACT2_B_EPOCH"]),
+            ContentLocks::NONE
+        );
+        assert!(ContentLocks::models("darv_epoch") && !ContentLocks::models("ACT2_B_EPOCH"));
+        assert_eq!(ContentLocks::default(), ContentLocks::NONE);
+    }
+
+    /// Nothing locked is the generator as it was.
+    #[test]
+    fn no_content_lock_changes_nothing() {
+        for v in [crate::GameVersion::V0_111_0, crate::GameVersion::V0_114_0] {
+            for act1 in [ActVariant::Overgrowth, ActVariant::Underdocks] {
+                let mut a = Rng::with_name(777, "up_front");
+                let mut b = Rng::with_name(777, "up_front");
+                let mode = crate::GameMode::Standard;
+                assert_eq!(
+                    generate_all_rooms_in(v, mode, &mut a, true, act1),
+                    generate_all_rooms_locked(v, mode, &mut b, true, act1, ContentLocks::NONE)
+                );
+                assert_eq!(a.counter(), b.counter());
+            }
+        }
+    }
+
+    /// `ActModel.GenerateRooms` (`ActModel.cs:344-355`) removes TrashHeap
+    /// (Underdocks), ColorfulPhilosophers (Hive) and Reflections (Glory)
+    /// before the shuffle. Before v0.113.0 the shuffle reads the parent
+    /// stream once per remaining item, so each removal moves the rest of the
+    /// rooms; from v0.113.0 it reads one seed whatever the length, so the
+    /// rest of the rooms stay put.
+    #[test]
+    fn locked_events_leave_the_pools_before_the_shuffle() {
+        let events = ContentLocks {
+            event1: true,
+            event2: true,
+            event3: true,
+            ..ContentLocks::NONE
+        };
+        let gone = ["TrashHeap", "Reflections", "ColorfulPhilosophers"];
+        let mode = crate::GameMode::Standard;
+        for (v, same_stream) in [
+            (crate::GameVersion::V0_111_0, false),
+            (crate::GameVersion::V0_114_0, true),
+        ] {
+            let mut a = Rng::with_name(4242, "up_front");
+            let all = generate_all_rooms_in(v, mode, &mut a, false, ActVariant::Underdocks);
+            let mut b = Rng::with_name(4242, "up_front");
+            let locked =
+                generate_all_rooms_locked(v, mode, &mut b, false, ActVariant::Underdocks, events);
+            for (i, (x, y)) in all.iter().zip(&locked).enumerate() {
+                assert_eq!(y.events_shuffled.len() + 1, x.events_shuffled.len(), "{v} act {i}");
+                assert!(gone.iter().all(|e| !y.events_shuffled.contains(e)), "{v} act {i}");
+                let mut kept: Vec<_> = x
+                    .events_shuffled
+                    .iter()
+                    .filter(|e| !gone.contains(e))
+                    .collect();
+                let mut have: Vec<_> = y.events_shuffled.iter().collect();
+                kept.sort();
+                have.sort();
+                assert_eq!(kept, have, "{v} act {i}: only the gated event leaves");
+            }
+            let rest = |r: &[GeneratedActRooms]| -> Vec<_> {
+                r.iter()
+                    .map(|x| (x.normal_encounters.clone(), x.elite_encounters.clone(), x.boss_id, x.ancient))
+                    .collect()
+            };
+            assert_eq!(rest(&all) == rest(&locked), same_stream, "{v}");
+            assert_eq!(a.counter() == b.counter(), same_stream, "{v}");
+        }
+    }
+
+    /// Neow (`Overgrowth`/`Underdocks.GetUnlockedAncients`), Orobas
+    /// (`Hive.GetUnlockedAncients`) and Darv (`UnlockState.SharedAncients`)
+    /// leave the Ancient pools. An empty act-1 pool picks nothing without a
+    /// read (`Rng.NextItem`), so acts 2 and 3 move; Darv's empty shared list
+    /// still costs its shuffle seed (v0.113.0+) and one `NextInt(1)` per
+    /// later act, and a smaller pool still one pick, so nothing else moves.
+    #[test]
+    fn locked_ancients_leave_the_pools() {
+        let mode = crate::GameMode::Standard;
+        let v = crate::GameVersion::V0_114_0;
+        let (mut darv, mut orobas, mut moved) = (0, 0, 0);
+        let encounters = |r: &[GeneratedActRooms]| -> Vec<_> {
+            r.iter()
+                .map(|x| (x.normal_encounters.clone(), x.elite_encounters.clone(), x.boss_id))
+                .collect()
+        };
+        for seed in 0..200 {
+            let gen = |locks| {
+                let mut r = Rng::with_name(seed, "up_front");
+                let rooms = generate_all_rooms_locked(v, mode, &mut r, false, ActVariant::Overgrowth, locks);
+                (rooms, r.counter())
+            };
+            let (all, n_all) = gen(ContentLocks::NONE);
+            darv += all.iter().filter(|r| r.ancient == Some(AncientId::Darv)).count();
+            orobas += usize::from(all[1].ancient == Some(AncientId::Orobas));
+            assert_eq!(all[0].ancient, Some(AncientId::Neow));
+
+            let (no_neow, n) = gen(ContentLocks {
+                neow: true,
+                ..ContentLocks::NONE
+            });
+            assert_eq!(no_neow[0].ancient, None, "seed {seed}");
+            assert_eq!(
+                encounters(&no_neow)[0],
+                encounters(&all)[0],
+                "seed {seed}: act 1's pick is its last read"
+            );
+            moved += usize::from(encounters(&no_neow)[1..] != encounters(&all)[1..] || n != n_all);
+
+            let (no_darv, n) = gen(ContentLocks {
+                darv: true,
+                ..ContentLocks::NONE
+            });
+            assert_eq!(n, n_all, "seed {seed}: the same reads");
+            assert_eq!(encounters(&no_darv), encounters(&all), "seed {seed}");
+            assert!(no_darv.iter().all(|r| r.ancient != Some(AncientId::Darv)));
+            assert!(no_darv[1].ancient.is_some() && no_darv[2].ancient.is_some());
+
+            let (no_orobas, n) = gen(ContentLocks {
+                orobas: true,
+                ..ContentLocks::NONE
+            });
+            assert_eq!(n, n_all, "seed {seed}: the same reads");
+            assert_eq!(encounters(&no_orobas), encounters(&all), "seed {seed}");
+            assert!(no_orobas[1].ancient.is_some_and(|a| a != AncientId::Orobas));
+        }
+        assert!(darv > 0 && orobas > 0, "the unlocked pools offer both");
+        assert!(moved > 100, "no Neow pick moves acts 2-3 ({moved}/200)");
     }
 }

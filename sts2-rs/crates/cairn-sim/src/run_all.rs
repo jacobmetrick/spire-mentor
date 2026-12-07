@@ -145,15 +145,38 @@ pub fn modelled_locked_epochs(
         .collect()
 }
 
+/// Whether a locked epoch gates nothing in any build the engine plays: `ACT2_B_EPOCH` and `ACT3_B_EPOCH` only queue
+/// an unlock text (`Act2BEpoch.QueueUnlocks`, `Act3BEpoch.QueueUnlocks`); no `IsEpochRevealed` reads them in v0.111.0,
+/// v0.113.1 or v0.114.0, and the acts have no B variant.
+fn gates_nothing(id: &str) -> bool {
+    matches!(id, "ACT2_B_EPOCH" | "ACT3_B_EPOCH")
+}
+
+/// The tape's locked epochs that change its rooms (header key 104): Neow's, Underdocks', Darv's, Orobas' and the
+/// events' ([`sts2_core::run_room_gen::ContentLocks`]).
+#[must_use]
+pub fn content_locks(h: &Value) -> sts2_core::run_room_gen::ContentLocks {
+    let ids: Vec<String> = crate::py::items(get(h, "locked_epochs"))
+        .iter()
+        .map(py_str)
+        .collect();
+    sts2_core::run_room_gen::ContentLocks::from_locked_ids(ids.iter().map(String::as_str))
+}
+
 /// The tape's locked epochs whose effect on the run the engine does not model: not a pool epoch
-/// ([`modelled_locked_epochs`]) and not one that only gates a start-screen choice. Neow's, the other acts', the
-/// Ancients' and the events' epochs change which rooms and offers the run has.
+/// ([`modelled_locked_epochs`]), not a room-content one ([`content_locks`]), and not one that only gates a
+/// start-screen choice or nothing at all.
 #[must_use]
 pub fn unmodelled_locked_epochs(h: &Value) -> Vec<String> {
     crate::py::items(get(h, "locked_epochs"))
         .iter()
         .map(py_str)
-        .filter(|e| sts2_content::unlocks::Epoch::from_id(e).is_none() && !gates_start_choice(e))
+        .filter(|e| {
+            sts2_content::unlocks::Epoch::from_id(e).is_none()
+                && !sts2_core::run_room_gen::ContentLocks::models(e)
+                && !gates_start_choice(e)
+                && !gates_nothing(e)
+        })
         .collect()
 }
 
@@ -414,10 +437,43 @@ mod tests {
             modelled_locked_epochs(&ep, sts2_core::GameVersion::V0_114_0).len(),
             3
         );
-        ep["locked_epochs"] = json!(["IRONCLAD2_EPOCH", "NEOW_EPOCH", "UNDERDOCKS_EPOCH"]);
+        // Room-content epochs are modelled; the B acts' gate nothing; an epoch no build has refuses.
+        ep["locked_epochs"] = json!([
+            "IRONCLAD2_EPOCH",
+            "NEOW_EPOCH",
+            "UNDERDOCKS_EPOCH",
+            "DARV_EPOCH",
+            "OROBAS_EPOCH",
+            "EVENT1_EPOCH",
+            "EVENT2_EPOCH",
+            "EVENT3_EPOCH",
+            "ACT2_B_EPOCH",
+            "ACT3_B_EPOCH"
+        ]);
+        assert_eq!(why_not(&ep), None);
+        assert_eq!(
+            content_locks(&ep),
+            sts2_core::run_room_gen::ContentLocks {
+                neow: true,
+                underdocks: true,
+                darv: true,
+                orobas: true,
+                event1: true,
+                event2: true,
+                event3: true,
+            }
+        );
+        ep["locked_epochs"] = json!(["EVENT2_EPOCH", "ACT4_EPOCH", "WHATEVER_EPOCH"]);
         assert_eq!(
             why_not(&ep).as_deref(),
-            Some("locked epochs the engine does not model: NEOW_EPOCH, UNDERDOCKS_EPOCH")
+            Some("locked epochs the engine does not model: ACT4_EPOCH, WHATEVER_EPOCH")
+        );
+        assert_eq!(
+            content_locks(&ep),
+            sts2_core::run_room_gen::ContentLocks {
+                event2: true,
+                ..sts2_core::run_room_gen::ContentLocks::NONE
+            }
         );
         // The Fool's epochs are not in builds before v0.113.0.
         ep["locked_epochs"] = json!(["FOOL2_EPOCH"]);

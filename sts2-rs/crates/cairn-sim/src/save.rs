@@ -1352,7 +1352,8 @@ impl Export {
             "acts": acts, "ascension": get(hdr, "ascension"), "current_act_index": act_index,
             "events_seen": items(get(&p, "visited_event_ids")).iter()
                 .map(|e| json!(format!("EVENT.{}", snake(&py_str(e))))).collect::<Vec<_>>(),
-            "extra_fields": {"started_with_neow": true},
+            // C# `ExtraRunFields.StartedWithNeow`: false when the run's unlock state lacks Neow's epoch.
+            "extra_fields": {"started_with_neow": !rm.run_state.content_locks.neow},
             "game_mode": get(hdr, "game_mode"),
             // Modifiers outside a daily come from the custom-run screen (NCustomRunScreen: isCustomGame: true).
             "is_custom_game": !mods.is_empty() && !truthy(get(hdr, "daily")),

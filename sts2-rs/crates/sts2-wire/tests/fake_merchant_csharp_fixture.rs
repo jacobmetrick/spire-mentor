@@ -99,6 +99,7 @@ fn at_the_fake_merchant(seed: &str, version: &str) -> RunManager {
         mode: None,
         game_mode: None,
         modifiers: &[],
+        content_locks: sts2_core::run_room_gen::ContentLocks::NONE,
     })
     .expect("builds");
     for _ in 0..50 {

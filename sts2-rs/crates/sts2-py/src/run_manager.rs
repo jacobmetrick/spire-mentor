@@ -208,6 +208,7 @@ impl PyRunManager {
                 mode,
                 game_mode,
                 modifiers: &modifiers,
+                content_locks: sts2_core::run_room_gen::ContentLocks::NONE,
             })
             .map_err(PyValueError::new_err)?;
         Ok(Self {
