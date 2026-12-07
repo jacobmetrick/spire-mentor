@@ -12,7 +12,10 @@ use crate::tape::game_mode_name;
 /// [`sts2_core::modifiers::Modifier::ALL`].
 #[must_use]
 pub fn modelled_modifiers() -> Vec<&'static str> {
-    sts2_core::modifiers::Modifier::ALL.iter().map(|m| m.id()).collect()
+    sts2_core::modifiers::Modifier::ALL
+        .iter()
+        .map(|m| m.id())
+        .collect()
 }
 
 /// The run's modifiers that are not the base game's: `Modifier::ALL` is every `Models.Modifiers` model of the game
@@ -165,6 +168,43 @@ pub fn locked_epochs(h: &Value) -> Option<String> {
             locked.join(", ")
         )
     })
+}
+
+/// Whether the run was a custom run: tape-convert's `custom_game` (run params key 7, Cairn E8), or on v0.111 the
+/// game mode `Custom`. A tape that does not say (Spirebird's) counts as custom when it has modifiers and is not a
+/// daily: a standard run has none.
+fn custom_game(h: &Value) -> bool {
+    match get(h, "custom_game") {
+        Value::Bool(b) => *b,
+        _ => {
+            game_mode_name(get(h, "build").as_str(), get(h, "game_mode")) == Some("custom")
+                || (!crate::py::items(get(h, "modifiers")).is_empty() && !truthy(get(h, "daily")))
+        }
+    }
+}
+
+/// The encounters the run's boss discovery order treats as unseen: header key 105 (tape-convert's
+/// `unseen_encounters`, the run's merged unlock state, which is what the game reads), as `UPPER_SNAKE` entries, in
+/// a standard, non-custom run; empty otherwise. C# `RunManager.GenerateRooms` calls
+/// `ActModel.ApplyDiscoveryOrderModifications(RunState.UnlockState)` only when `ShouldApplyTutorialModifications`
+/// (standard mode, not custom), and it puts each act's first `BossDiscoveryOrder` boss the state has not seen in the
+/// act's boss room ([`sts2_core::run_room_gen::with_unseen_encounters`]). That is the game's only read of seen
+/// encounters (v0.111.0 to v0.114.0); the Overgrowth first-run room order is keyed on the number of runs instead
+/// ([`first_run`]).
+#[must_use]
+pub fn discovery_unseen_encounters(h: &Value) -> Vec<String> {
+    if game_mode_name(get(h, "build").as_str(), get(h, "game_mode")) != Some("standard")
+        || custom_game(h)
+    {
+        return Vec::new();
+    }
+    crate::py::items(get(h, "unseen_encounters"))
+        .iter()
+        .map(|e| {
+            let e = py_str(e);
+            e.strip_prefix("ENCOUNTER.").unwrap_or(&e).to_owned()
+        })
+        .collect()
 }
 
 /// `tape_run_all.why_not`: why a tape can't be replayed, or None.
@@ -418,6 +458,37 @@ mod tests {
         assert_eq!(
             why_not(&recs).as_deref(),
             Some("modded run (3 mod state or mod choice records)")
+        );
+    }
+
+    #[test]
+    fn unseen_encounters_apply_in_standard_non_custom_runs() {
+        let h = json!({"build": "v0.114.0", "game_mode": 1, "modifiers": [],
+                       "unseen_encounters": ["ENCOUNTER.VANTOM_BOSS", "ENCOUNTER.NIBBITS_WEAK"]});
+        assert_eq!(
+            discovery_unseen_encounters(&h),
+            ["VANTOM_BOSS", "NIBBITS_WEAK"]
+        );
+        let mut custom = h.clone();
+        custom["custom_game"] = json!(true);
+        assert!(discovery_unseen_encounters(&custom).is_empty());
+        let mut unsaid = h.clone();
+        unsaid["modifiers"] = json!(["MODIFIER.TERMINAL"]);
+        assert!(
+            discovery_unseen_encounters(&unsaid).is_empty(),
+            "modifiers, no flag: custom"
+        );
+        unsaid["custom_game"] = json!(false);
+        assert_eq!(discovery_unseen_encounters(&unsaid).len(), 2);
+        let mut daily = h.clone();
+        daily["game_mode"] = json!(2);
+        assert!(discovery_unseen_encounters(&daily).is_empty());
+        let mut v111_custom = h.clone();
+        v111_custom["build"] = json!("v0.111.0");
+        v111_custom["game_mode"] = json!(3);
+        assert!(discovery_unseen_encounters(&v111_custom).is_empty());
+        assert!(
+            discovery_unseen_encounters(&json!({"build": "v0.114.0", "game_mode": 1})).is_empty()
         );
     }
 
