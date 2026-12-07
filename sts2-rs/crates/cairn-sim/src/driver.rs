@@ -215,8 +215,12 @@ pub struct TapeDriver {
     pub deck_off: Option<(i64, String, Vec<DeckLine>)>,
     pub sphere_floor: Value,
     /// The game's next player choice ID as of the last recorded choice: (that choice's `choice_id` + 1, the engine's
-    /// `choice_ids_reserved` then, the floor then). [`TapeDriver::next_choice_id`] counts on from it.
-    pub choice_base: Option<(i64, u32, Value)>,
+    /// `choice_ids_reserved` then, the fight it was counted in, as [`TapeDriver::fights`] then).
+    /// [`TapeDriver::next_choice_id`] counts on from it.
+    pub choice_base: Option<(i64, u32, u32)>,
+    /// Fights begun so far (`Boundary_CombatStart` rows): which fight the engine's combat log belongs to. Between
+    /// fights the engine still holds the last one.
+    pub fights: u32,
     /// The run history for a tape that starts mid-run (history_start.py reads it from the game's folders).
     pub history: Option<Value>,
     pub hooks: Option<Box<dyn DriverHooks>>,
@@ -333,6 +337,7 @@ impl TapeDriver {
             deck_off: None,
             sphere_floor: Value::Null,
             choice_base: None,
+            fights: 0,
             history,
             hooks: None,
             next: 1,
@@ -1175,7 +1180,10 @@ impl TapeDriver {
         match tt {
             "Boundary_RunStart" => self.on_boundary_run_start(r),
             "Boundary_RoomEnter" => self.on_boundary_room_enter(r),
-            "Boundary_CombatStart" => self.on_boundary_combat_start(r),
+            "Boundary_CombatStart" => {
+                self.fights += 1;
+                self.on_boundary_combat_start(r)
+            }
             "Boundary_CombatEnd" => self.on_boundary_combat_end(r),
             "Boundary_RoomExit" => self.on_boundary_room_exit(r),
             "Boundary_ActEnter" => self.on_boundary_act_enter(r),
@@ -1191,7 +1199,7 @@ impl TapeDriver {
                 // A resumed session makes new synchronizers (`RunManager.InitializeShared`): the game counts its
                 // choice IDs from 0 again.
                 let reserved = self.rm.combat.as_ref().map_or(0, |c| c.combat_log.choice_ids_reserved);
-                self.choice_base = Some((0, reserved, self.res.floor.clone()));
+                self.choice_base = Some((0, reserved, self.fights));
                 Ok(())
             }
             "Aux_card_select" => self.on_aux_card_select(r),
@@ -1678,19 +1686,19 @@ impl TapeDriver {
 
     /// The game's next player choice ID (single player) for the combat state now: the last recorded choice's ID + 1,
     /// plus the IDs the engine counted the game reserving since (`TurnEvents::choice_ids_reserved`; all of this
-    /// combat's when the choice was before it). None before the tape's first choice.
+    /// fight's when the choice was before it). None before the tape's first choice.
     #[must_use]
     pub fn next_choice_id(&self) -> Option<i64> {
-        let (base, at, floor) = self.choice_base.as_ref()?;
+        let (base, at, fight) = self.choice_base.as_ref()?;
         let reserved = self.rm.combat.as_ref().map_or(0, |c| c.combat_log.choice_ids_reserved);
-        let since = if py_eq(floor, &self.res.floor) && reserved >= *at { reserved - at } else { reserved };
+        let since = if *fight == self.fights { reserved.saturating_sub(*at) } else { reserved };
         Some(base + i64::from(since))
     }
 
     fn on_choice(&mut self, r: &Value) -> R {
         if let Some(id) = get(r, "choice_id").as_i64() {
             let reserved = self.rm.combat.as_ref().map_or(0, |c| c.combat_log.choice_ids_reserved);
-            self.choice_base = Some((id + 1, reserved, self.res.floor.clone()));
+            self.choice_base = Some((id + 1, reserved, self.fights));
         }
         let res = get(r, "result");
         let typ = get(res, "type").as_str().unwrap_or("");
