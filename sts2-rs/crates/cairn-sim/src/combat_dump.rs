@@ -106,6 +106,18 @@ fn load_extras(d: &TapeDriver, c: &sts2_core::CombatState) -> Value {
             all_uids.extend(cr.powers.iter().map(|p| p.0.get()));
         }
     }
+    // Who applied each power (`PowerModel.Applier`: Hex ends when its applier dies, `HexPower.AfterDeath`), by power
+    // uid: the applier's creature uid, or "player".
+    let appliers: Map<String, Value> = all_uids
+        .iter()
+        .filter_map(|u| {
+            let p = std::num::NonZeroU32::new(*u).and_then(|id| c.powers.get_by_id(id))?;
+            p.applier.map(|a| {
+                let who = if Some(a) == c.player.creature_uid { json!("player") } else { json!(a.0.get()) };
+                (u.to_string(), who)
+            })
+        })
+        .collect();
     let skip_ticks: Vec<u32> = all_uids
         .into_iter()
         .filter(|u| {
@@ -149,7 +161,16 @@ fn load_extras(d: &TapeDriver, c: &sts2_core::CombatState) -> Value {
                 .collect()
         })
         .unwrap_or_default();
+    // Cards' saved properties as a save writes them (`save::card_props`: Genetic Algorithm's block, The Scythe's
+    // damage, ...), by `stable_idx` (the card uid): a card the play grew keeps them in the game's fields.
+    let card_props: Map<String, Value> = c
+        .cards
+        .as_slice()
+        .iter()
+        .filter_map(|k| crate::save::card_props(k).map(|p| (k.uid.get().to_string(), p)))
+        .collect();
     json!({"rngs": run, "player_rngs": player, "card_ids": ids, "next_card_id": next, "power_uids": puids,
+        "card_props": card_props, "power_appliers": appliers,
         "extra_turns": c.combat_log.extra_turns_taken_this_combat, "impaled": impaled, "skip_ticks": skip_ticks,
         "history": history(c), "next_choice_id": d.next_choice_id(), "escaped": escaped,
         "heist_recovered_gold": c.heist_recovered_gold, "hunt_card_rewards": hunt_card_rewards(c), "swipe": swipe})

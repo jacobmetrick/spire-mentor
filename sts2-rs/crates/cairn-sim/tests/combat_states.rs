@@ -22,6 +22,9 @@ fn combat_rows_carry_the_fights_history_and_skipped_ticks() {
     for r in &rows {
         let load = &r["load"];
         assert!(load["skip_ticks"].is_array(), "skip_ticks in every row");
+        assert!(load["card_props"].is_object(), "card_props in every row");
+        let ap = load["power_appliers"].as_object().expect("power_appliers in every row");
+        assert!(ap.values().all(|v| v == "player" || v.as_u64().is_some()), "an applier is a creature uid or \"player\"");
         assert_eq!(load["hunt_card_rewards"], 0, "The Hunt's card rewards in every row (the fixture has none)");
         let h = load["history"].as_array().expect("history in every row");
         for e in h {
@@ -36,6 +39,10 @@ fn combat_rows_carry_the_fights_history_and_skipped_ticks() {
         last = h.len();
     }
     assert!(grew, "the history grows as a fight goes on");
+    assert!(
+        rows.iter().any(|r| r["load"]["power_appliers"].as_object().is_some_and(|m| !m.is_empty())),
+        "some power has an applier"
+    );
     // The game's next choice ID: counted on from the tape's choices, so it never goes down on a tape without a resume.
     let ids: Vec<i64> = rows.iter().filter_map(|r| r["load"]["next_choice_id"].as_i64()).collect();
     assert!(!ids.is_empty(), "next_choice_id once the tape has had a choice");
