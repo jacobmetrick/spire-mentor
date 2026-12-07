@@ -594,6 +594,11 @@ pub struct Export {
     pub stats: BTreeMap<i64, FloorStats>,
     /// The player's combat state as the last fight left it: (turn number, energy, stars).
     pub combat_leftover: Option<(i64, i64, i64)>,
+    /// Save at a fight's end instead of a map move: the tape record right after the fight's CombatEnd
+    /// boundary ([`Self::capture_fight_end`]).
+    pub fight_end: Option<i64>,
+    /// Why no fight-end save was made, when the engine refused one.
+    pub refused: Option<String>,
 }
 
 /// The hook that feeds an [`Export`] (shared with the caller, which reads the saves after the run).
@@ -602,8 +607,9 @@ pub struct ExportHook(pub Rc<RefCell<Export>>);
 
 impl DriverHooks for ExportHook {
     fn after_step(&mut self, d: &TapeDriver, row: usize) -> R {
-        self.0.borrow_mut().step(d, row);
-        Ok(())
+        let mut ex = self.0.borrow_mut();
+        ex.step(d, row);
+        ex.capture_fight_end(d, row)
     }
 
     fn before_take(&mut self, d: &TapeDriver, act: &Value) -> R {
@@ -627,6 +633,18 @@ pub fn attach(d: &mut TapeDriver, floor: i64, all: bool) -> Rc<RefCell<Export>> 
     }));
     // The save in the move into each act's Ancient is built from the run before that Ancient started.
     d.rm.set_keep_before_ancient(true);
+    d.hooks = Some(Box::new(ExportHook(Rc::clone(&ex))));
+    ex
+}
+
+/// Attach an export that saves at a fight's end: the tape record right after that fight's CombatEnd
+/// ([`Export::capture_fight_end`]).
+pub fn attach_fight_end(d: &mut TapeDriver, record: i64) -> Rc<RefCell<Export>> {
+    let ex = Rc::new(RefCell::new(Export {
+        fight_end: Some(record),
+        ..Export::default()
+    }));
+    d.rm.set_keep_at_combat_end(true);
     d.hooks = Some(Box::new(ExportHook(Rc::clone(&ex))));
     ex
 }
@@ -834,6 +852,95 @@ impl Export {
             self.note = Some(note);
             Err(Stop::Captured)
         }
+    }
+
+    /// At the tape's CombatEnd row right before [`Self::fight_end`]: the save the game writes when that fight
+    /// ends, with the room finished (`pre_finished_room`), built from the run as it stood then
+    /// ([`sts2_core::run_manager::RunManager::run_at_combat_end`]). A load of it puts the run on the fight's
+    /// reward screen; the game rolls the rewards again from the save's RNG, so the save is the run before the
+    /// roll. The room history holds the fight's own floor (entered, its turns taken), and the visited points
+    /// hold its point once.
+    ///
+    /// The room's `ExtraRewards` (rewards added during the fight) are written for gold handed back
+    /// (`HeistPower`); any other kind (a card a thief returns, The Hunt's cards) refuses the save.
+    ///
+    /// # Errors
+    /// [`Stop::Captured`] once the save is made or refused.
+    pub fn capture_fight_end(&mut self, d: &TapeDriver, ri: usize) -> R {
+        let Some(want) = self.fight_end else {
+            return Ok(());
+        };
+        let rows = &d.j.rows;
+        if row_t(&rows[ri]) != "Boundary_CombatEnd" || rows.get(ri + 1).and_then(|r| as_int(get(r, "s"))) != Some(want) {
+            return Ok(());
+        }
+        let refuse = |ex: &mut Self, why: String| {
+            ex.refused = Some(why);
+            Err(Stop::Captured)
+        };
+        let Some(rm) = d.rm.run_at_combat_end() else {
+            return refuse(self, "the engine kept no run at this fight's end (not a won map fight)".into());
+        };
+        let Some(ei) = rows[..ri].iter().rposition(|x| row_t(x) == "Boundary_RoomEnter") else {
+            return refuse(self, "no room entry before the fight's end".into());
+        };
+        let enter = &rows[ei];
+        let floor = as_int(get(enter, "floor")).unwrap_or(0);
+        if as_int(get(&rows[ri], "floor")) != Some(floor) {
+            return refuse(self, "the fight's end is not in the room last entered".into());
+        }
+        let Some(dest) = rows[..ei]
+            .iter()
+            .rev()
+            .find_map(|r| r.get("action").and_then(|a| a.get("destination")))
+            .cloned()
+        else {
+            return refuse(self, "no map move into the fight's room".into());
+        };
+        let rs = &rm.run_state;
+        if !rs.pending_swipe_returns.is_empty() || !rs.pending_rewards.is_empty() {
+            return refuse(self, "the fight added rewards the save writer doesn't model (a returned card, a card reward)".into());
+        }
+        let Some(room) = rs.current_room else {
+            return refuse(self, "the engine has no current room".into());
+        };
+        self.target = floor + 1; // the history holds the fight's floor
+        let (mut save, note) = self.build_from(d, rm, &dest, enter);
+        self.target = floor;
+        // `build_from` adds the move's destination to the visited points, which the run already holds here.
+        if let Some(c) = save.get_mut("visited_map_coords").and_then(Value::as_array_mut) {
+            if c.len() >= 2 && c[c.len() - 1] == c[c.len() - 2] {
+                c.pop();
+            }
+        }
+        let mut extra = Map::new();
+        if !rs.pending_extra_reward_gold.is_empty() {
+            let gold: Vec<Value> = rs
+                .pending_extra_reward_gold
+                .iter()
+                .map(|g| json!({"reward_type": "gold", "gold_amount": g, "was_gold_stolen_back": true}))
+                .collect();
+            extra.insert("1".into(), Value::Array(gold));
+        }
+        let room_type = lower_snake(&format!("{:?}", room.room_type));
+        let mut finished = json!({
+            "encounter_id": rows[ei..ri].iter().find(|r| row_t(r) == "Boundary_CombatStart")
+                .and_then(|r| get(r, "data").as_str())
+                .map(|e| if e.starts_with("ENCOUNTER.") { e.to_string() } else { format!("ENCOUNTER.{e}") }),
+            "event_id": null,
+            "is_pre_finished": true,
+            "parent_event_id": null,
+            "reward_proportion": rs.last_combat_gold_proportion,
+            "room_type": room_type,
+            "should_resume_parent_event": true,
+        });
+        if !extra.is_empty() {
+            finished["extra_rewards"] = Value::Object(extra);
+        }
+        save["pre_finished_room"] = finished;
+        self.save = Some(save);
+        self.note = Some(note);
+        Err(Stop::Captured)
     }
 
     // ── assembling the SerializableRun ────────────────────────────────

@@ -140,6 +140,66 @@ fn seek_call(req: &Value) -> Result<Value, String> {
     }))
 }
 
+/// `fight_end_save` `{"rows": JSONL, "record": S, "game_version": ..., "history": {...}?}`: the game's save
+/// when the fight that ends right before tape record `S` (the record after its CombatEnd) ends, with the room
+/// finished (`pre_finished_room`); a load puts the run on that fight's reward screen. Refused as `seek` is, and
+/// when the fight added rewards the writer doesn't model.
+fn fight_end_save(req: &Value) -> Result<Value, String> {
+    let tape = load_rows(req)?;
+    if let Some(why) = seek::why_not(&tape) {
+        return Err(format!("the engine can't model this run ({why})"));
+    }
+    let build = py_str(&tape.build);
+    match get(req, "game_version").as_str() {
+        None => return Err("the request has no \"game_version\" (the installed game's build)".into()),
+        Some(v) if v != build => {
+            return Err(format!("the tape was recorded on {build}, the game is {v}: the save would not load the same run"))
+        }
+        Some(_) => {}
+    }
+    if build.parse::<sts2_core::GameVersion>().is_err() {
+        return Err(format!("the engine doesn't model build {build}"));
+    }
+    let history = match get(req, "history") {
+        Value::Null => None,
+        h => Some(h.clone()),
+    };
+    if history.is_none() && seek::needs_history(&tape) {
+        return Err("the tape starts mid-run and no run history was given (\"history\": the run's .run file)".into());
+    }
+    let Some(record) = as_int(get(req, "record")) else {
+        return Err("no \"record\" (the tape record right after the fight's CombatEnd)".into());
+    };
+    let started = std::time::Instant::now();
+    let mut d = crate::driver::TapeDriver::new(tape, false, 1_000_000, history)?;
+    let ex = crate::save::attach_fight_end(&mut d, record);
+    d.run();
+    let secs = started.elapsed().as_secs_f64();
+    let mut e = ex.borrow_mut();
+    if let Some(why) = e.refused.take() {
+        return Err(why);
+    }
+    let Some(save) = e.save.take() else {
+        let why = format!("the engine stopped at floor {} before record {record}", py_str(&d.res.floor));
+        return Err(match d.res.divergences.first() {
+            Some(x) => format!("{why} ({})", describe(x)),
+            None => why,
+        });
+    };
+    if let Some(x) = d.res.divergences.first() {
+        return Err(format!("the engine parted from the tape before the fight's end, so its save can't be trusted: {}", describe(x)));
+    }
+    let gaps = get(e.note.as_ref().unwrap_or(&Value::Null), "gaps").clone();
+    Ok(json!({
+        "record": record,
+        "save": save,
+        "source": format!("Spire Mentor {} via cairn-sim (fight's end)", seek::engine_commit()),
+        "note": format!("the game's save at the end of the fight before record {record}, the room finished; replay the tape from record {record}"),
+        "gaps": gaps,
+        "simulated_seconds": (secs * 1000.0).round() / 1000.0,
+    }))
+}
+
 fn combat_states(req: &Value) -> Result<Value, String> {
     let tape = load_rows(req)?;
     if let Some(why) = seek::why_not(&tape) {
@@ -188,10 +248,11 @@ pub fn call(method: &str, req: &[u8]) -> (i32, Value) {
             "handoffs" => handoffs(&req),
             "seek" => seek_call(&req),
             "combat_states" => combat_states(&req),
+            "fight_end_save" => fight_end_save(&req),
             #[cfg(test)]
             "__panic" => panic!("forced by the test"),
             other => Err(format!(
-                "unknown method {other:?} (version, handoffs, seek, combat_states)"
+                "unknown method {other:?} (version, handoffs, seek, combat_states, fight_end_save)"
             )),
         }
     }));

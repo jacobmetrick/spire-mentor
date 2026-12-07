@@ -870,6 +870,13 @@ pub struct RunManager {
     /// heal, its options, its `AfterRoomEntered`); see [`Self::run_at_ancient_save`]. Only with
     /// [`Self::set_keep_before_ancient`].
     before_ancient: Option<Box<RunManager>>,
+    /// Keep [`Self::at_combat_end`] (off by default: only a save writer needs it, and it costs a copy of the
+    /// run at each won fight).
+    keep_at_combat_end: bool,
+    /// The run as the game saves it when a won map fight ends: after `Hook.AfterCombatEnd` and
+    /// `Hook.AfterCombatVictory`, before the room's rewards are generated; see [`Self::run_at_combat_end`].
+    /// Only with [`Self::set_keep_at_combat_end`].
+    at_combat_end: Option<Box<RunManager>>,
     /// Set when an intermediate page of a multi-page event offered rewards
     /// (C# `RewardsCmd.OfferCustom` awaited inside the option, e.g. Dream
     /// Catcher's card from DenseVegetation's mimicked rest heal). Once the
@@ -1324,6 +1331,8 @@ impl RunManager {
             keep_before_ancient: false,
             record_combat_history: false,
             before_ancient: None,
+            keep_at_combat_end: false,
+            at_combat_end: None,
             resume_event_after_rewards: false,
             resume_shop_after_rewards: None,
             parasol_resume: None,
@@ -2103,6 +2112,25 @@ impl RunManager {
         if !keep {
             self.before_ancient = None;
         }
+    }
+
+    /// Keep a copy of the run when each won map fight ends, for [`Self::run_at_combat_end`].
+    pub fn set_keep_at_combat_end(&mut self, keep: bool) {
+        self.keep_at_combat_end = keep;
+        if !keep {
+            self.at_combat_end = None;
+        }
+    }
+
+    /// The run as the game saves it when the last won map fight ended, with the room finished: C#
+    /// `CombatManager.EndCombatInternal` runs `Hook.AfterCombatEnd` and `Hook.AfterCombatVictory`, sets the
+    /// room's turns taken, marks it pre-finished and saves (`SaveManager.SaveRun(room)`) before the rewards
+    /// screen generates the room's rewards (`CombatManager.cs:1380-1422`, v0.114.0). A load of that save
+    /// generates them again from the run's RNG. `None` before the first won fight or without
+    /// [`Self::set_keep_at_combat_end`]; a fight launched from an event is not kept (its room is the event's).
+    #[must_use]
+    pub fn run_at_combat_end(&self) -> Option<&RunManager> {
+        self.at_combat_end.as_deref()
     }
 
     /// The run as the game saves it in the map move into the next act's Ancient, while this run stands on
@@ -4201,6 +4229,13 @@ impl RunManager {
             &mut self.run_state,
             &crate::run_effects::CombatVictoryRunCtx { is_elite },
         );
+        // The game saves here, with the room marked finished (see `run_at_combat_end`).
+        if self.keep_at_combat_end && self.run_state.event_combat.is_none() {
+            let mut copy = self.clone();
+            copy.at_combat_end = None;
+            copy.before_ancient = None;
+            self.at_combat_end = Some(Box::new(copy));
+        }
         // A killed SwipePower thief's card comes back through its
         // `SpecialCardReward` (`SwipePower.cs:50-67`), whose `OnSelect` is a
         // hooked `CardPileCmd.Add(_card, PileType.Deck)`
