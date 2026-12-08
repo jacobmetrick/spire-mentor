@@ -191,7 +191,7 @@ pub fn build_event_combat(
 /// act_index, id)`), and the Fight that reuses them replays the same draws.
 fn punch_off_roster(rs: &RunState) -> Vec<(MonsterKind, MonsterSpawnArgs)> {
     let mut rng = rs.rng.named_at(
-        i64::from(rs.total_floor + i32::from(rs.act_index)),
+        i64::from(rs.csharp_total_floor()),
         "PUNCH_OFF_EVENT_ENCOUNTER",
     );
     let mut reduction = || u8::try_from(rng.next_int_exclusive(2, 10)).unwrap_or(2);

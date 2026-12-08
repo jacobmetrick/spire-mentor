@@ -2987,10 +2987,21 @@ impl RunState {
     /// and the game-over "Floors Climbed"). The game counts every act's
     /// start room (Neow, the Ancients) as a floor and [`Self::total_floor`]
     /// does not, so the two differ by the 1-based act number (48 vs 45 at
-    /// the act-3 boss). Inverse: [`engine_total_floor`] (GH #1051).
+    /// the act-3 boss). Inverse: [`engine_total_floor`] (GH #1051). A run
+    /// without Neow has one start room fewer ([`Self::csharp_total_floor`]).
     #[must_use]
     pub fn game_floor(&self) -> i32 {
-        self.total_floor + i32::from(self.act_index)
+        self.csharp_total_floor()
+    }
+
+    /// The act start rooms in C#'s `MapPointHistory` so far: one per act
+    /// (Neow, then each act's Ancient), less Neow's when the run started
+    /// without it (`NEOW_EPOCH` locked, [`Self::content_locks`]): then
+    /// `EnterAct(0)` enters a `MapRoom`, which history does not record
+    /// (`RunManager.cs:1467-1470`), and the first fight is floor 1.
+    fn act_start_rooms(&self) -> i32 {
+        let no_neow = self.content_locks.neow && !self.game_mode.is_blitz();
+        (i32::from(self.act_index) - i32::from(no_neow)).max(0)
     }
 
     // -- Pael cluster trackers (bead `sts2-rs-70anj.3.20`) -------------
@@ -5211,11 +5222,12 @@ impl RunState {
     /// `MapPointHistory`). Rust's [`Self::total_floor`] only advances on
     /// map-node entry, while C# also records each act's opening Ancient
     /// event (Neow, then the act-2 and act-3 Ancients) as a room — so C#
-    /// leads by exactly `act_index`, the same offset the live encounter
-    /// roster seed adds (`run_callbacks.rs` `build_combat_for_room`).
+    /// leads by exactly `act_index` (less Neow's room on a run without it),
+    /// the same offset the live encounter roster seed adds (`run_callbacks.rs`
+    /// `build_combat_for_room`).
     #[must_use]
     pub fn csharp_total_floor(&self) -> i32 {
-        self.total_floor + i32::from(self.act_index)
+        self.total_floor + self.act_start_rooms()
     }
 
     /// C# `RelicModel.IsAllowed(runState)` for a grab-bag relic, which
@@ -7677,6 +7689,26 @@ mod tests {
     /// treasure on the 8th act-3 floor sits at Rust `total_floor` 38 =
     /// C# 41, so Meal Ticket is skipped there (Ironclad/Defect seed 1019
     /// act23 probe: Rust took MEALTICKET where C# took WARPAINT).
+    /// A run without Neow (`NEOW_EPOCH` locked) has no Neow room in C#'s
+    /// `MapPointHistory`: its first fight is `TotalFloor` 1, not 2, which
+    /// seeds the fight's roster (`EncounterModel.cs:264`; tape VA5WX19WNGX0's
+    /// SLIMES_WEAK on floor 2 is a Leaf Slime M only at `TotalFloor` 2).
+    #[test]
+    fn a_run_without_neow_has_one_start_room_fewer() {
+        let mut rs = RunState {
+            act_index: 1,
+            total_floor: 1,
+            ..Default::default()
+        };
+        assert_eq!(rs.csharp_total_floor(), 2);
+        rs.content_locks.neow = true;
+        assert_eq!(rs.csharp_total_floor(), 1);
+        assert_eq!(rs.game_floor(), 1);
+        rs.act_index = 2;
+        rs.total_floor = 17;
+        assert_eq!(rs.csharp_total_floor(), 18, "act 2's Ancient still counts");
+    }
+
     #[test]
     fn act3_treasure_skips_before_act3_relics() {
         let mut rs = RunState {

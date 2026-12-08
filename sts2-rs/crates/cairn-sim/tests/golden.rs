@@ -127,11 +127,11 @@ fn run_all_matches_golden() {
     );
 }
 
-/// The profile's first run (played run 6, VA5WX19WNGX0: an Ironclad first run on a fresh profile, which diverged at
-/// the first map move because the game presents fixed first-run rooms) is refused with a reason, never simulated.
-/// The fixture's header row stands in for that tape's, with tape-convert's `first_run` set.
+/// The profile's first run (played run 6, VA5WX19WNGX0, an Ironclad first run on a fresh profile, and 43WDGAJ4A22B)
+/// is simulated with the first-run rules, by `replay` and by seek alike; it was refused before the engine modelled
+/// them. The fixture's header row stands in for such a tape's, with tape-convert's `first_run` set.
 #[test]
-fn first_run_is_skipped() {
+fn first_run_is_simulated() {
     let text = std::fs::read_to_string(here("tests/fixtures/first-floors.jsonl")).expect("fixture");
     let mut lines: Vec<String> = text.lines().map(str::to_owned).collect();
     let mut head: Value = serde_json::from_str(&lines[0]).expect("header row");
@@ -145,11 +145,6 @@ fn first_run_is_skipped() {
     let got = cairn_sim::replay(&path, None, 0, false).expect("replay");
     let seek_why = cairn_sim::seek::why_not(&cairn_sim::tape::load(&path).expect("load"));
     let _ = std::fs::remove_dir_all(&dir);
-    assert_eq!(got["status"], "skipped", "{}", pretty(&got));
-    assert_eq!(
-        got["why"],
-        "the profile's first run (the tutorial run: fixed rooms and rewards the engine does not model)"
-    );
-    assert_eq!(got["divergences"], Value::Array(vec![]));
-    assert_eq!(seek_why.as_deref(), got["why"].as_str());
+    assert_ne!(got["status"], "skipped", "{}", pretty(&got));
+    assert_eq!(seek_why, None);
 }

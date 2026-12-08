@@ -2,8 +2,8 @@
 //!
 //! Its own test binary: the driver sets the process-wide unlock registry.
 //!
-//! `first_run_tapes_probe` (ignored) simulates the first-run tapes in `CAIRN_TAPES/jsonl` past the refusal and
-//! prints where each one stands: `cargo test -p cairn-sim --test first_run -- --ignored --nocapture`.
+//! `first_run_tapes_probe` (ignored) simulates the first-run tapes in `CAIRN_TAPES/jsonl` (and `FIRST_RUN_TAPES`, `;`-separated) and
+//! prints where each one stands (`PROBE_VERBOSE=1` logs each step): `cargo test -p cairn-sim --test first_run -- --ignored --nocapture`.
 
 use std::path::{Path, PathBuf};
 
@@ -27,7 +27,8 @@ fn first_run_tape(first_run: bool) -> cairn_sim::tape::Tape {
 
 #[test]
 fn a_first_run_gets_the_first_run_rules() {
-    let d = cairn_sim::driver::TapeDriver::new(first_run_tape(true), false, 0, None).expect("driver");
+    let d =
+        cairn_sim::driver::TapeDriver::new(first_run_tape(true), false, 0, None).expect("driver");
     let rs = &d.rm.run_state;
     assert!(rs.is_first_run());
     assert_eq!(rs.revealed_epochs, Some(66));
@@ -39,7 +40,8 @@ fn a_first_run_gets_the_first_run_rules() {
         assert_eq!(&rooms.elite_encounters[..2], &OVERGROWTH_ELITES);
     }
 
-    let d = cairn_sim::driver::TapeDriver::new(first_run_tape(false), false, 0, None).expect("driver");
+    let d =
+        cairn_sim::driver::TapeDriver::new(first_run_tape(false), false, 0, None).expect("driver");
     assert_eq!(d.rm.run_state.number_of_runs, None);
     assert!(!d.rm.run_state.tutorial_modifications);
 }
@@ -57,16 +59,31 @@ fn first_run_tapes_probe() {
         .expect("jsonl folder")
         .filter_map(|e| e.ok().map(|e| e.path()))
         .collect();
-    paths.extend(extra.split(';').filter(|s| !s.is_empty()).map(PathBuf::from));
+    paths.extend(
+        extra
+            .split(';')
+            .filter(|s| !s.is_empty())
+            .map(PathBuf::from),
+    );
     paths.sort();
     for p in paths {
-        let Ok(t) = cairn_sim::tape::load(&p) else { continue };
-        let first = t.rows.first().is_some_and(|h| cairn_sim::py::truthy(cairn_sim::py::get(h, "first_run")));
+        let Ok(t) = cairn_sim::tape::load(&p) else {
+            continue;
+        };
+        let first = t
+            .rows
+            .first()
+            .is_some_and(|h| cairn_sim::py::truthy(cairn_sim::py::get(h, "first_run")));
         if !first {
             continue;
         }
         let name = p.file_name().unwrap().to_string_lossy().to_string();
-        match cairn_sim::driver::TapeDriver::new(t, false, 0, None) {
+        match cairn_sim::driver::TapeDriver::new(
+            t,
+            std::env::var_os("PROBE_VERBOSE").is_some(),
+            0,
+            None,
+        ) {
             Err(e) => println!("{name}: error {e}"),
             Ok(mut d) => {
                 let r = d.run().to_value();

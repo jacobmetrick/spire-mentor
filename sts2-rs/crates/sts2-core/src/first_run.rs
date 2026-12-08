@@ -117,11 +117,20 @@ pub fn tutorial_monster_rewards(index: usize) -> Option<([CardId; 3], Option<Pot
     Some(match index {
         0 => ([C::SetupStrikeCard, C::Tremble, C::BloodWall], None),
         1 => ([C::Breakthrough, C::Inflame, C::Anger], None),
-        2 => ([C::IronWave, C::Dismantle, C::Cinder], Some(PotionKind::FirePotion)),
+        2 => (
+            [C::IronWave, C::Dismantle, C::Cinder],
+            Some(PotionKind::FirePotion),
+        ),
         3 => ([C::Stomp, C::ShrugItOff, C::Armaments], None),
-        4 => ([C::Thunderclap, C::SetupStrikeCard, C::RageCard], Some(PotionKind::StrengthPotion)),
+        4 => (
+            [C::Thunderclap, C::SetupStrikeCard, C::RageCard],
+            Some(PotionKind::StrengthPotion),
+        ),
         5 => ([C::BattleTrance, C::TrueGrit, C::Uppercut], None),
-        6 => ([C::Bloodletting, C::Whirlwind, C::Tremble], Some(PotionKind::EnergyPotion)),
+        6 => (
+            [C::Bloodletting, C::Whirlwind, C::Tremble],
+            Some(PotionKind::EnergyPotion),
+        ),
         _ => return None,
     })
 }
@@ -200,7 +209,12 @@ impl RunState {
                 // Map points with a Monster room, this one included.
                 let n = self.count_map_point_history_entries(Some(RoomType::Monster), None);
                 let (cards, potion) = tutorial_monster_rewards(n.checked_sub(1)?)?;
-                Some(TutorialRewards { gold: TutorialGold::Range(10, 20), potion, relic: None, cards })
+                Some(TutorialRewards {
+                    gold: TutorialGold::Range(10, 20),
+                    potion,
+                    relic: None,
+                    cards,
+                })
             }
             RoomType::Elite => {
                 let n = self.count_map_point_history_entries(None, Some(MapPointType::Elite));
@@ -210,15 +224,20 @@ impl RunState {
                         RelicId::Vajra,
                         [CardId::Bludgeon, CardId::Pyre, CardId::EvilEye],
                     ),
-                    2 => (None, RelicId::OrnamentalFan, [
-                        CardId::Pillage,
-                        CardId::Rampage,
-                        CardId::FlameBarrierCard,
-                    ]),
+                    2 => (
+                        None,
+                        RelicId::OrnamentalFan,
+                        [CardId::Pillage, CardId::Rampage, CardId::FlameBarrierCard],
+                    ),
                     _ => return None,
                 };
                 let relic = self.player_grab_bag_contains(relic).then_some(relic);
-                Some(TutorialRewards { gold: TutorialGold::Encounter, potion, relic, cards })
+                Some(TutorialRewards {
+                    gold: TutorialGold::Encounter,
+                    potion,
+                    relic,
+                    cards,
+                })
             }
             // `WithRewardsFromRoom` skips the final act's boss before asking.
             RoomType::Boss
@@ -267,7 +286,9 @@ impl RunState {
     /// deques.
     #[must_use]
     pub fn player_grab_bag_contains(&self, id: RelicId) -> bool {
-        self.relic_grab_bag_by_rarity.values().any(|b| b.contains(&id))
+        self.relic_grab_bag_by_rarity
+            .values()
+            .any(|b| b.contains(&id))
     }
 }
 
@@ -288,13 +309,27 @@ mod tests {
     fn rooms() -> GeneratedActRooms {
         GeneratedActRooms {
             normal_encounters: vec![
-                "SLIMES_WEAK", "FUZZY_WURM_CRAWLER_WEAK", "NIBBITS_WEAK", "MAWLER_NORMAL",
-                "FOGMOG_NORMAL", "INKLETS_NORMAL", "VINE_SHAMBLER_NORMAL", "CUBEX_CONSTRUCT_NORMAL",
-                "FLYCONID_NORMAL", "SLIMES_NORMAL", "OVERGROWTH_CRAWLERS",
-                "SLITHERING_STRANGLER_NORMAL", "SNAPPING_JAXFRUIT_NORMAL", "MAWLER_NORMAL",
+                "SLIMES_WEAK",
+                "FUZZY_WURM_CRAWLER_WEAK",
+                "NIBBITS_WEAK",
+                "MAWLER_NORMAL",
+                "FOGMOG_NORMAL",
+                "INKLETS_NORMAL",
+                "VINE_SHAMBLER_NORMAL",
+                "CUBEX_CONSTRUCT_NORMAL",
+                "FLYCONID_NORMAL",
+                "SLIMES_NORMAL",
+                "OVERGROWTH_CRAWLERS",
+                "SLITHERING_STRANGLER_NORMAL",
+                "SNAPPING_JAXFRUIT_NORMAL",
+                "MAWLER_NORMAL",
                 "FOGMOG_NORMAL",
             ],
-            elite_encounters: vec!["PHROG_PARASITE_ELITE", "BYGONE_EFFIGY_ELITE", "BYRDONIS_ELITE"],
+            elite_encounters: vec![
+                "PHROG_PARASITE_ELITE",
+                "BYGONE_EFFIGY_ELITE",
+                "BYRDONIS_ELITE",
+            ],
             events_shuffled: vec!["Wellspring", "SapphireSeed", "AromaOfChaos", "ByrdonisNest"],
             ..GeneratedActRooms::default()
         }
@@ -350,7 +385,10 @@ mod tests {
         assert_eq!(rs.generated_rooms[0], rooms());
         rs.act1 = crate::act_selection::ActVariant::Overgrowth;
         rs.apply_act_discovery_order();
-        assert_eq!(&rs.generated_rooms[0].normal_encounters[..7], &OVERGROWTH_NORMALS);
+        assert_eq!(
+            &rs.generated_rooms[0].normal_encounters[..7],
+            &OVERGROWTH_NORMALS
+        );
         assert_eq!(rs.generated_rooms[1], rooms());
     }
 
@@ -380,7 +418,11 @@ mod tests {
             .insert(RelicRarity::Common, vec![RelicId::Vajra, RelicId::Gorget]);
         for i in 0..7 {
             rs.append_to_map_point_history(
-                if i == 2 { MapPointType::Unknown } else { MapPointType::Monster },
+                if i == 2 {
+                    MapPointType::Unknown
+                } else {
+                    MapPointType::Monster
+                },
                 RoomType::Monster,
             );
             let r = rs.tutorial_combat_rewards(RoomType::Monster).unwrap();
@@ -389,7 +431,10 @@ mod tests {
         }
         assert_eq!(
             tutorial_monster_rewards(2).unwrap(),
-            ([CardId::IronWave, CardId::Dismantle, CardId::Cinder], Some(PotionKind::FirePotion))
+            (
+                [CardId::IronWave, CardId::Dismantle, CardId::Cinder],
+                Some(PotionKind::FirePotion)
+            )
         );
         rs.append_to_map_point_history(MapPointType::Monster, RoomType::Monster);
         assert_eq!(rs.tutorial_combat_rewards(RoomType::Monster), None);
@@ -404,14 +449,20 @@ mod tests {
         let e2 = rs.tutorial_combat_rewards(RoomType::Elite).unwrap();
         // Ornamental Fan is not in this bag: a random relic reward instead.
         assert_eq!((e2.potion, e2.relic), (None, None));
-        assert_eq!(e2.cards, [CardId::Pillage, CardId::Rampage, CardId::FlameBarrierCard]);
+        assert_eq!(
+            e2.cards,
+            [CardId::Pillage, CardId::Rampage, CardId::FlameBarrierCard]
+        );
         rs.append_to_map_point_history(MapPointType::Elite, RoomType::Elite);
         assert_eq!(rs.tutorial_combat_rewards(RoomType::Elite), None);
 
         rs.act_index = 1;
         rs.append_to_map_point_history(MapPointType::Boss, RoomType::Boss);
         let b = rs.tutorial_combat_rewards(RoomType::Boss).unwrap();
-        assert_eq!(b.cards, [CardId::PrimalForce, CardId::DemonFormCard, CardId::Thrash]);
+        assert_eq!(
+            b.cards,
+            [CardId::PrimalForce, CardId::DemonFormCard, CardId::Thrash]
+        );
         rs.append_to_map_point_history(MapPointType::Boss, RoomType::Boss);
         assert_eq!(rs.tutorial_combat_rewards(RoomType::Boss), None);
     }
@@ -437,7 +488,8 @@ mod tests {
     #[test]
     fn gorget_in_the_first_chest() {
         let mut rs = first_run();
-        rs.relic_grab_bag_by_rarity.insert(RelicRarity::Common, vec![RelicId::Gorget]);
+        rs.relic_grab_bag_by_rarity
+            .insert(RelicRarity::Common, vec![RelicId::Gorget]);
         rs.shared_relic_grab_bag_by_rarity
             .insert(RelicRarity::Common, vec![RelicId::Anchor, RelicId::Gorget]);
         rs.append_to_map_point_history(MapPointType::Treasure, RoomType::Treasure);
@@ -446,7 +498,10 @@ mod tests {
         assert_eq!(not_first.take_tutorial_chest_relic(), None);
         assert_eq!(rs.take_tutorial_chest_relic(), Some(RelicId::Gorget));
         assert!(!rs.player_grab_bag_contains(RelicId::Gorget));
-        assert_eq!(rs.shared_relic_grab_bag_by_rarity[&RelicRarity::Common], [RelicId::Anchor]);
+        assert_eq!(
+            rs.shared_relic_grab_bag_by_rarity[&RelicRarity::Common],
+            [RelicId::Anchor]
+        );
         assert_eq!(rs.take_tutorial_chest_relic(), None);
     }
 

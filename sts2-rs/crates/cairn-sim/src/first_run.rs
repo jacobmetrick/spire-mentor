@@ -37,7 +37,8 @@ pub fn profile_runs(h: &Value, version: sts2_core::GameVersion) -> Option<(u32, 
     }
     let locked = items(get(h, "locked_epochs")).len() as u32;
     let revealed = build_epoch_count(version).saturating_sub(locked);
-    let standard = game_mode_name(get(h, "build").as_str(), get(h, "game_mode")) == Some("standard");
+    let standard =
+        game_mode_name(get(h, "build").as_str(), get(h, "game_mode")) == Some("standard");
     let custom = !items(get(h, "modifiers")).is_empty() && !truthy(get(h, "daily"));
     Some((0, revealed, standard && !custom))
 }
@@ -67,8 +68,14 @@ mod tests {
         let ids: Vec<String> = (0..66).map(|i| format!("E{i}_EPOCH")).collect();
         h["locked_epochs"] = json!(ids);
         assert_eq!(profile_runs(&h, GameVersion::V0_114_0), Some((0, 0, true)));
-        assert_eq!(profile_runs(&header(), GameVersion::V0_114_0), Some((0, 66, true)));
-        assert_eq!(profile_runs(&header(), GameVersion::V0_111_0), Some((0, 57, true)));
+        assert_eq!(
+            profile_runs(&header(), GameVersion::V0_114_0),
+            Some((0, 66, true))
+        );
+        assert_eq!(
+            profile_runs(&header(), GameVersion::V0_111_0),
+            Some((0, 57, true))
+        );
     }
 
     /// `ShouldApplyTutorialModifications`: standard and not custom.
@@ -76,13 +83,22 @@ mod tests {
     fn tutorial_modifications() {
         let mut h = header();
         h["game_mode"] = json!(2);
-        assert_eq!(profile_runs(&h, GameVersion::V0_114_0).map(|p| p.2), Some(false));
+        assert_eq!(
+            profile_runs(&h, GameVersion::V0_114_0).map(|p| p.2),
+            Some(false)
+        );
         let mut h = header();
         h["modifiers"] = json!(["SEALED_DECK"]);
-        assert_eq!(profile_runs(&h, GameVersion::V0_114_0).map(|p| p.2), Some(false));
+        assert_eq!(
+            profile_runs(&h, GameVersion::V0_114_0).map(|p| p.2),
+            Some(false)
+        );
         let mut h = header();
         h["build"] = json!("v0.111.0");
         h["game_mode"] = json!(3);
-        assert_eq!(profile_runs(&h, GameVersion::V0_111_0).map(|p| p.2), Some(false));
+        assert_eq!(
+            profile_runs(&h, GameVersion::V0_111_0).map(|p| p.2),
+            Some(false)
+        );
     }
 }

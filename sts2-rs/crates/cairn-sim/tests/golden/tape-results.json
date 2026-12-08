@@ -1458,14 +1458,19 @@
   "ascension": 0,
   "build": "v0.113.1",
   "character": "FOOL",
+  "checks": 30,
   "claimed_floor": 3,
+  "decisions": 6,
   "divergences": [],
+  "floor": 3,
+  "last_s": 69,
   "mode": "standard",
+  "plays": 10,
   "records": 70,
   "result": "Abandoned",
+  "rows": 71,
   "seed": "43WDGAJ4A22B",
-  "status": "skipped",
-  "why": "the profile's first run (the tutorial run: fixed rooms and rewards the engine does not model)"
+  "status": "end"
  },
  {
   "ascension": 1,
@@ -2230,13 +2235,18 @@
   "ascension": 0,
   "build": "v0.114.0",
   "character": "IRONCLAD",
+  "checks": 160,
   "claimed_floor": 8,
+  "decisions": 26,
   "divergences": [],
+  "floor": 8,
+  "last_s": 374,
   "mode": "standard",
+  "plays": 59,
   "records": 375,
   "result": "InProgress",
+  "rows": 373,
   "seed": "VA5WX19WNGX0",
-  "status": "skipped",
-  "why": "the profile's first run (the tutorial run: fixed rooms and rewards the engine does not model)"
+  "status": "end"
  }
 ]
