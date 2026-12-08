@@ -93,3 +93,58 @@ fn first_run_tapes_probe() {
         }
     }
 }
+
+/// A first run's seek save (`CAIRN_TAPES/jsonl`, skipped without it): one history entry per floor before the
+/// hand-off, with no Neow entry when the run started without Neow. The game counts the history's entries as its
+/// floor (`TotalFloor`), which seeds each fight's roster, so a phantom entry gave the hand-off's fight another
+/// roster.
+#[test]
+fn a_first_run_seek_save_has_no_phantom_start_room() {
+    let Some(tapes) = std::env::var_os("CAIRN_TAPES").map(PathBuf::from) else {
+        eprintln!("a_first_run_seek_save_has_no_phantom_start_room: skipped (set CAIRN_TAPES)");
+        return;
+    };
+    let Ok(dir) = std::fs::read_dir(tapes.join("jsonl")) else {
+        return;
+    };
+    let mut paths: Vec<PathBuf> = dir.filter_map(|e| e.ok().map(|e| e.path())).collect();
+    paths.sort();
+    for p in paths {
+        let Ok(t) = cairn_sim::tape::load(&p) else {
+            continue;
+        };
+        let first = t
+            .rows
+            .first()
+            .is_some_and(|h| cairn_sim::py::truthy(cairn_sim::py::get(h, "first_run")));
+        if !first || cairn_sim::seek::why_not(&t).is_some() {
+            continue;
+        }
+        let name = p.file_name().unwrap().to_string_lossy().to_string();
+        for h in cairn_sim::seek::handoff_points(&t.rows).iter().take(2) {
+            let out = cairn_sim::seek::seek(t.clone(), h, None).expect("seek");
+            let (Some(save), Some(note)) = (&out.save, &out.note) else {
+                continue;
+            };
+            let gaps = note["gaps"].to_string();
+            assert!(
+                !gaps.contains("more entries than the tape floors"),
+                "{name} at {h}: {gaps}"
+            );
+            let entries: usize = save["map_point_history"]
+                .as_array()
+                .expect("history")
+                .iter()
+                .map(|a| a.as_array().map_or(0, Vec::len))
+                .sum();
+            let floor = h["floor"].as_i64().expect("floor");
+            assert_eq!(i64::try_from(entries).unwrap(), floor - 1, "{name} at {h}");
+            if save["extra_fields"]["started_with_neow"] == false {
+                assert_ne!(
+                    save["map_point_history"][0][0]["map_point_type"], "ancient",
+                    "{name} at {h}: no Neow, no start room"
+                );
+            }
+        }
+    }
+}

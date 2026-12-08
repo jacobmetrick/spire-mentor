@@ -1244,9 +1244,11 @@ impl Export {
             while history.len() <= au {
                 history.push(Vec::new());
             }
-            let (mpt, rt) = if acts_started.insert(a) {
-                // The act's first floor is its Ancient, entered without a map move, so the engine's
-                // history (appended per visited coord) doesn't hold it.
+            // The act's first floor is its Ancient, entered without a map move, so the engine's
+            // history (appended per visited coord) doesn't hold it. A run that started without Neow has
+            // none in act 1: its first floor is a map room, already in the engine's history.
+            let start_room = a > 0 || !rm.run_state.started_without_neow();
+            let (mpt, rt) = if acts_started.insert(a) && start_room {
                 ("Ancient".to_string(), "Event".to_string())
             } else if let Some(h) = engine_hist.pop_front() {
                 (py_str(&h[0]), py_str(&h[1]))

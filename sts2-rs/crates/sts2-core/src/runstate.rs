@@ -2999,14 +2999,21 @@ impl RunState {
         self.csharp_total_floor()
     }
 
+    /// Whether the run started without Neow: `NEOW_EPOCH` locked
+    /// ([`Self::content_locks`]) outside Blitz. Then `EnterAct(0)` enters a
+    /// `MapRoom`, which history does not record (`RunManager.cs:1467-1470`),
+    /// so act 1 has no start room in C#'s `MapPointHistory` and its first
+    /// fight is floor 1.
+    #[must_use]
+    pub fn started_without_neow(&self) -> bool {
+        self.content_locks.neow && !self.game_mode.is_blitz()
+    }
+
     /// The act start rooms in C#'s `MapPointHistory` so far: one per act
     /// (Neow, then each act's Ancient), less Neow's when the run started
-    /// without it (`NEOW_EPOCH` locked, [`Self::content_locks`]): then
-    /// `EnterAct(0)` enters a `MapRoom`, which history does not record
-    /// (`RunManager.cs:1467-1470`), and the first fight is floor 1.
+    /// without it ([`Self::started_without_neow`]).
     fn act_start_rooms(&self) -> i32 {
-        let no_neow = self.content_locks.neow && !self.game_mode.is_blitz();
-        (i32::from(self.act_index) - i32::from(no_neow)).max(0)
+        (i32::from(self.act_index) - i32::from(self.started_without_neow())).max(0)
     }
 
     // -- Pael cluster trackers (bead `sts2-rs-70anj.3.20`) -------------
