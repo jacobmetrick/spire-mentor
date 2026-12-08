@@ -2928,8 +2928,13 @@ pub fn roll_card_reward_cards(
     };
     let (has_custom, include_colorless) = if big_game_hunter_rares
         && !has_custom
-        && eligible_ids_for_rarity_in(&character_ids, include_colorless, CardRarity::Rare, RunCardFilter::of(rs))
-            .is_empty()
+        && eligible_ids_for_rarity_in(
+            &character_ids,
+            include_colorless,
+            CardRarity::Rare,
+            RunCardFilter::of(rs),
+        )
+        .is_empty()
     {
         // `BigGameHunter.ModifyCardRewardCreationOptions`: no Rare in the
         // pools falls back to the character's own pool.
@@ -2973,7 +2978,8 @@ pub fn roll_card_reward_cards(
         let rarity = if big_game_hunter_rares {
             sts2_core::card_rewards::RewardRarity::Rare
         } else {
-            rs.card_rarity_odds.roll_with_dotnet(&mut rs.rng.rewards, context)
+            rs.card_rarity_odds
+                .roll_with_dotnet(&mut rs.rng.rewards, context)
         };
         let mut cr = reward_rarity_to_card_rarity(rarity);
         // 2. Candidates for the rolled rarity, minus already-picked.
@@ -2985,7 +2991,12 @@ pub fn roll_card_reward_cards(
                     .filter(|&id| rarity_for_card_id_in(id, version) == Some(cr))
                     .collect()
             } else {
-                eligible_ids_for_rarity_in(&character_ids, include_colorless, cr, RunCardFilter::of(rs))
+                eligible_ids_for_rarity_in(
+                    &character_ids,
+                    include_colorless,
+                    cr,
+                    RunCardFilter::of(rs),
+                )
             };
             ids.retain(|id| !chosen_ids.contains(id));
             ids
@@ -3523,14 +3534,26 @@ fn merchant_roll_character_card_slot(
     let character_cards = rs
         .character_cards
         .filter(|_| rs.has_modifier(sts2_core::modifiers::Modifier::CharacterCards));
-    let mut candidates =
-        merchant_character_candidates_in(character, rarity, want_type, chosen, version, character_cards);
+    let mut candidates = merchant_character_candidates_in(
+        character,
+        rarity,
+        want_type,
+        chosen,
+        version,
+        character_cards,
+    );
     while candidates.is_empty() {
         match next_highest_reward_rarity(rarity) {
             Some(next) => {
                 rarity = next;
-                candidates =
-                    merchant_character_candidates_in(character, rarity, want_type, chosen, version, character_cards);
+                candidates = merchant_character_candidates_in(
+                    character,
+                    rarity,
+                    want_type,
+                    chosen,
+                    version,
+                    character_cards,
+                );
             }
             None => break,
         }
@@ -4537,12 +4560,19 @@ mod tests {
         let cards = roll_card_reward_cards(&mut rs, elite.clone(), CharacterId::Ironclad);
         assert_eq!(cards.len(), 10);
         assert!(cards.iter().all(rare), "{cards:?}");
-        let pity = rs.card_rarity_odds.clone();
-        assert_eq!(pity, RunState::new().card_rarity_odds, "no rarity roll moved the pity");
+        let pity = rs.card_rarity_odds;
+        assert_eq!(
+            pity,
+            RunState::new().card_rarity_odds,
+            "no rarity roll moved the pity"
+        );
 
         let mut rs = RunState::new();
         rs.modifiers = vec![Modifier::BigGameHunter];
-        let regular = sts2_core::runstate::CardRewardGenerationOptions { num_cards: 10, ..Default::default() };
+        let regular = sts2_core::runstate::CardRewardGenerationOptions {
+            num_cards: 10,
+            ..Default::default()
+        };
         let cards = roll_card_reward_cards(&mut rs, regular, CharacterId::Ironclad);
         assert!(!cards.iter().all(rare));
 

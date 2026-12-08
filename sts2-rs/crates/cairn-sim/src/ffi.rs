@@ -208,7 +208,9 @@ fn combat_states(req: &Value) -> Result<Value, String> {
     if let Some(why) = seek::why_not(&tape) {
         return Err(format!("the engine can't model this run ({why})"));
     }
-    let only = get(req, "records").as_array().map(|a| a.iter().filter_map(Value::as_i64).collect());
+    let only = get(req, "records")
+        .as_array()
+        .map(|a| a.iter().filter_map(Value::as_i64).collect());
     let mut d = crate::driver::TapeDriver::new(tape, false, 1_000_000, None)?;
     let dump = crate::combat_dump::attach_only(&mut d, only);
     let started = std::time::Instant::now();
@@ -419,7 +421,13 @@ mod tests {
             &json!({"rows": with_build("v0.112.0"), "floor": 6, "game_version": "v0.112.0"}),
         );
         assert_eq!(code, REFUSED, "{v}");
-        assert!(v["error"].as_str().unwrap().contains("doesn't model build v0.112.0"), "{v}");
+        assert!(
+            v["error"]
+                .as_str()
+                .unwrap()
+                .contains("doesn't model build v0.112.0"),
+            "{v}"
+        );
     }
 
     #[test]

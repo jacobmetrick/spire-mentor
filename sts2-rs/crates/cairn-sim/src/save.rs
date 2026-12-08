@@ -388,7 +388,9 @@ pub fn relic_props_full(
             "LAVA_LAMP" => bools.push(("TookDamageThisCombat", false)),
             "PAELS_LEGION" => strings.push(("Skin", relic_skin(rs, name))),
             // PaelsWing.RewardsSacrificed: every card reward sacrificed, never reduced (the relic tests it modulo 2).
-            "PAELS_WING" => ints_.push(("RewardsSacrificed", i64::from(rs.pael_sacrificed_count()))),
+            "PAELS_WING" => {
+                ints_.push(("RewardsSacrificed", i64::from(rs.pael_sacrificed_count())));
+            }
             // SeaGlass.CharacterId: the character Orobas stamped it with.
             "SEA_GLASS" => model_ids.push((
                 "CharacterId",
@@ -1678,7 +1680,10 @@ mod tests {
         // RunState::new is an Ironclad run: Orobas stamps another character.
         let sea = &props["RELIC.SEA_GLASS"]["model_ids"][0];
         assert_eq!(sea["name"], "CharacterId");
-        assert_eq!(sea["value"], format!("CHARACTER.{}", character_key(rs.sea_glass_character())));
+        assert_eq!(
+            sea["value"],
+            format!("CHARACTER.{}", character_key(rs.sea_glass_character()))
+        );
         assert_ne!(sea["value"], "CHARACTER.IRONCLAD");
         assert!(gaps.is_empty());
     }

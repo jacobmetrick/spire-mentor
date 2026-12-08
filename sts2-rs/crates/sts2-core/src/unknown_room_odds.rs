@@ -299,8 +299,11 @@ impl RunState {
 
         // Roll. `DeadlyEvents.ModifyOddsIncreaseForUnrolledRoomType`
         // doubles an unrolled Treasure's growth.
-        let treasure_increase =
-            if self.has_modifier(crate::modifiers::Modifier::DeadlyEvents) { 2.0 } else { 1.0 };
+        let treasure_increase = if self.has_modifier(crate::modifiers::Modifier::DeadlyEvents) {
+            2.0
+        } else {
+            1.0
+        };
         self.unknown_map_point_odds.roll_with(
             &mut self.rng.unknown_map_point,
             &room_types,

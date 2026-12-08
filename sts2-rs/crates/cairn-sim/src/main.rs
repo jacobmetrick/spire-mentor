@@ -3,12 +3,19 @@
 //! ```text
 //! cairn-sim replay TAPE.jsonl [--history H.run] [--keep-going N] [--verbose] [--json]
 //! cairn-sim run-all --inventory INV.jsonl --tapes DIR [--history-dir DIR] [--out FILE] [--keep-going N]
+//!     [--spgn DIR;DIR --tape-convert EXE [--game-history DIR;DIR]] [--md FILE [--triage FILE]]
+//! cairn-sim check --tape-convert EXE --out DIR [--version V] [--history DIR;DIR] [--own-history DIR] PATH[;PATH]
+//! cairn-sim why-not [HEADER.json | -]
 //! cairn-sim seek TAPE.jsonl (--floor N | --record S | --list | --all OUT_DIR) [--start OUT.cairnstart.json
 //!     --tape-file TAPE.spgn] [--save OUT.json] [--unlocks-from PROGRESS] [--history H.run] [--json OUT]
 //! ```
 //!
 //! `replay` prints `tape_replay.py`'s result JSON (`--json`: on one line). `run-all` writes the
-//! `tape-results.json` rows of `tape_run_all.py` (to stdout without `--out`).
+//! `tape-results.json` rows of `tape_run_all.py` (to stdout without `--out`); with `--spgn` it first reads every tape's header
+//! into `--inventory` and converts the usable tapes missing from `--tapes` with tape-convert; `--md` writes
+//! `tape-results.md`. `check` is `sim_check.py`, the simulator step of a test-environment check. `why-not` prints why
+//! the engine can't model the tape with that header (tape-convert's inventory line), exit code 1, or nothing, exit
+//! code 0.
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -18,7 +25,10 @@ use serde_json::Value;
 fn usage() -> ExitCode {
     eprintln!(
         "usage:\n  cairn-sim replay TAPE.jsonl [--history H.run] [--keep-going N] [--verbose] [--json]\n  \
-         cairn-sim run-all --inventory INV.jsonl --tapes DIR [--history-dir DIR] [--out FILE] [--keep-going N]\n  \
+         cairn-sim run-all --inventory INV.jsonl --tapes DIR [--history-dir DIR] [--out FILE] [--keep-going N]\n    \
+         [--spgn DIR;DIR --tape-convert EXE [--game-history DIR;DIR]] [--md FILE [--triage FILE]]\n  \
+         cairn-sim check --tape-convert EXE --out DIR [--version V] [--history DIR;DIR] [--own-history DIR] PATH[;PATH]\n  \
+         cairn-sim why-not [HEADER.json | -]\n  \
          cairn-sim seek TAPE.jsonl (--floor N | --record S | --list | --all OUT_DIR) [--start OUT --tape-file TAPE.spgn]\n    \
          [--save OUT.json] [--unlocks-from PROGRESS] [--history H.run] [--json OUT]"
     );
@@ -122,36 +132,56 @@ fn main() -> ExitCode {
             else {
                 return usage();
             };
-            let text = match std::fs::read_to_string(inv) {
-                Ok(t) => t,
+            match run_all_cmd(&a, inv, tapes, keep_going) {
+                Ok(()) => ExitCode::SUCCESS,
                 Err(e) => {
-                    eprintln!("{inv}: {e}");
-                    return ExitCode::from(1);
+                    eprintln!("{e}");
+                    ExitCode::from(1)
                 }
-            };
-            let heads: Vec<Value> = text
-                .lines()
-                .filter(|l| !l.trim().is_empty())
-                .filter_map(|l| serde_json::from_str(l).ok())
-                .collect();
-            let hist = a.opts.get("--history-dir").map(PathBuf::from);
-            let results = cairn_sim::run_all::run_all(
-                heads,
-                &PathBuf::from(tapes),
-                hist.as_deref(),
-                keep_going,
-            );
-            let out = pretty(&Value::Array(results));
-            match a.opts.get("--out") {
-                Some(p) => {
-                    if let Err(e) = std::fs::write(p, out) {
-                        eprintln!("{p}: {e}");
-                        return ExitCode::from(1);
+            }
+        }
+        "check" => match check_cmd(&a) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => {
+                eprintln!("{e}");
+                ExitCode::from(1)
+            }
+        },
+        "why-not" => {
+            let src = a.positional.first().map_or("-", String::as_str);
+            let text = if src == "-" {
+                let mut t = String::new();
+                if let Err(e) = std::io::Read::read_to_string(&mut std::io::stdin(), &mut t) {
+                    eprintln!("stdin: {e}");
+                    return ExitCode::from(2);
+                }
+                t
+            } else {
+                match std::fs::read_to_string(src) {
+                    Ok(t) => t,
+                    Err(e) => {
+                        eprintln!("{src}: {e}");
+                        return ExitCode::from(2);
                     }
                 }
-                None => println!("{out}"),
+            };
+            match serde_json::from_str::<Value>(text.trim_start_matches('\u{feff}').trim()) {
+                Ok(h) if h.is_object() => match cairn_sim::run_all::why_not(&h) {
+                    Some(why) => {
+                        println!("{why}");
+                        ExitCode::from(1)
+                    }
+                    None => ExitCode::SUCCESS,
+                },
+                Ok(_) => {
+                    eprintln!("{src}: not a tape header (a JSON object)");
+                    ExitCode::from(2)
+                }
+                Err(e) => {
+                    eprintln!("{src}: {e}");
+                    ExitCode::from(2)
+                }
             }
-            ExitCode::SUCCESS
         }
         "combat-dump" => {
             let [tape, out] = a.positional.as_slice() else {
@@ -177,6 +207,113 @@ fn main() -> ExitCode {
         },
         _ => usage(),
     }
+}
+
+/// `;`-separated paths.
+fn paths(s: Option<&String>) -> Vec<PathBuf> {
+    s.map(|s| {
+        s.split(';')
+            .map(str::trim)
+            .filter(|x| !x.is_empty())
+            .map(PathBuf::from)
+            .collect()
+    })
+    .unwrap_or_default()
+}
+
+/// `cairn-sim run-all`: `tape_run_all.py`.
+fn run_all_cmd(a: &Args, inv: &str, tapes: &str, keep_going: usize) -> Result<(), String> {
+    use cairn_sim::run_all;
+    let hist = a.opts.get("--history-dir").map(PathBuf::from);
+    let results = if let Some(spgn) = a.opts.get("--spgn") {
+        let (Some(exe), Some(hist)) = (a.opts.get("--tape-convert"), hist.as_deref()) else {
+            return Err("--spgn needs --tape-convert EXE and --history-dir DIR".into());
+        };
+        run_all::run_spgn(&run_all::SpgnRun {
+            dirs: paths(Some(spgn)),
+            tape_convert: Path::new(exe),
+            inventory: Path::new(inv),
+            jsonl_dir: Path::new(tapes),
+            history_dir: hist,
+            game_history: paths(a.opts.get("--game-history")),
+            keep_going,
+        })?
+    } else {
+        let text = std::fs::read_to_string(inv).map_err(|e| format!("{inv}: {e}"))?;
+        let heads: Vec<Value> = text
+            .lines()
+            .filter(|l| !l.trim().is_empty())
+            .filter_map(|l| serde_json::from_str(l).ok())
+            .collect();
+        run_all::run_all(heads, &PathBuf::from(tapes), hist.as_deref(), keep_going)
+    };
+    if let Some(md) = a.opts.get("--md") {
+        let triage: Vec<run_all::Triage> = match a.opts.get("--triage") {
+            Some(t) => serde_json::from_value(read_json(t)?).map_err(|e| format!("{t}: {e}"))?,
+            None => Vec::new(),
+        };
+        write(Path::new(md), &run_all::results_md(&results, &triage))?;
+    }
+    let out = cairn_sim::pretty_ascii(&Value::Array(results));
+    match a.opts.get("--out") {
+        Some(p) => write(Path::new(p), &out)?,
+        None => println!("{out}"),
+    }
+    Ok(())
+}
+
+/// `cairn-sim check`: `sim_check.py`. Writes one JSON file per recording and `summary.json` to `--out`, and prints
+/// one line per recording.
+fn check_cmd(a: &Args) -> Result<(), String> {
+    use cairn_sim::check;
+    let [target] = a.positional.as_slice() else {
+        return Err("check needs one PATH[;PATH...] (files or folders of recordings)".into());
+    };
+    let (Some(exe), Some(out)) = (a.opts.get("--tape-convert"), a.opts.get("--out")) else {
+        return Err("check needs --tape-convert EXE and --out DIR".into());
+    };
+    let out = PathBuf::from(out);
+    std::fs::create_dir_all(&out).map_err(|e| format!("{}: {e}", out.display()))?;
+    let me = std::env::current_exe().map_err(|e| format!("cairn-sim: {e}"))?;
+    let scratch = std::env::temp_dir().join(format!("cairn-sim-check-{}", std::process::id()));
+    std::fs::create_dir_all(&scratch).map_err(|e| format!("{}: {e}", scratch.display()))?;
+    let own = a.opts.get("--own-history").map(PathBuf::from);
+    let o = check::Options {
+        tape_convert: Path::new(exe),
+        cairn_sim: &me,
+        history_dirs: check::history_dirs(
+            target,
+            a.opts.get("--history").map_or("", String::as_str),
+            own.as_deref(),
+        ),
+        scratch: &scratch,
+    };
+    let mut summary = Vec::new();
+    let mut failed = None;
+    check::check(target, &o, |f, res| {
+        let stem = f
+            .file_stem()
+            .map(|s| s.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        if let Err(e) = write(
+            &out.join(format!("{stem}.json")),
+            &cairn_sim::pretty_ascii(res),
+        ) {
+            failed.get_or_insert(e);
+        }
+        let (row, line) = check::summary_line(f, res);
+        summary.push(row);
+        println!("{line}");
+    });
+    std::fs::remove_dir_all(&scratch).ok();
+    if let Some(e) = failed {
+        return Err(e);
+    }
+    let version = a.opts.get("--version").map_or("", String::as_str);
+    write(
+        &out.join("summary.json"),
+        &cairn_sim::pretty_ascii(&serde_json::json!({"version": version, "results": summary})),
+    )
 }
 
 fn read_json(path: &str) -> Result<Value, String> {
@@ -345,6 +482,10 @@ fn combat_dump_cmd(tape: &str, out: &str) -> Result<usize, String> {
         text.push('\n');
     }
     std::fs::write(out, text).map_err(|e| format!("{out}: {e}"))?;
-    eprintln!("status {}, {} divergences, {secs:.2} s", d.res.status, d.res.divergences.len());
+    eprintln!(
+        "status {}, {} divergences, {secs:.2} s",
+        d.res.status,
+        d.res.divergences.len()
+    );
     Ok(rows.len())
 }

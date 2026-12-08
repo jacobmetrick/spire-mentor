@@ -5864,7 +5864,11 @@ impl RunState {
         }
         let counts = crate::map_generator::big_game_hunter_counts(act_map, self.game_version);
         let num_rooms = act_map.map_length - 1;
-        let name = if spoils { "spoils_map".to_string() } else { format!("act_{act_index}_map") };
+        let name = if spoils {
+            "spoils_map".to_string()
+        } else {
+            format!("act_{act_index}_map")
+        };
         let mut rng =
             crate::dotnet_rng::Rng::with_name_for(self.game_version, self.rng.seed, &name);
         *act_map = if spoils {
@@ -5893,7 +5897,11 @@ impl RunState {
         if !self.owns_active_relic(crate::RelicId::GoldenCompass) {
             return None;
         }
-        let act = self.relic_counters.get(&crate::RelicId::GoldenCompass).copied().unwrap_or(0);
+        let act = self
+            .relic_counters
+            .get(&crate::RelicId::GoldenCompass)
+            .copied()
+            .unwrap_or(0);
         u8::try_from(act).ok().filter(|&a| a != 0)
     }
 
@@ -6178,10 +6186,17 @@ impl RunState {
     /// the deck (old pile None, not a clone) gets two clones, each its own
     /// `CardPileCmd.Add(clone, Deck, Bottom, this)`. Transforms (old pile
     /// Deck) and clones (BingBong's, Hoarder's own) are left alone.
-    pub fn hoarder_after_card_added(&mut self, card: Card, source: crate::relic_effects::AddSource) {
+    pub fn hoarder_after_card_added(
+        &mut self,
+        card: Card,
+        source: crate::relic_effects::AddSource,
+    ) {
         use crate::relic_effects::AddSource as S;
         if !self.has_modifier(crate::modifiers::Modifier::Hoarder)
-            || matches!(source, S::Transform | S::HoarderClone | S::BingBongDuplicate)
+            || matches!(
+                source,
+                S::Transform | S::HoarderClone | S::BingBongDuplicate
+            )
         {
             return;
         }
@@ -7208,7 +7223,10 @@ impl RunState {
         // Append replacements in ascending original-index order, each through
         // the deck-add hooks as C# `CardCmd.Transform` does (GH #806).
         for (_, replacement) in pairs {
-            self.add_card_to_deck_with_hooks(replacement, crate::relic_effects::AddSource::Transform);
+            self.add_card_to_deck_with_hooks(
+                replacement,
+                crate::relic_effects::AddSource::Transform,
+            );
         }
         transformed
     }
@@ -7387,6 +7405,16 @@ pub const SPOILS_MAP_GOLD: i32 = 600;
 /// `Guilty.maxCombats` (`Models.Cards/Guilty.cs:13`, both builds): the combats a
 /// Guilty stays in the deck before it removes itself.
 pub const GUILTY_MAX_COMBATS: i32 = 5;
+
+/// `SpoilsMap.ModifyGeneratedMapLate` (`SpoilsMap.cs:63-79`): the quest node
+/// is the first Treasure point in grid order (column-major).
+fn spoils_quest_point(map: &crate::map::ActMap) -> Option<crate::map::MapCoord> {
+    map.points
+        .iter()
+        .filter(|p| p.point_type == crate::map::MapPointType::Treasure)
+        .map(|p| p.coord)
+        .min_by_key(|c| (c.col, c.row))
+}
 
 // ---------------------------------------------------------------------------
 // Tests
@@ -7766,13 +7794,28 @@ mod tests {
         rs.relic_grab_bag = vec![RelicId::WarPaint, RelicId::MealTicket, RelicId::Girya];
         rs.shared_relic_grab_bag_by_rarity
             .insert(RelicRarity::Rare, vec![RelicId::Shovel, RelicId::Kunai]);
-        assert_eq!(rs.pop_relic_from_grab_bag(RelicRarity::Common), Some(RelicId::WarPaint));
-        assert_eq!(rs.relic_grab_bag_by_rarity[&RelicRarity::Common], vec![RelicId::Strawberry]);
-        assert_eq!(rs.relic_grab_bag_by_rarity[&RelicRarity::Rare], vec![RelicId::Kunai]);
+        assert_eq!(
+            rs.pop_relic_from_grab_bag(RelicRarity::Common),
+            Some(RelicId::WarPaint)
+        );
+        assert_eq!(
+            rs.relic_grab_bag_by_rarity[&RelicRarity::Common],
+            vec![RelicId::Strawberry]
+        );
+        assert_eq!(
+            rs.relic_grab_bag_by_rarity[&RelicRarity::Rare],
+            vec![RelicId::Kunai]
+        );
         assert!(rs.relic_grab_bag.is_empty());
         // The shared bag is its own RelicGrabBag: cleaned only by its own pull.
-        assert_eq!(rs.shared_relic_grab_bag_by_rarity[&RelicRarity::Rare].len(), 2);
-        assert_eq!(rs.pop_relic_from_shared_grab_bag(RelicRarity::Rare), Some(RelicId::Kunai));
+        assert_eq!(
+            rs.shared_relic_grab_bag_by_rarity[&RelicRarity::Rare].len(),
+            2
+        );
+        assert_eq!(
+            rs.pop_relic_from_shared_grab_bag(RelicRarity::Rare),
+            Some(RelicId::Kunai)
+        );
         assert!(rs.shared_relic_grab_bag_by_rarity[&RelicRarity::Rare].is_empty());
     }
 
@@ -11642,14 +11685,4 @@ mod tests {
         assert!(RestSiteOption::Lift { lifts_done: 2 }.enabled());
         assert!(!RestSiteOption::Lift { lifts_done: 3 }.enabled());
     }
-}
-
-/// `SpoilsMap.ModifyGeneratedMapLate` (`SpoilsMap.cs:63-79`): the quest node
-/// is the first Treasure point in grid order (column-major).
-fn spoils_quest_point(map: &crate::map::ActMap) -> Option<crate::map::MapCoord> {
-    map.points
-        .iter()
-        .filter(|p| p.point_type == crate::map::MapPointType::Treasure)
-        .map(|p| p.coord)
-        .min_by_key(|c| (c.col, c.row))
 }

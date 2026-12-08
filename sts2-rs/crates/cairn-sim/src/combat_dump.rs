@@ -43,6 +43,7 @@ fn rng_value(r: &Rng) -> Value {
     json!({"counter": r.counter(), "s0": s0, "s1": s1, "s2": s2, "s3": s3})
 }
 
+#[allow(clippy::many_single_char_names)] // d / c / r / s / l as in the rest of this dump
 fn load_extras(d: &TapeDriver, c: &sts2_core::CombatState) -> Value {
     let r = &c.run_rng;
     let mut run = Map::new();
@@ -73,7 +74,11 @@ fn load_extras(d: &TapeDriver, c: &sts2_core::CombatState) -> Value {
     }
     let (ids, next) = match d.card_numbers() {
         Ok((m, n)) => (
-            Value::Object(m.into_iter().map(|(s, n)| (s.to_string(), json!(n))).collect()),
+            Value::Object(
+                m.into_iter()
+                    .map(|(s, n)| (s.to_string(), json!(n)))
+                    .collect(),
+            ),
             json!(n),
         ),
         Err(_) => (Value::Null, Value::Null),
@@ -83,7 +88,11 @@ fn load_extras(d: &TapeDriver, c: &sts2_core::CombatState) -> Value {
     // order of application, which is the order the game lists a creature's powers in.
     let mut puids = Map::new();
     let mut player_uids: Vec<u32> = Vec::new();
-    if let Some(cr) = c.player.creature_uid.and_then(|u| c.creatures.iter().find(|x| x.id == u.0)) {
+    if let Some(cr) = c
+        .player
+        .creature_uid
+        .and_then(|u| c.creatures.iter().find(|x| x.id == u.0))
+    {
         player_uids.extend(cr.powers.iter().map(|p| p.0.get()));
     }
     for p in &c.player.powers {
@@ -113,7 +122,11 @@ fn load_extras(d: &TapeDriver, c: &sts2_core::CombatState) -> Value {
         .filter_map(|u| {
             let p = std::num::NonZeroU32::new(*u).and_then(|id| c.powers.get_by_id(id))?;
             p.applier.map(|a| {
-                let who = if Some(a) == c.player.creature_uid { json!("player") } else { json!(a.0.get()) };
+                let who = if Some(a) == c.player.creature_uid {
+                    json!("player")
+                } else {
+                    json!(a.0.get())
+                };
                 (u.to_string(), who)
             })
         })
@@ -144,7 +157,7 @@ fn load_extras(d: &TapeDriver, c: &sts2_core::CombatState) -> Value {
         .swipe_stolen
         .iter()
         .map(|s| {
-            let card = s.deck_index.and_then(|i| c.deck_link.and_then(|l| l.uid_of(i))).map(|u| u.get());
+            let card = s.deck_index.and_then(|i| c.deck_link.and_then(|l| l.uid_of(i))).map(sts2_core::CardUid::get);
             json!({"thief": s.thief.0.get(), "card": card, "deck_index": s.deck_index, "reclaimed": s.reclaimed})
         })
         .collect();
@@ -156,7 +169,10 @@ fn load_extras(d: &TapeDriver, c: &sts2_core::CombatState) -> Value {
                 .iter()
                 .map(|(uid, slots)| {
                     let counter = sts2_core::fool::impaled_hit_counter(c, *uid);
-                    (uid.0.get().to_string(), json!({"slots": slots.to_vec(), "hit_counter": counter}))
+                    (
+                        uid.0.get().to_string(),
+                        json!({"slots": slots.to_vec(), "hit_counter": counter}),
+                    )
                 })
                 .collect()
         })
@@ -235,7 +251,9 @@ fn history(c: &sts2_core::CombatState) -> Value {
 impl DriverHooks for DumpHook {
     fn after_step(&mut self, d: &TapeDriver, ri: usize) -> R {
         let Some(c) = &d.rm.combat else { return Ok(()) };
-        let Some(next) = d.j.rows.get(ri + 1) else { return Ok(()) };
+        let Some(next) = d.j.rows.get(ri + 1) else {
+            return Ok(());
+        };
         let t = get(next, "t").as_str().unwrap_or("");
         if !is_decision(t) {
             return Ok(());
@@ -245,7 +263,8 @@ impl DriverHooks for DumpHook {
                 return Ok(());
             }
         }
-        let state = sts2_wire::emit::combat_state_to_value(c).unwrap_or_else(|e| json!({"error": e.to_string()}));
+        let state = sts2_wire::emit::combat_state_to_value(c)
+            .unwrap_or_else(|e| json!({"error": e.to_string()}));
         let load = load_extras(d, c);
         self.0.borrow_mut().rows.push(json!({
             "s": get(next, "s"), "t": t, "floor": d.res.floor.clone(), "state": state, "load": load,
@@ -262,7 +281,10 @@ pub fn attach(d: &mut TapeDriver) -> Rc<RefCell<Dump>> {
 /// Attach the dump to a driver before `run`, keeping only the decisions at `only` (all when `None`).
 pub fn attach_only(d: &mut TapeDriver, only: Option<BTreeSet<i64>>) -> Rc<RefCell<Dump>> {
     d.rm.set_record_combat_history(true);
-    let dump = Rc::new(RefCell::new(Dump { rows: Vec::new(), only }));
+    let dump = Rc::new(RefCell::new(Dump {
+        rows: Vec::new(),
+        only,
+    }));
     d.hooks = Some(Box::new(DumpHook(Rc::clone(&dump))));
     dump
 }

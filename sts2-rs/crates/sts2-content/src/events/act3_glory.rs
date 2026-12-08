@@ -485,11 +485,21 @@ fn neow_generate_options(state: &RunState, spec: &EventSpec) -> Vec<sts2_core::E
             title_vars: Vec::new(),
             label: modifier.id().to_string(),
             description: match modifier {
-                sts2_core::modifiers::Modifier::SealedDeck => "Choose 10 of 30 cards for your Deck.".to_string(),
-                sts2_core::modifiers::Modifier::AllStar => "Add 5 random Colorless cards to your Deck.".to_string(),
-                sts2_core::modifiers::Modifier::Specialized => "Add 5 copies of a random card to your Deck.".to_string(),
-                sts2_core::modifiers::Modifier::Insanity => "Add 30 random cards to your Deck.".to_string(),
-                sts2_core::modifiers::Modifier::Draft => "Choose 10 cards, one from each of 10 rewards.".to_string(),
+                sts2_core::modifiers::Modifier::SealedDeck => {
+                    "Choose 10 of 30 cards for your Deck.".to_string()
+                }
+                sts2_core::modifiers::Modifier::AllStar => {
+                    "Add 5 random Colorless cards to your Deck.".to_string()
+                }
+                sts2_core::modifiers::Modifier::Specialized => {
+                    "Add 5 copies of a random card to your Deck.".to_string()
+                }
+                sts2_core::modifiers::Modifier::Insanity => {
+                    "Add 30 random cards to your Deck.".to_string()
+                }
+                sts2_core::modifiers::Modifier::Draft => {
+                    "Choose 10 cards, one from each of 10 rewards.".to_string()
+                }
                 _ => String::new(),
             },
             enabled: true,

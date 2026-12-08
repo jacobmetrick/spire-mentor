@@ -405,8 +405,12 @@ fn murderous_after_room_entered(state: &mut CombatState) {
     if !state.murderous {
         return;
     }
-    let creatures: Vec<crate::CreatureUid> =
-        state.player.creature_uid.into_iter().chain(state.enemy_uids.iter().copied()).collect();
+    let creatures: Vec<crate::CreatureUid> = state
+        .player
+        .creature_uid
+        .into_iter()
+        .chain(state.enemy_uids.iter().copied())
+        .collect();
     for uid in creatures {
         crate::card_effects::apply_power_to_creature(
             state,
@@ -18313,7 +18317,10 @@ mod tests {
             .collect();
         assert_eq!(still, shuffled);
         // A clone shares the order.
-        assert_eq!(state.clone().combat_log.opening_draw_order, state.combat_log.opening_draw_order);
+        assert_eq!(
+            state.clone().combat_log.opening_draw_order,
+            state.combat_log.opening_draw_order
+        );
     }
 
     /// C# `CombatManager.SetupPlayerTurn` turn 1 moves every card whose

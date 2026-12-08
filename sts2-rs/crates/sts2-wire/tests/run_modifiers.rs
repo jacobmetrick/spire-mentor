@@ -36,7 +36,10 @@ fn deadly_events_lets_a_question_mark_be_an_elite_and_drops_juzu() {
     let elite = rs.unknown_map_point_odds.current[&RoomType::Elite];
     assert!((elite - 0.1).abs() < 1e-6, "elite odds {elite}");
     let in_bags = rs.relic_grab_bag.contains(&RelicId::JuzuBracelet)
-        || rs.relic_grab_bag_by_rarity.values().any(|b| b.contains(&RelicId::JuzuBracelet))
+        || rs
+            .relic_grab_bag_by_rarity
+            .values()
+            .any(|b| b.contains(&RelicId::JuzuBracelet))
         || rs
             .shared_relic_grab_bag_by_rarity
             .values()
@@ -48,7 +51,10 @@ fn deadly_events_lets_a_question_mark_be_an_elite_and_drops_juzu() {
 fn neow_offers_each_modifier_option_in_turn() {
     // All Star first (its five colorless cards), then Sealed Deck's pick.
     let mut rm = run(&["ALL_STAR", "SEALED_DECK"]);
-    assert!(rm.run_state.master_deck.is_empty(), "Sealed Deck clears the deck");
+    assert!(
+        rm.run_state.master_deck.is_empty(),
+        "Sealed Deck clears the deck"
+    );
     assert_eq!(rm.phase(), Phase::Event);
     let _ = rm.take_action(RunAction::EventChoice { idx: 0 });
     assert_eq!(rm.run_state.master_deck.len(), 5, "All Star's five cards");
@@ -60,7 +66,11 @@ fn neow_offers_each_modifier_option_in_turn() {
     assert_eq!(rm.phase(), Phase::Event, "Sealed Deck's option is next");
     assert!(rm.run_state.pending_card_grants.is_empty());
     let _ = rm.take_action(RunAction::EventChoice { idx: 0 });
-    assert_eq!(rm.run_state.pending_card_grants.len(), 1, "the 10-of-30 pick");
+    assert_eq!(
+        rm.run_state.pending_card_grants.len(),
+        1,
+        "the 10-of-30 pick"
+    );
 }
 
 #[test]
@@ -79,13 +89,19 @@ fn specialized_adds_five_copies_of_one_card() {
     let deck = &rm.run_state.master_deck;
     assert_eq!(deck.len(), before + 5);
     let added = &deck[before..];
-    assert!(added.iter().all(|c| c.card_id == added[0].card_id), "{added:?}");
+    assert!(
+        added.iter().all(|c| c.card_id == added[0].card_id),
+        "{added:?}"
+    );
 }
 
 #[test]
 fn insanity_replaces_the_deck_with_thirty_cards() {
     let mut rm = run(&["INSANITY"]);
-    assert!(rm.run_state.master_deck.is_empty(), "Insanity clears the deck");
+    assert!(
+        rm.run_state.master_deck.is_empty(),
+        "Insanity clears the deck"
+    );
     let _ = rm.take_action(RunAction::EventChoice { idx: 0 });
     assert_eq!(rm.run_state.master_deck.len(), 30);
     assert!(!rm.run_state.relic_grab_bag.contains(&RelicId::PandorasBox));
@@ -97,7 +113,11 @@ fn draft_offers_ten_three_card_picks() {
     assert!(rm.run_state.master_deck.is_empty(), "Draft clears the deck");
     let _ = rm.take_action(RunAction::EventChoice { idx: 0 });
     assert_eq!(rm.run_state.pending_card_grants.len(), 10);
-    assert!(rm.run_state.pending_card_grants.iter().all(|g| g.options.len() == 3 && g.pick == 1));
+    assert!(rm
+        .run_state
+        .pending_card_grants
+        .iter()
+        .all(|g| g.options.len() == 3 && g.pick == 1));
     for _ in 0..10 {
         let _ = rm.take_action(RunAction::GrantDeckCard { idx: 0 });
     }
@@ -128,7 +148,11 @@ fn murderous_gives_three_strength_on_entering_a_fight() {
         let mut rm = run(mods);
         enter_first_room(&mut rm);
         let combat = rm.combat.as_ref().expect("row 1 is a fight");
-        assert_eq!(combat.player_power_amount(sts2_core::PowerKind::Strength), want, "{mods:?}");
+        assert_eq!(
+            combat.player_power_amount(sts2_core::PowerKind::Strength),
+            want,
+            "{mods:?}"
+        );
     }
 }
 
@@ -171,10 +195,12 @@ fn hoarder_clones_each_new_card_twice_and_blocks_shop_removal() {
     let mut rm = run(&["HOARDER"]);
     let before = rm.run_state.master_deck.len();
     let card = rm.run_state.master_deck[0];
-    rm.run_state.add_card_to_deck_with_hooks(card, sts2_core::relic_effects::AddSource::Reward);
+    rm.run_state
+        .add_card_to_deck_with_hooks(card, sts2_core::relic_effects::AddSource::Reward);
     assert_eq!(rm.run_state.master_deck.len(), before + 3);
     // A transform's replacement is not a new card.
-    rm.run_state.add_card_to_deck_with_hooks(card, sts2_core::relic_effects::AddSource::Transform);
+    rm.run_state
+        .add_card_to_deck_with_hooks(card, sts2_core::relic_effects::AddSource::Transform);
     assert_eq!(rm.run_state.master_deck.len(), before + 4);
 }
 
@@ -204,7 +230,10 @@ fn hoarder_clones_the_cards_a_fight_or_event_adds() {
 fn cursed_run_adds_a_curse_on_entering_act_one() {
     let plain = run(&[]);
     let cursed = run(&["CURSED_RUN"]);
-    assert_eq!(cursed.run_state.master_deck.len(), plain.run_state.master_deck.len() + 1);
+    assert_eq!(
+        cursed.run_state.master_deck.len(),
+        plain.run_state.master_deck.len() + 1
+    );
     let added = cursed.run_state.master_deck.last().expect("a card");
     assert_eq!(added.card_type, sts2_core::cards::CardType::Curse);
 }
@@ -228,10 +257,13 @@ fn character_cards_needs_its_character_and_widens_card_rewards() {
     });
     assert!(refused.is_err());
     let mut rm = run(&["CHARACTER_CARDS:CHARACTER.DEFECT"]);
-    assert_eq!(rm.run_state.character_cards, Some(sts2_core::CharacterId::Defect));
-    let opts = rm
-        .run_state
-        .modify_card_reward_creation_options(sts2_core::runstate::CardRewardGenerationOptions::default());
+    assert_eq!(
+        rm.run_state.character_cards,
+        Some(sts2_core::CharacterId::Defect)
+    );
+    let opts = rm.run_state.modify_card_reward_creation_options(
+        sts2_core::runstate::CardRewardGenerationOptions::default(),
+    );
     assert!(opts.character_ids.contains(&sts2_core::CharacterId::Defect));
     assert!(opts.character_ids.contains(&rm.run_state.character_id));
 }

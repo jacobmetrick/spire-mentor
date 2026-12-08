@@ -38,7 +38,14 @@ const EXCLUSIVE: [&str; 3] = ["SEALED_DECK", "DRAFT", "INSANITY"];
 
 /// `ModelDb.AllCharacters` for a build (the Fool joined in v0.113.0).
 fn all_characters(version: GameVersion) -> &'static [&'static str] {
-    const SIX: [&str; 6] = ["IRONCLAD", "SILENT", "REGENT", "NECROBINDER", "DEFECT", "FOOL"];
+    const SIX: [&str; 6] = [
+        "IRONCLAD",
+        "SILENT",
+        "REGENT",
+        "NECROBINDER",
+        "DEFECT",
+        "FOOL",
+    ];
     if version >= GameVersion::V0_113_0 {
         &SIX
     } else {
@@ -108,7 +115,11 @@ pub fn character_cards(
     player: &str,
 ) -> Option<String> {
     let at = ids.iter().position(|m| m == "CHARACTER_CARDS")?;
-    if let Some(c) = header.get("modifier_props").and_then(|p| p.get(at)).and_then(character_in) {
+    if let Some(c) = header
+        .get("modifier_props")
+        .and_then(|p| p.get(at))
+        .and_then(character_in)
+    {
         return Some(c);
     }
     let from_history = history
@@ -116,7 +127,9 @@ pub fn character_cards(
         .and_then(Value::as_array)
         .and_then(|ms| {
             ms.iter().find(|m| {
-                m.get("id").and_then(Value::as_str).is_some_and(|id| id.ends_with("CHARACTER_CARDS"))
+                m.get("id")
+                    .and_then(Value::as_str)
+                    .is_some_and(|id| id.ends_with("CHARACTER_CARDS"))
             })
         })
         .and_then(|m| m.get("props"))
@@ -124,13 +137,19 @@ pub fn character_cards(
     if from_history.is_some() {
         return from_history;
     }
-    let daily = header.get("daily").and_then(Value::as_bool).unwrap_or(false)
+    let daily = header
+        .get("daily")
+        .and_then(Value::as_bool)
+        .unwrap_or(false)
         || header.get("game_mode").and_then(Value::as_i64) == Some(2);
     if !daily || seed.len() < 10 {
         return None;
     }
     let rolled = daily_modifiers(&seed[..10], version, &[player]);
-    let bare: Vec<&str> = rolled.iter().map(|m| m.split(':').next().unwrap_or("")).collect();
+    let bare: Vec<&str> = rolled
+        .iter()
+        .map(|m| m.split(':').next().unwrap_or(""))
+        .collect();
     if bare != ids.iter().map(String::as_str).collect::<Vec<_>>() {
         return None;
     }
@@ -206,15 +225,30 @@ mod daily_check {
             } else {
                 continue;
             };
-            let players: Vec<&str> = r[1].as_array().unwrap().iter().filter_map(Value::as_str).collect();
-            let want: Vec<&str> = r[2].as_array().unwrap().iter().filter_map(Value::as_str).collect();
+            let players: Vec<&str> = r[1]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter_map(Value::as_str)
+                .collect();
+            let want: Vec<&str> = r[2]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter_map(Value::as_str)
+                .collect();
             let got = daily_modifiers(&seed[..10], version, &players);
             checked += 1;
             if got != want {
                 bad.push(format!("{seed} {build}: got {got:?} want {want:?}"));
             }
         }
-        assert!(bad.is_empty(), "{} of {checked} differ:\n{}", bad.len(), bad.join("\n"));
+        assert!(
+            bad.is_empty(),
+            "{} of {checked} differ:\n{}",
+            bad.len(),
+            bad.join("\n")
+        );
         eprintln!("{checked} dailies match");
     }
 }
