@@ -2859,6 +2859,21 @@ fn creature_ref_current_hp(state: &CombatState, target: CreatureRef) -> i32 {
     }
 }
 
+/// C# `CreatureCmd.Kill` on one enemy, as the dev console's `kill` does: its HP
+/// goes straight to zero ([`crate::damage::apply_damage_direct_kill`], the same
+/// direct `Creature.LoseHpInternal` as [`doom_kill`], without the Doom hook) and
+/// the usual death teardown runs. A dead or unknown enemy is left alone. The
+/// caller checks the win condition afterwards (`CombatManager.CheckWinCondition`).
+pub fn kill_enemy(state: &mut CombatState, uid: CreatureUid) {
+    let target = CreatureRef::Enemy(uid);
+    let current_hp = creature_ref_current_hp(state, target);
+    if current_hp <= 0 {
+        return;
+    }
+    let props = ValueProps::UNBLOCKABLE.union(ValueProps::UNPOWERED);
+    let _ = crate::damage::apply_damage_direct_kill(state, target, uid, current_hp, props);
+}
+
 /// Kill `target` via the Doom death path and fire `after_died_to_doom`.
 ///
 /// Mirrors C# `DoomPower.DoomKill` (DoomPower.cs:28): `CreatureCmd.Kill`

@@ -135,7 +135,51 @@ fn relic_add_remove() {
     stops(d, "relic ASTROLABE");
     stops(d, "relic ANCH");
     fight(d);
-    stops(d, "relic ANCHOR");
+    ok(d, "relic ANCHOR"); // not held: added to the run and the fight
+}
+
+fn fight_relics(d: &TapeDriver) -> Vec<String> {
+    let state = d.rm.combat.as_ref().expect("fight");
+    state
+        .relics
+        .iter()
+        .map(|r| format!("{:?}", r.kind))
+        .collect()
+}
+
+#[test]
+fn relic_in_fight() {
+    let d = &mut driver("relic-fight");
+    fight(d);
+    let before = fight_relics(d);
+    ok(d, "relic KUNAI");
+    assert_eq!(
+        fight_relics(d),
+        [before.clone(), vec!["Kunai".to_string()]].concat()
+    );
+    assert!(relics(d).contains(&"KUNAI".to_string()));
+    ok(d, "relic remove KUNAI");
+    assert_eq!(fight_relics(d), before);
+    stops(d, "relic STRAWBERRY"); // its max HP would be lost to the fight
+    d.debug_win_combat();
+    ok(d, "relic ANCHOR");
+}
+
+#[test]
+fn potion_in_fight() {
+    let d = &mut driver("potion-fight");
+    fight(d);
+    let belt = |d: &TapeDriver| d.rm.combat.as_ref().expect("fight").player.potions.len();
+    let n = belt(d);
+    ok(d, "potion FIRE_POTION");
+    assert_eq!(belt(d), n + 1);
+    stops(d, "potion NOT_A_POTION");
+    d.debug_win_combat();
+    assert_eq!(
+        emit_rm::potions(&d.rm).len(),
+        n + 1,
+        "the fight writes its belt back"
+    );
 }
 
 #[test]
@@ -153,7 +197,7 @@ fn card_deck_runs_hooks() {
     ok(d, "card INFLAME"); // the hand, outside a fight: the game rejects it
     ok(d, "card INFLAME nowhere");
     assert_eq!(deck(d).len(), n + 1);
-    stops(d, "card NOT_A_CARD Deck");
+    ok(d, "card NOT_A_CARD Deck"); // the game finds no such card
     ok(d, "card INFLAME+ Deck"); // not an exact id: the game finds no card
     assert_eq!(deck(d).len(), n + 1);
 }
@@ -197,7 +241,7 @@ fn card_in_fight() {
     ok(d, "card INFLAME nowhere");
     ok(d, "card INFLAME None");
     assert_eq!((pile_len(d, "hand"), pile_len(d, "draw")), (hand, draw));
-    stops(d, "card NOT_A_CARD");
+    ok(d, "card NOT_A_CARD"); // the game finds no such card
     stops(d, "card INFLAME Draw");
     stops(d, "card INFLAME Play");
     // A full hand: the game refuses the command.
@@ -247,15 +291,125 @@ fn combat_only_and_unsupported() {
     for (command, _) in UNSUPPORTED {
         stops(d, &format!("{command} X"));
     }
+    for line in [
+        "energy 3",
+        "kill",
+        "kill all",
+        "upgrade 0",
+        "remove_card BASH",
+    ] {
+        ok(d, line); // the game fails outside a fight
+    }
     stops(d, "win run");
     stops(d, "something_new");
     ok(d, "travel");
     fight(d);
-    for line in outside.iter().map(String::as_str).chain([
-        "remove_card BASH",
-        "potion FIRE_POTION",
-        "gold 5",
-    ]) {
+    for line in &outside {
         stops(d, line);
     }
+}
+
+#[test]
+fn gold_in_fight_lasts() {
+    let d = &mut driver("gold-fight");
+    ok(d, "relic LUCKY_FYSH");
+    fight(d);
+    let start = d.rm.run_state.gold;
+    ok(d, "gold 10");
+    ok(d, "card INFLAME Deck"); // Lucky Fysh's gold, in a fight
+    let gained = d.rm.combat.as_ref().expect("fight").gold - start;
+    assert!(gained > 10, "{gained}");
+    d.debug_win_combat();
+    assert!(
+        d.rm.run_state.gold >= start + gained,
+        "the fight's gold is the run's after it"
+    );
+}
+
+fn energy_now(d: &TapeDriver) -> i32 {
+    d.rm.combat.as_ref().expect("fight").player.energy
+}
+
+#[test]
+fn energy_in_fight() {
+    let d = &mut driver("energy");
+    fight(d);
+    let start = energy_now(d);
+    ok(d, "energy 7");
+    assert_eq!(energy_now(d), start + 7);
+    for line in ["energy -1", "energy x", "energy"] {
+        ok(d, line); // the game rejects these
+    }
+    assert_eq!(energy_now(d), start + 7);
+}
+
+#[test]
+fn upgrade_in_fight() {
+    let d = &mut driver("upgrade");
+    fight(d);
+    let upgraded = |d: &TapeDriver, i: usize| {
+        let state = d.rm.combat.as_ref().expect("fight");
+        sts2_core::card_by_uid(&state.cards, state.player.hand[i])
+            .expect("card")
+            .upgraded
+    };
+    assert!(!upgraded(d, 1));
+    ok(d, "upgrade 1");
+    assert!(upgraded(d, 1));
+    ok(d, "upgrade 1"); // already at its max level: the game refuses
+    assert!(!upgraded(d, 0));
+    ok(d, "upgrade");
+    assert!(upgraded(d, 0));
+    for line in ["upgrade 99", "upgrade -1", "upgrade x"] {
+        ok(d, line);
+    }
+    assert!(
+        deck(d).iter().all(|c| !c.ends_with('+')),
+        "the deck is untouched"
+    );
+}
+
+#[test]
+fn remove_card_in_fight() {
+    let d = &mut driver("remove-fight");
+    fight(d);
+    let deck_before = deck(d);
+    ok(d, "card INFLAME");
+    let hand = pile_len(d, "hand");
+    ok(d, "remove_card INFLAME");
+    assert_eq!(pile_len(d, "hand"), hand - 1);
+    ok(d, "remove_card INFLAME"); // none left in hand
+    ok(d, "remove_card INFLAME+");
+    ok(d, "remove_card INFLAME discard"); // the game: "Unsupported pile."
+    assert_eq!(pile_len(d, "hand"), hand - 1);
+    assert_eq!(deck(d), deck_before);
+    // The deck, in a fight: the run's deck loses its first copy; the fight is untouched.
+    let (hand, draw) = (pile_len(d, "hand"), pile_len(d, "draw"));
+    ok(d, "remove_card BASH Deck");
+    assert_eq!(deck(d).len(), deck_before.len() - 1);
+    assert_eq!(d.phase(), "combat");
+    assert_eq!((pile_len(d, "hand"), pile_len(d, "draw")), (hand, draw));
+}
+
+#[test]
+fn kill_in_fight() {
+    let d = &mut driver("kill");
+    fight(d);
+    ok(d, "kill 9"); // no such enemy: the game refuses
+    assert_eq!(d.phase(), "combat");
+    ok(d, "kill all");
+    assert_ne!(d.phase(), "combat", "the fight is won");
+    let d = &mut driver("kill-one");
+    fight(d);
+    let alive = |d: &TapeDriver| {
+        d.rm.combat.as_ref().map_or(0, |s| {
+            s.enemy_uids
+                .iter()
+                .filter(|u| s.creatures.iter().any(|c| c.id == u.0 && c.current_hp > 0))
+                .count()
+        })
+    };
+    let n = alive(d);
+    ok(d, "kill");
+    assert!(n == 1 && d.phase() != "combat" || alive(d) == n - 1);
 }
