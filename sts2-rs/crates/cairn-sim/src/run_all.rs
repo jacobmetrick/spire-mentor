@@ -39,8 +39,14 @@ fn last_part(m: &Value) -> String {
 /// - a loaded mod in the E13 build inventory (`mods[].affects_gameplay`, preamble key 30 entry key 3) that does not
 ///   declare `affects_gameplay: false` in its manifest, or one in a resumed session's inventory
 ///   (`later_mods_affecting_gameplay`, session key 30). The recorder and replayer declare `false`, so they never count;
-/// - any mod state or mod choice record (kinds 14 and 16, `mod_records`): a mod kept state in the run or showed its
-///   own screen;
+/// - any mod choice record (kind 16, `mod_choice_records`): a mod showed its own screen, whose picks can move the
+///   run's RNG;
+/// - a mod state record (kind 14, `mod_state_records`) on a tape without a build inventory (`mod_inventory`), which
+///   can't say whether the mod that kept it affects gameplay. With an inventory and no mod in it (or in a resumed
+///   session) affecting gameplay, the state belongs to mods that declare `affects_gameplay: false`, which never block
+///   a replay (spgn-spec `design/mod-declared-data.md` 7.1): a library keeping its own saved properties. If such a
+///   declaration is wrong, the run shows as a divergence rather than a skip. A row from an older tape-convert has only
+///   the total `mod_records`, which can't tell the two kinds apart, so it refuses as before;
 /// - a run modifier (key 5) that is not one of the base game's ([`unmodelled_modifiers`]): a mod added it. This is
 ///   the only sign on a tape without a build inventory.
 ///
@@ -74,11 +80,29 @@ pub fn modded_run(h: &Value) -> Option<String> {
             if later == 1 { "s" } else { "" }
         ));
     }
-    let records = get(h, "mod_records").as_u64().unwrap_or(0);
-    if records > 0 {
+    let count = |key| get(h, key).as_u64().unwrap_or(0);
+    let plural = |n: u64| if n == 1 { "" } else { "s" };
+    if get(h, "mod_state_records").is_null() && get(h, "mod_choice_records").is_null() {
+        let records = count("mod_records");
+        if records > 0 {
+            return Some(format!(
+                "modded run ({records} mod state or mod choice record{})",
+                plural(records)
+            ));
+        }
+    }
+    let choices = count("mod_choice_records");
+    if choices > 0 {
         return Some(format!(
-            "modded run ({records} mod state or mod choice record{})",
-            if records == 1 { "" } else { "s" }
+            "modded run ({choices} mod choice record{}: a mod's own screen)",
+            plural(choices)
+        ));
+    }
+    let states = count("mod_state_records");
+    if states > 0 && !truthy(get(h, "mod_inventory")) {
+        return Some(format!(
+            "modded run ({states} mod state record{} and no mod inventory to say whether their mods affect gameplay)",
+            plural(states)
         ));
     }
     let added = unmodelled_modifiers(get(h, "modifiers"));
@@ -797,12 +821,52 @@ mod tests {
             why_not(&later).as_deref(),
             Some("modded run (1 mod in a resumed session affects gameplay)")
         );
-        let mut recs = ok;
-        recs["mods"] = json!([quiet]);
+        // A row from an older tape-convert: only the total, so it refuses.
+        let mut recs = ok.clone();
+        recs["mods"] = json!([quiet.clone()]);
         recs["mod_records"] = json!(3);
         assert_eq!(
             why_not(&recs).as_deref(),
             Some("modded run (3 mod state or mod choice records)")
+        );
+        // Mod state from mods that all declare affects_gameplay: false (a library's saved properties) refuses nothing.
+        let mut state = ok.clone();
+        state["mods"] = json!([quiet.clone()]);
+        state["mod_inventory"] = json!(true);
+        state["mod_records"] = json!(10);
+        state["mod_state_records"] = json!(10);
+        state["mod_choice_records"] = json!(0);
+        assert_eq!(why_not(&state), None);
+        // ...but a mod's own screen (kind 16) still does.
+        let mut choice = state.clone();
+        choice["mod_records"] = json!(11);
+        choice["mod_choice_records"] = json!(1);
+        assert_eq!(
+            why_not(&choice).as_deref(),
+            Some("modded run (1 mod choice record: a mod's own screen)")
+        );
+        // A gameplay mod, in the header or a resumed session, refuses as before whatever the records are.
+        let mut loud_state = state.clone();
+        loud_state["mods"] = json!([quiet.clone(), {"id": "B", "affects_gameplay": true}]);
+        assert_eq!(
+            why_not(&loud_state).as_deref(),
+            Some("modded run (1 mod affects gameplay: B)")
+        );
+        let mut later_state = state.clone();
+        later_state["later_mods_affecting_gameplay"] = json!(2);
+        assert_eq!(
+            why_not(&later_state).as_deref(),
+            Some("modded run (2 mods in a resumed session affect gameplay)")
+        );
+        // Mod state on a tape without a build inventory: nothing says what its mods did.
+        let mut no_inv = ok;
+        no_inv["mods"] = json!([{"id": "B", "version": "1"}]);
+        no_inv["mod_inventory"] = json!(false);
+        no_inv["mod_state_records"] = json!(1);
+        no_inv["mod_choice_records"] = json!(0);
+        assert_eq!(
+            why_not(&no_inv).as_deref(),
+            Some("modded run (1 mod state record and no mod inventory to say whether their mods affect gameplay)")
         );
     }
 
