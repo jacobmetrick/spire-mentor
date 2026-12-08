@@ -245,14 +245,26 @@ fn card(d: &mut TapeDriver, args: &[String], combat: bool) -> R<Why> {
     if args.is_empty() {
         return Ok(None);
     }
+    let name = args[0].to_uppercase();
+    // The game looks the card up by its exact `Id.Entry` (`THE_HUNT`, never `THE_HUNT+`) and adds nothing if
+    // none matches; the engine's id lookup is looser.
+    if !name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
+        return Ok(None);
+    }
     match pile(args) {
         None | Some("none") => return Ok(None),
         Some("deck") => {}
-        Some(_) => return Ok(combat.then_some("no call to add a card to a pile of the live fight")),
+        // Outside a fight the game throws on the missing hand, or adds to a combat pile that is thrown away.
+        Some(p) => {
+            return Ok(if combat {
+                card_in_fight(d, &name, p)
+            } else {
+                None
+            })
+        }
     }
     // The card-grant screen adds through the engine's normal deck add, so eggs, Lucky Fysh and the like act.
-    let name = args[0].to_uppercase();
-    for suffix in ["", "_STATUS", "_CARD"] {
+    for suffix in CARD_SUFFIXES {
         let spec: Value = json!([format!("{name}{suffix}")]);
         if graft::queue_card_grant(&mut d.rm, &spec, 1, 1).is_err() {
             continue;
@@ -265,6 +277,39 @@ fn card(d: &mut TapeDriver, args: &[String], combat: bool) -> R<Why> {
         return Ok(None);
     }
     Ok(Some("the engine does not know this card"))
+}
+
+/// The engine ids to try for the game's card `Id.Entry`.
+const CARD_SUFFIXES: [&str; 3] = ["", "_STATUS", "_CARD"];
+
+/// `card <id> <pile>` for a pile of the live fight: `CombatState.CreateCard`, then a plain `CardPileCmd.Add` to the
+/// bottom of the pile.
+fn card_in_fight(d: &mut TapeDriver, name: &str, pile: &str) -> Why {
+    use sts2_core::card_effects::{add_new_card_to_pile, PileKind};
+    let kind = match pile {
+        "hand" => PileKind::Hand,
+        "discard" => PileKind::Discard,
+        "exhaust" => PileKind::Exhaust,
+        "draw" => return Some("no call to add a card to the bottom of the draw pile"),
+        _ => return Some("no call to add a card to the play pile"),
+    };
+    let version = d.rm.run_state.game_version;
+    let built = CARD_SUFFIXES.iter().find_map(|suffix| {
+        let spec = graft::card_spec(&json!(format!("{name}{suffix}"))).ok()?;
+        graft::build_card(&spec, version).ok()
+    });
+    let Some(card) = built else {
+        return Some("the engine does not know this card");
+    };
+    let Some(state) = d.rm.combat.as_mut() else {
+        return Some("no live fight to add the card to");
+    };
+    // The game refuses the command when the hand is already full.
+    if kind == PileKind::Hand && state.player.hand.len() >= sts2_core::cards::HAND_LIMIT {
+        return None;
+    }
+    add_new_card_to_pile(state, card, kind);
+    None
 }
 
 fn remove_card(d: &mut TapeDriver, args: &[String], combat: bool) -> R<Why> {

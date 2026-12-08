@@ -4238,6 +4238,52 @@ pub fn add_new_card_to_hand(state: &mut CombatState, card: crate::cards::Card) -
     spawn_card_into_hand_inner(state, card, None)
 }
 
+/// A new card put into `pile` with a plain C# `CardPileCmd.Add(card, pile)` at
+/// the default `CardPilePosition.Bottom`, as the dev console's `card <id> [pile]`
+/// does in a fight (v0.114.0 `CardConsoleCmd.Process`: `CombatState.CreateCard`,
+/// then `CardPileCmd.Add`). Like [`add_new_card_to_hand`] it is not "generated":
+/// the entered-combat hooks fire, the generation ones do not.
+///
+/// Hand goes through [`add_new_card_to_hand`] (a full hand sends it to the
+/// discard pile). Discard and Exhaust append it: `Bottom` is `AddInternal(-1)`.
+/// Returns `None`, adding nothing, for the draw pile: its bottom is not the
+/// end of `state.player.draw` once pins or an unknown order are involved.
+pub fn add_new_card_to_pile(
+    state: &mut CombatState,
+    card: crate::cards::Card,
+    pile: PileKind,
+) -> Option<CardUid> {
+    match pile {
+        PileKind::Hand => return Some(add_new_card_to_hand(state, card)),
+        PileKind::Draw => return None,
+        PileKind::Discard | PileKind::Exhaust => {}
+    }
+    let raw = u32::try_from(state.cards.len() + 1).expect("cards arena fits in u32");
+    let uid = CardUid::new(raw).expect("non-zero uid");
+    let mut card = card;
+    card.uid = uid;
+    stamp_generated_in_combat(&mut card, state.game_version);
+    card.normalize_for_version(state.game_version);
+    state.cards.push(card);
+    if !combat_pile_add_blocked(state) {
+        if pile == PileKind::Discard {
+            state.player.discard.push(uid);
+        } else {
+            state.player.exhaust.push(uid);
+        }
+    }
+    // The same plain entered-combat listeners as `spawn_card_into_hand_inner`
+    // with `generated == None`. Exhaust is a combat pile in C#
+    // (`PileTypeExtensions.IsCombatPile`), so the hook fires there too.
+    if !crate::combat_loop::combat_is_ending(state) {
+        let _ = crate::monster_power_effects::dispatch_after_card_entered_combat_on_monster_powers(
+            state, uid,
+        );
+        stamp_entered_combat_cost_backfill(state, uid);
+    }
+    Some(uid)
+}
+
 /// `generated`: `Some(added_by_player)` for `AddGeneratedCardToCombat`,
 /// `None` for a plain `CardPileCmd.Add`.
 fn spawn_card_into_hand_inner(

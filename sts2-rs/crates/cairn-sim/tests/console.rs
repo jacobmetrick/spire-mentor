@@ -154,6 +154,63 @@ fn card_deck_runs_hooks() {
     ok(d, "card INFLAME nowhere");
     assert_eq!(deck(d).len(), n + 1);
     stops(d, "card NOT_A_CARD Deck");
+    ok(d, "card INFLAME+ Deck"); // not an exact id: the game finds no card
+    assert_eq!(deck(d).len(), n + 1);
+}
+
+fn pile_len(d: &TapeDriver, pile: &str) -> usize {
+    let state = d.rm.combat.as_ref().expect("fight");
+    match pile {
+        "hand" => state.player.hand.len(),
+        "discard" => state.player.discard.len(),
+        "exhaust" => state.player.exhaust.len(),
+        _ => state.player.draw.len(),
+    }
+}
+
+fn last_in(d: &TapeDriver, pile: &str) -> String {
+    let state = d.rm.combat.as_ref().expect("fight");
+    let last = match pile {
+        "hand" => state.player.hand.last(),
+        "discard" => state.player.discard.last(),
+        _ => state.player.exhaust.last(),
+    };
+    let uid = *last.expect("a card");
+    format!("{:?}", state.cards[uid.0.get() as usize - 1].card_id)
+}
+
+#[test]
+fn card_in_fight() {
+    let d = &mut driver("card-fight");
+    fight(d);
+    let deck_len = deck(d).len();
+    let hand = pile_len(d, "hand");
+    ok(d, "card INFLAME");
+    assert_eq!(pile_len(d, "hand"), hand + 1);
+    assert_eq!(last_in(d, "hand"), "Inflame");
+    ok(d, "card WOUND Discard");
+    assert_eq!(last_in(d, "discard"), "Wound");
+    ok(d, "card BASH 4"); // the pile by number: Exhaust
+    assert_eq!(last_in(d, "exhaust"), "Bash");
+    let (hand, draw) = (pile_len(d, "hand"), pile_len(d, "draw"));
+    ok(d, "card INFLAME+"); // not an exact id: the game finds no card
+    ok(d, "card INFLAME nowhere");
+    ok(d, "card INFLAME None");
+    assert_eq!((pile_len(d, "hand"), pile_len(d, "draw")), (hand, draw));
+    stops(d, "card NOT_A_CARD");
+    stops(d, "card INFLAME Draw");
+    stops(d, "card INFLAME Play");
+    // A full hand: the game refuses the command.
+    while pile_len(d, "hand") < 10 {
+        ok(d, "card INFLAME Hand");
+    }
+    let discard = pile_len(d, "discard");
+    ok(d, "card INFLAME");
+    assert_eq!((pile_len(d, "hand"), pile_len(d, "discard")), (10, discard));
+    // None of it reaches the deck, and the cards are gone after the fight.
+    assert_eq!(deck(d).len(), deck_len);
+    d.debug_win_combat();
+    assert_eq!(deck(d).len(), deck_len);
 }
 
 #[test]
@@ -195,7 +252,6 @@ fn combat_only_and_unsupported() {
     ok(d, "travel");
     fight(d);
     for line in outside.iter().map(String::as_str).chain([
-        "card INFLAME",
         "remove_card BASH",
         "potion FIRE_POTION",
         "gold 5",
