@@ -425,10 +425,10 @@ pub use shop::{
 // `sts2-rl-agent@01c094d:sts2_env/run/odds.py::UnknownMapPointOdds` +
 // the `?`-resolver in `sts2_env/run/run_state.py` /
 // `sts2_env/run/run_manager.py::_enter_room`.
-pub mod unknown_room_odds;
 /// The profile's first run (the tutorial run): Act 1's discovery order,
 /// the first `?` rooms, the Ironclad tutorial rewards, Gorget in the first chest.
 pub mod first_run;
+pub mod unknown_room_odds;
 pub use unknown_room_odds::{
     fallback_order as unknown_room_fallback_order, UnknownMapPointOdds,
     BASE_ELITE as UNKNOWN_BASE_ELITE, BASE_MONSTER as UNKNOWN_BASE_MONSTER,

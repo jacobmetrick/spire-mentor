@@ -195,7 +195,12 @@ pub fn relic_is_allowed_in(id: RelicId, csharp_total_floor: i32, mode: crate::Ga
 /// [`relic_is_allowed_in`] plus the first run's `LastingCandy.IsAllowedInternal`
 /// (`candy`: [`RunState::first_run_bars_relic`] of Lasting Candy, see
 /// [`crate::first_run`]).
-fn relic_allowed_now(id: RelicId, csharp_total_floor: i32, mode: crate::GameMode, candy: bool) -> bool {
+fn relic_allowed_now(
+    id: RelicId,
+    csharp_total_floor: i32,
+    mode: crate::GameMode,
+    candy: bool,
+) -> bool {
     relic_is_allowed_in(id, csharp_total_floor, mode) && !(candy && id == RelicId::LastingCandy)
 }
 

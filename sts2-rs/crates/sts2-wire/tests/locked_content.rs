@@ -37,7 +37,10 @@ fn without_neow_the_run_starts_on_the_map_with_one_move_to_the_starting_point() 
         let mut rm = run("NONEOW1", version, NO_NEOW);
         assert_eq!(rm.phase(), Phase::MapChoice, "{version}");
         assert_eq!(rm.run_state.current_event, None, "{version}");
-        assert!(rm.run_state.neow_offers.is_none(), "{version}: no Neow roll");
+        assert!(
+            rm.run_state.neow_offers.is_none(),
+            "{version}: no Neow roll"
+        );
         let map = rm.run_state.current_act_map.as_ref().expect("act 1 map");
         let start = map.point(map.start.expect("start point")).clone();
         assert_eq!(start.point_type, MapPointType::Monster, "{version}");

@@ -4599,9 +4599,8 @@ impl RunManager {
             self.card_reward_options = t.cards.to_vec();
             self.card_reward_upgraded.clear();
             self.card_reward_enchantments.clear();
-            self.card_reward_reroll = Some(crate::runstate::CardRerollRecipe::ForRoom(
-                reward_room_type,
-            ));
+            self.card_reward_reroll =
+                Some(crate::runstate::CardRerollRecipe::ForRoom(reward_room_type));
         } else {
             self.roll_card_reward_options();
         }

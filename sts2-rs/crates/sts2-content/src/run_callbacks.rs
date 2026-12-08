@@ -976,9 +976,7 @@ fn build_combat_for_room(
     // v0.111.0 (`EncounterModel.cs:264`) widens the same sum to `ulong`:
     // `(ulong)((long)Seed + (long)TotalFloor) + hash(Id.Entry)` —
     // `RunRngSet::named_at` computes it in the run's build (GH #788).
-    let mut enc_rng = rs
-        .rng
-        .named_at(i64::from(rs.csharp_total_floor()), enc.id);
+    let mut enc_rng = rs.rng.named_at(i64::from(rs.csharp_total_floor()), enc.id);
     let roster_kinds = enc.roster_in(&mut enc_rng, rs.game_mode);
     let kinds: Vec<MonsterKind> = roster_kinds.iter().map(|&(k, _)| k).collect();
     let combat_ascension = rs.combat_ascension();

@@ -529,7 +529,11 @@ impl HistoryStart {
         }
         if f == 1 {
             // No Neow (its epoch locked): the run starts on the map and its one move is to the starting point.
-            let moves: Vec<Value> = d.actions().into_iter().filter(|a| act_is(a, "move")).collect();
+            let moves: Vec<Value> = d
+                .actions()
+                .into_iter()
+                .filter(|a| act_is(a, "move"))
+                .collect();
             if moves.len() != 1 {
                 return Err(self.fail(d, "act start", "one move to the starting point", d.phase()));
             }

@@ -56,11 +56,7 @@ pub fn replay(
     verbose: bool,
 ) -> Result<Value, String> {
     let tape = tape::load(path)?;
-    if let Some(why) = tape
-        .rows
-        .first()
-        .and_then(run_all::locked_epochs)
-    {
+    if let Some(why) = tape.rows.first().and_then(run_all::locked_epochs) {
         return Ok(serde_json::json!({
             "seed": tape.seed, "build": tape.build, "character": tape.character,
             "ascension": tape.ascension, "mode": tape.game_mode, "rows": tape.rows.len(),

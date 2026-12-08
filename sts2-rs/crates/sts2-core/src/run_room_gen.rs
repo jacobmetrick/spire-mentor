@@ -1779,7 +1779,10 @@ mod tests {
         let mut checked = 0;
         for dir in ["v0.107.1", "v0.111.0", "v0.113.1", "v0.114.0"] {
             let b = root.join(dir);
-            if !b.join("MegaCrit.Sts2.Core.Timeline.Epochs/Event1Epoch.cs").is_file() {
+            if !b
+                .join("MegaCrit.Sts2.Core.Timeline.Epochs/Event1Epoch.cs")
+                .is_file()
+            {
                 eprintln!("skipping {dir}: no decompiled epochs at {}", b.display());
                 continue;
             }
@@ -1808,7 +1811,10 @@ mod tests {
                     },
                 ),
             ] {
-                let src = read(&b, &format!("MegaCrit.Sts2.Core.Timeline.Epochs/Event{n}Epoch.cs"));
+                let src = read(
+                    &b,
+                    &format!("MegaCrit.Sts2.Core.Timeline.Epochs/Event{n}Epoch.cs"),
+                );
                 let events: Vec<&str> = src
                     .match_indices("ModelDb.Event<")
                     .map(|(i, _)| {
@@ -1830,7 +1836,11 @@ mod tests {
             let acts = "MegaCrit.Sts2.Core.Models.Acts";
             for (class, want, ancient) in [
                 ("Overgrowth", vec!["NeowEpoch"], Some("Neow")),
-                ("Underdocks", vec!["NeowEpoch", "UnderdocksEpoch"], Some("Neow")),
+                (
+                    "Underdocks",
+                    vec!["NeowEpoch", "UnderdocksEpoch"],
+                    Some("Neow"),
+                ),
                 ("Hive", vec!["OrobasEpoch"], Some("Orobas")),
                 ("Glory", vec![], None),
             ] {
@@ -1877,7 +1887,10 @@ mod tests {
                     assert!(!gameplay.contains(e), "{dir}: {e} read");
                 }
                 for class in ["Overgrowth", "Underdocks", "Hive", "Glory"] {
-                    assert!(!read(&b, &format!("{acts}/{class}.cs")).contains(e), "{dir} {class}: {e}");
+                    assert!(
+                        !read(&b, &format!("{acts}/{class}.cs")).contains(e),
+                        "{dir} {class}: {e}"
+                    );
                 }
             }
         }
@@ -1953,8 +1966,15 @@ mod tests {
             let locked =
                 generate_all_rooms_locked(v, mode, &mut b, false, ActVariant::Underdocks, events);
             for (i, (x, y)) in all.iter().zip(&locked).enumerate() {
-                assert_eq!(y.events_shuffled.len() + 1, x.events_shuffled.len(), "{v} act {i}");
-                assert!(gone.iter().all(|e| !y.events_shuffled.contains(e)), "{v} act {i}");
+                assert_eq!(
+                    y.events_shuffled.len() + 1,
+                    x.events_shuffled.len(),
+                    "{v} act {i}"
+                );
+                assert!(
+                    gone.iter().all(|e| !y.events_shuffled.contains(e)),
+                    "{v} act {i}"
+                );
                 let mut kept: Vec<_> = x
                     .events_shuffled
                     .iter()
@@ -1967,7 +1987,14 @@ mod tests {
             }
             let rest = |r: &[GeneratedActRooms]| -> Vec<_> {
                 r.iter()
-                    .map(|x| (x.normal_encounters.clone(), x.elite_encounters.clone(), x.boss_id, x.ancient))
+                    .map(|x| {
+                        (
+                            x.normal_encounters.clone(),
+                            x.elite_encounters.clone(),
+                            x.boss_id,
+                            x.ancient,
+                        )
+                    })
                     .collect()
             };
             assert_eq!(rest(&all) == rest(&locked), same_stream, "{v}");
@@ -1988,17 +2015,33 @@ mod tests {
         let (mut darv, mut orobas, mut moved) = (0, 0, 0);
         let encounters = |r: &[GeneratedActRooms]| -> Vec<_> {
             r.iter()
-                .map(|x| (x.normal_encounters.clone(), x.elite_encounters.clone(), x.boss_id))
+                .map(|x| {
+                    (
+                        x.normal_encounters.clone(),
+                        x.elite_encounters.clone(),
+                        x.boss_id,
+                    )
+                })
                 .collect()
         };
         for seed in 0..200 {
             let gen = |locks| {
                 let mut r = Rng::with_name(seed, "up_front");
-                let rooms = generate_all_rooms_locked(v, mode, &mut r, false, ActVariant::Overgrowth, locks);
+                let rooms = generate_all_rooms_locked(
+                    v,
+                    mode,
+                    &mut r,
+                    false,
+                    ActVariant::Overgrowth,
+                    locks,
+                );
                 (rooms, r.counter())
             };
             let (all, n_all) = gen(ContentLocks::NONE);
-            darv += all.iter().filter(|r| r.ancient == Some(AncientId::Darv)).count();
+            darv += all
+                .iter()
+                .filter(|r| r.ancient == Some(AncientId::Darv))
+                .count();
             orobas += usize::from(all[1].ancient == Some(AncientId::Orobas));
             assert_eq!(all[0].ancient, Some(AncientId::Neow));
 

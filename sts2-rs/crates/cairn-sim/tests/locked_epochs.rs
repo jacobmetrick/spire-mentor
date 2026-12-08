@@ -40,13 +40,23 @@ fn the_driver_installs_the_tapes_locked_epochs() {
     assert!(unlocks::locked_potions().is_empty());
 
     // The room-content epochs reach the run: without Neow it starts on the map, one move to the starting point.
-    let t = tape_with(&["IRONCLAD2_EPOCH", "NEOW_EPOCH", "DARV_EPOCH", "EVENT1_EPOCH", "ACT2_B_EPOCH"]);
+    let t = tape_with(&[
+        "IRONCLAD2_EPOCH",
+        "NEOW_EPOCH",
+        "DARV_EPOCH",
+        "EVENT1_EPOCH",
+        "ACT2_B_EPOCH",
+    ]);
     assert_eq!(cairn_sim::seek::why_not(&t), None);
     let d = cairn_sim::driver::TapeDriver::new(t, false, 0, None).expect("driver");
     let locks = d.rm.run_state.content_locks;
     assert!(locks.neow && locks.darv && locks.event1 && !locks.orobas);
     assert_eq!(d.phase(), "map_choice");
-    let moves: Vec<_> = d.actions().into_iter().filter(|a| a["action"] == "move").collect();
+    let moves: Vec<_> = d
+        .actions()
+        .into_iter()
+        .filter(|a| a["action"] == "move")
+        .collect();
     assert_eq!(moves.len(), 1, "{moves:?}");
 
     // An epoch no build has refuses the tape.
