@@ -12,7 +12,10 @@ use crate::tape::game_mode_name;
 /// [`sts2_core::modifiers::Modifier::ALL`].
 #[must_use]
 pub fn modelled_modifiers() -> Vec<&'static str> {
-    sts2_core::modifiers::Modifier::ALL.iter().map(|m| m.id()).collect()
+    sts2_core::modifiers::Modifier::ALL
+        .iter()
+        .map(|m| m.id())
+        .collect()
 }
 
 /// The run's modifiers that are not the base game's: `Modifier::ALL` is every `Models.Modifiers` model of the game

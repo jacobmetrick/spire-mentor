@@ -751,6 +751,10 @@ impl core::fmt::Debug for ContentCallbacks {
                 &self.blitz_merchant_after_pick.is_some(),
             )
             .field("blitz_room_potion", &self.blitz_room_potion.is_some())
+            .field(
+                "modifiers_after_act_entered",
+                &self.modifiers_after_act_entered.is_some(),
+            )
             .finish()
     }
 }
@@ -2854,7 +2858,9 @@ impl RunManager {
                 // `Hoarder.ShouldAllowMerchantCardRemoval`: no removal.
                 if !inv.removal_used
                     && gold >= cost_of(inv.removal_cost)
-                    && !self.run_state.has_modifier(crate::modifiers::Modifier::Hoarder)
+                    && !self
+                        .run_state
+                        .has_modifier(crate::modifiers::Modifier::Hoarder)
                 {
                     // v0.107.1 shop removal is `CardSelectCmd.FromDeckForRemoval`
                     // with NO extra filter (`OneOffSynchronizer.DoMerchantCard
@@ -4516,7 +4522,9 @@ impl RunManager {
         // list order. A hook-added card (Prayer Wheel's) is never populated:
         // its relic rolls in its hook place (`populate_hook_rewards`).
         let vintage = reward_room_type == crate::runstate::RoomType::Monster
-            && self.run_state.has_modifier(crate::modifiers::Modifier::Vintage);
+            && self
+                .run_state
+                .has_modifier(crate::modifiers::Modifier::Vintage);
         if !vintage {
             reward_set.push((5, RewardSlot::Room));
         }
@@ -5186,7 +5194,9 @@ impl RunManager {
         // A Vintage Monster room's set holds no `CardReward` (it became a
         // relic), so Lasting Candy doesn't count it.
         let vintage = room_type == crate::runstate::RoomType::Monster
-            && self.run_state.has_modifier(crate::modifiers::Modifier::Vintage);
+            && self
+                .run_state
+                .has_modifier(crate::modifiers::Modifier::Vintage);
         let mut rewards = Vec::new();
         if !vintage {
             rewards.push(crate::runstate::Reward::Card(
@@ -6969,7 +6979,10 @@ impl RunManager {
     }
 
     fn do_shop_remove_card(&mut self, deck_idx: usize) -> ActionResult {
-        if self.run_state.has_modifier(crate::modifiers::Modifier::Hoarder) {
+        if self
+            .run_state
+            .has_modifier(crate::modifiers::Modifier::Hoarder)
+        {
             return ActionResult::InvalidForPhase;
         }
         let Some(inv) = self.shop_inventory.as_mut() else {

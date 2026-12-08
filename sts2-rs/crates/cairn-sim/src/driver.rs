@@ -1049,7 +1049,13 @@ impl TapeDriver {
             if !num_of.contains_key(&NumKey::Sid(sid)) {
                 let top = num_of
                     .keys()
-                    .filter_map(|k| if let NumKey::Sid(s) = k { Some(*s) } else { None })
+                    .filter_map(|k| {
+                        if let NumKey::Sid(s) = k {
+                            Some(*s)
+                        } else {
+                            None
+                        }
+                    })
                     .max();
                 if let Some(top) = top {
                     for gone in top + 1..sid {
@@ -1064,7 +1070,13 @@ impl TapeDriver {
         let next = num_of.len();
         let by_sid = num_of
             .into_iter()
-            .filter_map(|(k, n)| if let NumKey::Sid(s) = k { Some((s, n)) } else { None })
+            .filter_map(|(k, n)| {
+                if let NumKey::Sid(s) = k {
+                    Some((s, n))
+                } else {
+                    None
+                }
+            })
             .collect();
         Ok((by_sid, next))
     }
@@ -1210,7 +1222,11 @@ impl TapeDriver {
             "Session" => {
                 // A resumed session makes new synchronizers (`RunManager.InitializeShared`): the game counts its
                 // choice IDs from 0 again.
-                let reserved = self.rm.combat.as_ref().map_or(0, |c| c.combat_log.choice_ids_reserved);
+                let reserved = self
+                    .rm
+                    .combat
+                    .as_ref()
+                    .map_or(0, |c| c.combat_log.choice_ids_reserved);
                 self.choice_base = Some((0, reserved, self.fights));
                 Ok(())
             }
@@ -1702,14 +1718,26 @@ impl TapeDriver {
     #[must_use]
     pub fn next_choice_id(&self) -> Option<i64> {
         let (base, at, fight) = self.choice_base.as_ref()?;
-        let reserved = self.rm.combat.as_ref().map_or(0, |c| c.combat_log.choice_ids_reserved);
-        let since = if *fight == self.fights { reserved.saturating_sub(*at) } else { reserved };
+        let reserved = self
+            .rm
+            .combat
+            .as_ref()
+            .map_or(0, |c| c.combat_log.choice_ids_reserved);
+        let since = if *fight == self.fights {
+            reserved.saturating_sub(*at)
+        } else {
+            reserved
+        };
         Some(base + i64::from(since))
     }
 
     fn on_choice(&mut self, r: &Value) -> R {
         if let Some(id) = get(r, "choice_id").as_i64() {
-            let reserved = self.rm.combat.as_ref().map_or(0, |c| c.combat_log.choice_ids_reserved);
+            let reserved = self
+                .rm
+                .combat
+                .as_ref()
+                .map_or(0, |c| c.combat_log.choice_ids_reserved);
             self.choice_base = Some((id + 1, reserved, self.fights));
         }
         let res = get(r, "result");
@@ -1769,7 +1797,10 @@ impl TapeDriver {
         }
         // The alternative at index i of a reward of n cards; Skip (or a card) leaves it to the claim rows.
         let alt_at = |n: i64| -> Option<&'static str> {
-            usize::try_from(i - n).ok().and_then(|k| alts.get(k).copied()).filter(|a| *a != "skip")
+            usize::try_from(i - n)
+                .ok()
+                .and_then(|k| alts.get(k).copied())
+                .filter(|a| *a != "skip")
         };
         if self.phase() == "rewards" {
             // Of several card rewards, the one picked from (when a pick from another follows) doesn't offer
@@ -1777,7 +1808,9 @@ impl TapeDriver {
             let n_of = |e: &Value| items(get(e, "options")).len() as i64;
             let next = self.next_card_claim();
             let offers = |e: &Value, w: &str| {
-                items(get(e, "options")).iter().any(|o| card_key(&py_str(o)).0 == w)
+                items(get(e, "options"))
+                    .iter()
+                    .any(|o| card_key(&py_str(o)).0 == w)
             };
             let cards: Vec<Value> = self
                 .reward_screen_entries()
@@ -1800,7 +1833,9 @@ impl TapeDriver {
             self.res.decisions += 1;
             return Ok(true);
         }
-        let Some(alt) = alt_at(n) else { return Ok(false) };
+        let Some(alt) = alt_at(n) else {
+            return Ok(false);
+        };
         let act = json!({"action": alt});
         // The engine offers the reroll only with this host flag on (parity mode leaves it off).
         self.rm.run_state.card_reward_reroll = true;
@@ -1821,12 +1856,17 @@ impl TapeDriver {
         for x in self.rows_from(self.i + 1) {
             if matches!(
                 t(x),
-                "Action_NetMoveToMapCoordAction" | "Boundary_RoomExit" | "Action_NetVoteForMapCoordAction"
+                "Action_NetMoveToMapCoordAction"
+                    | "Boundary_RoomExit"
+                    | "Action_NetVoteForMapCoordAction"
             ) {
                 return None;
             }
             let f = get(x, "fields");
-            if t(x) == "RewardClaim" && get(f, "Type").as_str() == Some("Card") && !truthy(get(f, "Skipped")) {
+            if t(x) == "RewardClaim"
+                && get(f, "Type").as_str() == Some("Card")
+                && !truthy(get(f, "Skipped"))
+            {
                 let m = short_v(get(f, "Model"));
                 return (!m.is_empty()).then(|| card_key(&m).0);
             }
@@ -2924,6 +2964,41 @@ pub fn describe(d: &Divergence) -> Value {
     })
 }
 
+/// The tape's modifier ids with the saved settings the engine needs
+/// ([`crate::modifier_props`]): `CHARACTER_CARDS` becomes
+/// `CHARACTER_CARDS:<character>`, or the run is refused when no source names
+/// the character.
+fn with_modifier_settings(
+    ids: Vec<String>,
+    j: &Tape,
+    history: Option<&Value>,
+    seed: &str,
+    build: &str,
+) -> Result<Vec<String>, String> {
+    if !ids.iter().any(|m| m == "CHARACTER_CARDS") {
+        return Ok(ids);
+    }
+    let version = build.parse::<sts2_core::GameVersion>().unwrap_or_default();
+    let player = j
+        .character
+        .rsplit('.')
+        .next()
+        .unwrap_or("")
+        .to_ascii_uppercase();
+    let c = crate::modifier_props::character_cards(&j.header, &ids, history, version, seed, &player)
+        .ok_or("modifier CHARACTER_CARDS without its character (no header props, run history or daily roll)")?;
+    Ok(ids
+        .into_iter()
+        .map(|m| {
+            if m == "CHARACTER_CARDS" {
+                format!("{m}:{c}")
+            } else {
+                m
+            }
+        })
+        .collect())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2999,28 +3074,4 @@ mod tests {
         assert_eq!(character_name("NECROBINDER"), "Necrobinder");
         assert_eq!(character_name("NEW_ONE"), "New_One");
     }
-}
-
-/// The tape's modifier ids with the saved settings the engine needs
-/// ([`crate::modifier_props`]): `CHARACTER_CARDS` becomes
-/// `CHARACTER_CARDS:<character>`, or the run is refused when no source names
-/// the character.
-fn with_modifier_settings(
-    ids: Vec<String>,
-    j: &Tape,
-    history: Option<&Value>,
-    seed: &str,
-    build: &str,
-) -> Result<Vec<String>, String> {
-    if !ids.iter().any(|m| m == "CHARACTER_CARDS") {
-        return Ok(ids);
-    }
-    let version = build.parse::<sts2_core::GameVersion>().unwrap_or_default();
-    let player = j.character.rsplit('.').next().unwrap_or("").to_ascii_uppercase();
-    let c = crate::modifier_props::character_cards(&j.header, &ids, history, version, seed, &player)
-        .ok_or("modifier CHARACTER_CARDS without its character (no header props, run history or daily roll)")?;
-    Ok(ids
-        .into_iter()
-        .map(|m| if m == "CHARACTER_CARDS" { format!("{m}:{c}") } else { m })
-        .collect())
 }

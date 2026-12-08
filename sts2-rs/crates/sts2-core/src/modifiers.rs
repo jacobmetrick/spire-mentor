@@ -188,7 +188,10 @@ mod tests {
 
     #[test]
     fn ids_round_trip() {
-        assert_eq!(Modifier::from_id("MODIFIER.SEALED_DECK"), Some(Modifier::SealedDeck));
+        assert_eq!(
+            Modifier::from_id("MODIFIER.SEALED_DECK"),
+            Some(Modifier::SealedDeck)
+        );
         assert_eq!(Modifier::from_id("SEALED_DECK"), Some(Modifier::SealedDeck));
         assert_eq!(Modifier::from_id("HEADSTART"), None);
         assert_eq!(Modifier::SealedDeck.id(), "SEALED_DECK");

@@ -255,20 +255,29 @@ pub fn build_run(o: &RunOptions<'_>) -> Result<(RunManager, i32), String> {
     let modifiers = modifiers
         .iter()
         .map(|m| {
-            let (id, setting) = m.split_once(':').map_or((m.as_str(), None), |(a, b)| (a, Some(b)));
+            let (id, setting) = m
+                .split_once(':')
+                .map_or((m.as_str(), None), |(a, b)| (a, Some(b)));
             let modifier = sts2_core::modifiers::Modifier::from_id(id)
                 .ok_or_else(|| format!("modifier {m:?} is not modelled by the engine"))?;
             if modifier == sts2_core::modifiers::Modifier::CharacterCards {
                 let c = setting.ok_or_else(|| {
                     format!("modifier {m:?} needs its character (CHARACTER_CARDS:<character>)")
                 })?;
-                let c = c.strip_prefix("CHARACTER.").unwrap_or(c).to_ascii_lowercase();
+                let c = c
+                    .strip_prefix("CHARACTER.")
+                    .unwrap_or(c)
+                    .to_ascii_lowercase();
                 character_cards = Some(crate::emit::names::character_from_str(&c)?);
             }
             Ok(modifier)
         })
         .collect::<Result<Vec<_>, String>>()?;
-    let mut inner = if modifiers.is_empty() { inner } else { inner.with_modifiers(&modifiers) };
+    let mut inner = if modifiers.is_empty() {
+        inner
+    } else {
+        inner.with_modifiers(&modifiers)
+    };
     inner.run_state.character_cards = character_cards;
     // Bead `sts2-rs-g24zv`: opt-in Neow-start. When `neow_start=True`,
     // the run lands in `Phase::Event` with `current_event=Neow` and

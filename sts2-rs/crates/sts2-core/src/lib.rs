@@ -8952,7 +8952,8 @@ impl CombatState {
     /// Whispering Earring's selector.
     pub fn reserve_choice_id(&mut self) {
         if !self.vakuu_selector {
-            self.combat_log.choice_ids_reserved = self.combat_log.choice_ids_reserved.saturating_add(1);
+            self.combat_log.choice_ids_reserved =
+                self.combat_log.choice_ids_reserved.saturating_add(1);
         }
     }
 
@@ -8969,7 +8970,9 @@ impl CombatState {
             // the combat-end guard); a screen of generated cards with nothing on it takes none.
             let generated = matches!(
                 kind,
-                ChoiceKind::AddGeneratedToHand | ChoiceKind::AddGeneratedFreeToHand | ChoiceKind::AddGeneratedRetainedToHand
+                ChoiceKind::AddGeneratedToHand
+                    | ChoiceKind::AddGeneratedFreeToHand
+                    | ChoiceKind::AddGeneratedRetainedToHand
             );
             if !generated && !self.is_over && !crate::combat_loop::combat_is_ending(self) {
                 self.reserve_choice_id();

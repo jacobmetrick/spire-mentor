@@ -16,8 +16,8 @@ use sts2_core::RelicId;
 /// modifier options start at page 1).
 #[must_use]
 pub fn neow_option(state: &RunState) -> Option<Modifier> {
-    let taken = usize::from(state.event_state.page)
-        .saturating_sub(usize::from(state.game_mode.is_blitz()));
+    let taken =
+        usize::from(state.event_state.page).saturating_sub(usize::from(state.game_mode.is_blitz()));
     state
         .modifiers
         .iter()
@@ -68,9 +68,14 @@ fn after_run_created_inner(state: &mut RunState) {
     if state.has_modifier(Modifier::DeadlyEvents) {
         state.remove_relic_from_grab_bags(RelicId::JuzuBracelet);
         let odds = &mut state.unknown_map_point_odds;
-        odds.current
-            .insert(sts2_core::runstate::RoomType::Elite, DEADLY_EVENTS_ELITE_ODDS);
-        odds.set_base_odds(sts2_core::runstate::RoomType::Elite, DEADLY_EVENTS_ELITE_ODDS);
+        odds.current.insert(
+            sts2_core::runstate::RoomType::Elite,
+            DEADLY_EVENTS_ELITE_ODDS,
+        );
+        odds.set_base_odds(
+            sts2_core::runstate::RoomType::Elite,
+            DEADLY_EVENTS_ELITE_ODDS,
+        );
     }
 }
 
@@ -141,11 +146,13 @@ pub fn draft_offer_rewards(state: &mut RunState) {
         if cards.is_empty() {
             continue;
         }
-        state.pending_card_grants.push(sts2_core::runstate::PendingCardGrant {
-            options: cards,
-            pick: 1,
-            min_pick: 1,
-        });
+        state
+            .pending_card_grants
+            .push(sts2_core::runstate::PendingCardGrant {
+                options: cards,
+                pick: 1,
+                min_pick: 1,
+            });
     }
     state.remove_relic_from_grab_bags(RelicId::PandorasBox);
 }
@@ -175,11 +182,13 @@ pub fn sealed_deck_choose_cards(state: &mut RunState) {
     let cards: Vec<Card> = crate::cards::spec_index::roll_card_reward_cards(state, opts, character);
     let pick = SEALED_DECK_PICKS.min(cards.len());
     if pick > 0 {
-        state.pending_card_grants.push(sts2_core::runstate::PendingCardGrant {
-            options: cards,
-            pick,
-            min_pick: pick,
-        });
+        state
+            .pending_card_grants
+            .push(sts2_core::runstate::PendingCardGrant {
+                options: cards,
+                pick,
+                min_pick: pick,
+            });
     }
     state.remove_relic_from_grab_bags(RelicId::PandorasBox);
 }

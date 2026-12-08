@@ -345,6 +345,10 @@ fn combat_dump_cmd(tape: &str, out: &str) -> Result<usize, String> {
         text.push('\n');
     }
     std::fs::write(out, text).map_err(|e| format!("{out}: {e}"))?;
-    eprintln!("status {}, {} divergences, {secs:.2} s", d.res.status, d.res.divergences.len());
+    eprintln!(
+        "status {}, {} divergences, {secs:.2} s",
+        d.res.status,
+        d.res.divergences.len()
+    );
     Ok(rows.len())
 }

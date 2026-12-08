@@ -1191,10 +1191,22 @@ const COLOSSAL_FLOWER_OPTIONS: &[EventOptionSpec] = &[
         loc_key: "COLOSSAL_FLOWER.pages.INITIAL.options.EXTRACT_CURRENT_PRIZE_1",
         default_label: "Extract Prize",
         default_description: "Gain 35 gold",
-        default_vars: &[(
-            "Prize1",
-            EventVarSpec::Int(COLOSSAL_FLOWER_FIRST_GOLD as i64),
-        )],
+        // Each dig depth's page names its own prize (`{Prize1}` / `{Prize2}` / `{Prize3}`, the option keys in
+        // `COLOSSAL_FLOWER_PAGE_KEYS`), so the option supplies all three: `_prizeCosts` by depth.
+        default_vars: &[
+            (
+                "Prize1",
+                EventVarSpec::Int(COLOSSAL_FLOWER_PRIZE_COSTS[0] as i64),
+            ),
+            (
+                "Prize2",
+                EventVarSpec::Int(COLOSSAL_FLOWER_PRIZE_COSTS[1] as i64),
+            ),
+            (
+                "Prize3",
+                EventVarSpec::Int(COLOSSAL_FLOWER_PRIZE_COSTS[2] as i64),
+            ),
+        ],
         vars_fn: None,
         title_vars_fn: None,
         handler: colossal_flower_extract,
@@ -1216,16 +1228,34 @@ const COLOSSAL_FLOWER_OPTIONS: &[EventOptionSpec] = &[
 /// last offers Extract Instead and the Pollinous Core.
 const COLOSSAL_FLOWER_PAGE_KEYS: [[(&str, &str); 2]; 3] = [
     [
-        ("COLOSSAL_FLOWER.pages.INITIAL.options.EXTRACT_CURRENT_PRIZE_1", "Extract Prize"),
-        ("COLOSSAL_FLOWER.pages.INITIAL.options.REACH_DEEPER_1", "Reach Deeper"),
+        (
+            "COLOSSAL_FLOWER.pages.INITIAL.options.EXTRACT_CURRENT_PRIZE_1",
+            "Extract Prize",
+        ),
+        (
+            "COLOSSAL_FLOWER.pages.INITIAL.options.REACH_DEEPER_1",
+            "Reach Deeper",
+        ),
     ],
     [
-        ("COLOSSAL_FLOWER.pages.REACH_DEEPER_1.options.EXTRACT_CURRENT_PRIZE_2", "Extract Prize"),
-        ("COLOSSAL_FLOWER.pages.REACH_DEEPER_1.options.REACH_DEEPER_2", "Reach Deeper"),
+        (
+            "COLOSSAL_FLOWER.pages.REACH_DEEPER_1.options.EXTRACT_CURRENT_PRIZE_2",
+            "Extract Prize",
+        ),
+        (
+            "COLOSSAL_FLOWER.pages.REACH_DEEPER_1.options.REACH_DEEPER_2",
+            "Reach Deeper",
+        ),
     ],
     [
-        ("COLOSSAL_FLOWER.pages.REACH_DEEPER_2.options.EXTRACT_INSTEAD", "Extract Instead"),
-        ("COLOSSAL_FLOWER.pages.REACH_DEEPER_2.options.POLLINOUS_CORE", "Pollinous Core"),
+        (
+            "COLOSSAL_FLOWER.pages.REACH_DEEPER_2.options.EXTRACT_INSTEAD",
+            "Extract Instead",
+        ),
+        (
+            "COLOSSAL_FLOWER.pages.REACH_DEEPER_2.options.POLLINOUS_CORE",
+            "Pollinous Core",
+        ),
     ],
 ];
 

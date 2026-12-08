@@ -284,10 +284,7 @@ fn get_next_valid_type_from_queue(
         // only it, leaving the rest of the queue in order (0.111 rotated
         // every rejected type to the back). No valid type leaves the queue
         // untouched (0.111's full rotation was also a no-op).
-        let Some(pos) = pool
-            .iter()
-            .position(|&t| valid(t))
-        else {
+        let Some(pos) = pool.iter().position(|&t| valid(t)) else {
             return MapPointType::Unassigned;
         };
         return pool.remove(pos).expect("position is in range");
@@ -461,8 +458,7 @@ fn assign_room_types(
             if pool.is_empty() {
                 break;
             }
-            let assigned =
-                get_next_valid_type_from_queue(
+            let assigned = get_next_valid_type_from_queue(
                 &mut pool,
                 map,
                 *point_idx,
@@ -657,7 +653,9 @@ pub fn big_game_hunter_counts(map: &ActMap, version: crate::GameVersion) -> Pool
             })
             .count() as i32
     };
-    let elites = live().filter(|p| p.point_type == MapPointType::Elite).count();
+    let elites = live()
+        .filter(|p| p.point_type == MapPointType::Elite)
+        .count();
     PoolCounts {
         num_elites: (elites as f32 * crate::modifiers::BIG_GAME_HUNTER_ELITE_SCALE)
             .round_ties_even() as i32,
@@ -1297,10 +1295,7 @@ fn assign_spoils_room_types(
             }
             if version >= crate::GameVersion::V0_113_0 {
                 // Order-preserving queue pick (`SpoilsActMap.cs:425-446`).
-                if let Some(pos) = pool
-                    .iter()
-                    .position(|&t| spoils_valid(map, t, *point_idx))
-                {
+                if let Some(pos) = pool.iter().position(|&t| spoils_valid(map, t, *point_idx)) {
                     let candidate = pool.remove(pos).expect("position is in range");
                     map.point_mut(*point_idx).point_type = candidate;
                 }
@@ -1870,7 +1865,10 @@ mod tests {
     }
 
     fn live_count(map: &ActMap, t: MapPointType) -> usize {
-        map.grid.values().filter(|&&i| map.point(i).point_type == t).count()
+        map.grid
+            .values()
+            .filter(|&&i| map.point(i).point_type == t)
+            .count()
     }
 
     /// Big Game Hunter: 2.5 times the map's Elites, rounded half to even
@@ -1894,7 +1892,9 @@ mod tests {
             below_row_6 += map
                 .grid
                 .values()
-                .filter(|&&i| map.point(i).point_type == MapPointType::Elite && map.point(i).row() < 6)
+                .filter(|&&i| {
+                    map.point(i).point_type == MapPointType::Elite && map.point(i).row() < 6
+                })
                 .count();
         }
         assert!(below_row_6 > 0, "no Elite ignored the lowest-row rule");
@@ -1909,7 +1909,10 @@ mod tests {
         let counts = map_point_type_counts(&mut rng, 0, 1);
         let b = generate_act_map_with_counts(v, 15, &mut rng, false, counts);
         let types = |m: &ActMap| -> Vec<(MapCoord, MapPointType)> {
-            m.grid.iter().map(|(c, &i)| (*c, m.point(i).point_type)).collect()
+            m.grid
+                .iter()
+                .map(|(c, &i)| (*c, m.point(i).point_type))
+                .collect()
         };
         assert_eq!(types(&a), types(&b));
     }
