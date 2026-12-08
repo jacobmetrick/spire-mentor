@@ -324,6 +324,317 @@ pub fn read_history(path: &Path) -> Option<Value> {
     serde_json::from_str(&text).ok()
 }
 
+/// Make `history_dir/SEED.run` for each seed that `from` (folders of the game's run histories) has a run of. The
+/// game's files are only ever copied (into `history_dir/raw/`, once each), never read in place.
+pub fn fetch_histories(seeds: &[String], history_dir: &Path, from: &[std::path::PathBuf]) {
+    let want: Vec<&String> = seeds
+        .iter()
+        .filter(|s| !history_dir.join(format!("{s}.run")).exists())
+        .collect();
+    if want.is_empty() {
+        return;
+    }
+    let raw = history_dir.join("raw");
+    if std::fs::create_dir_all(&raw).is_err() {
+        return;
+    }
+    for (n, d) in from.iter().enumerate() {
+        let Ok(rd) = std::fs::read_dir(d) else {
+            continue;
+        };
+        for f in rd.filter_map(Result::ok).map(|e| e.path()) {
+            if f.extension().and_then(|x| x.to_str()) != Some("run") || !f.is_file() {
+                continue;
+            }
+            let name = f
+                .file_name()
+                .map(|x| x.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            let dest = raw.join(format!("{n}-{name}"));
+            if !dest.exists() {
+                let _ = std::fs::copy(&f, &dest);
+            }
+        }
+    }
+    let mut files: Vec<std::path::PathBuf> = std::fs::read_dir(&raw)
+        .map(|rd| {
+            rd.filter_map(Result::ok)
+                .map(|e| e.path())
+                .filter(|f| f.extension().and_then(|x| x.to_str()) == Some("run"))
+                .collect()
+        })
+        .unwrap_or_default();
+    files.sort_by_key(|p| p.display().to_string().to_lowercase());
+    let files: Vec<(std::path::PathBuf, Vec<u8>)> = files
+        .into_iter()
+        .filter_map(|f| std::fs::read(&f).ok().map(|b| (f, b)))
+        .collect();
+    for seed in want {
+        let needle = format!("\"seed\": \"{seed}\"");
+        let needle = needle.as_bytes();
+        if let Some((f, _)) = files
+            .iter()
+            .find(|(_, b)| b.windows(needle.len()).any(|w| w == needle))
+        {
+            let _ = std::fs::copy(f, history_dir.join(format!("{seed}.run")));
+        }
+    }
+}
+
+/// Where `run-all --spgn` finds and keeps its files.
+#[derive(Debug)]
+pub struct SpgnRun<'a> {
+    /// Folders of `.spgn` tapes (copies, only read).
+    pub dirs: Vec<std::path::PathBuf>,
+    /// tape-convert's executable.
+    pub tape_convert: &'a Path,
+    /// The inventory written: one header per tape, with the folder it is in (`dir`).
+    pub inventory: &'a Path,
+    /// The converted tapes, `SEED.jsonl`; a tape converted before is not converted again.
+    pub jsonl_dir: &'a Path,
+    /// The run histories, `SEED.run`.
+    pub history_dir: &'a Path,
+    /// Folders of the game's run histories that missing `SEED.run` files are copied from ([`fetch_histories`]).
+    pub game_history: Vec<std::path::PathBuf>,
+    /// `TapeDriver`'s `keep_going`.
+    pub keep_going: usize,
+}
+
+/// `tape_run_all.main`: read every tape's header, convert the usable tapes not converted yet, copy the run histories
+/// of their seeds, and replay them ([`run_all`]); a tape whose conversion failed is a `skipped` row with the reason.
+///
+/// # Errors
+/// tape-convert can't read the folders, or the inventory can't be written.
+pub fn run_spgn(o: &SpgnRun<'_>) -> Result<Vec<Value>, String> {
+    let dirs: Vec<std::path::PathBuf> = o.dirs.iter().filter(|d| d.is_dir()).cloned().collect();
+    let mut heads = crate::convert::inventory(o.tape_convert, &dirs)?;
+    for h in &mut heads {
+        let file = py_str(get(h, "file"));
+        if let Some(d) = dirs.iter().find(|d| d.join(&file).exists()) {
+            h["dir"] = json!(d.display().to_string());
+        }
+    }
+    let mut text = String::new();
+    for h in &heads {
+        text.push_str(&h.to_string());
+        text.push('\n');
+    }
+    std::fs::write(o.inventory, text).map_err(|e| format!("{}: {e}", o.inventory.display()))?;
+    let best = select(heads.clone());
+    let src =
+        |h: &Value| Path::new(get(h, "dir").as_str().unwrap_or("")).join(py_str(get(h, "file")));
+    let usable: Vec<&Value> = best.iter().filter(|h| why_not(h).is_none()).collect();
+    std::fs::create_dir_all(o.jsonl_dir).map_err(|e| format!("{}: {e}", o.jsonl_dir.display()))?;
+    // Every conversion still to do, in one tape-convert process (its start-up loads the game's DLL).
+    let todo: Vec<(std::path::PathBuf, std::path::PathBuf)> = usable
+        .iter()
+        .map(|h| {
+            (
+                src(h),
+                o.jsonl_dir
+                    .join(format!("{}.jsonl", py_str(get(h, "seed")))),
+            )
+        })
+        .filter(|(_, dst)| !dst.exists())
+        .collect();
+    let failed: std::collections::BTreeMap<std::path::PathBuf, String> =
+        crate::convert::convert_pairs(o.tape_convert, &todo)
+            .into_iter()
+            .filter_map(|(k, v)| v.map(|e| (k, e)))
+            .collect();
+    let seeds: Vec<String> = usable.iter().map(|h| py_str(get(h, "seed"))).collect();
+    fetch_histories(&seeds, o.history_dir, &o.game_history);
+    let key = |v: &Value| {
+        if truthy(get(v, "seed")) {
+            py_str(get(v, "seed"))
+        } else {
+            py_str(get(v, "file"))
+        }
+    };
+    let by_key: std::collections::BTreeMap<String, &Value> =
+        best.iter().map(|h| (key(h), h)).collect();
+    let mut results = run_all(heads, o.jsonl_dir, Some(o.history_dir), o.keep_going);
+    for r in &mut results {
+        if let Some(err) = by_key.get(&key(r)).and_then(|h| failed.get(&src(h))) {
+            r["status"] = json!("skipped");
+            r["why"] = json!(format!("tape-convert failed: {err}"));
+            r["divergences"] = json!([]);
+        }
+    }
+    Ok(results)
+}
+
+/// Python's `str.title()`.
+fn title(s: &str) -> String {
+    let mut out = String::new();
+    let mut prev_cased = false;
+    for c in s.chars() {
+        if c.is_alphabetic() {
+            if prev_cased {
+                out.extend(c.to_lowercase());
+            } else {
+                out.extend(c.to_uppercase());
+            }
+            prev_cased = true;
+        } else {
+            out.push(c);
+            prev_cased = false;
+        }
+    }
+    out
+}
+
+fn esc(x: &Value) -> String {
+    py_str(x).replace('|', "\\|").replace('\n', " ")
+}
+
+/// A hand triage of a first divergence: the tape's seed, the tape record it is at, and its cause.
+#[derive(Clone, Debug, serde::Deserialize)]
+pub struct Triage {
+    /// The tape's seed.
+    pub seed: String,
+    /// The tape record (`s`) of the first divergence.
+    pub record: i64,
+    /// What caused it.
+    pub cause: String,
+}
+
+/// `tape-results.md` for the `tape-results.json` rows: the replayed tapes with their first divergence and its
+/// `triage` cause, the mid-run starts, and the tapes that can't be replayed.
+#[must_use]
+pub fn results_md(results: &[Value], triage: &[Triage]) -> String {
+    let s = |v: &Value| py_str(v);
+    let run: Vec<&Value> = results
+        .iter()
+        .filter(|r| get(r, "status") != "skipped")
+        .collect();
+    let skipped: Vec<&Value> = results
+        .iter()
+        .filter(|r| get(r, "status") == "skipped")
+        .collect();
+    let mut out: Vec<String> = vec![
+        "# Spire Mentor replay accuracy: SPGN tapes".into(),
+        String::new(),
+        "Each usable tape (single player, no modifiers but the ones the engine models, not a daily, deduped by seed) \
+         replayed through Spire Mentor's engine. A run either reaches the tape's end with every checkpoint matching, \
+         or stops at its first divergence. Generated by `cairn-sim run-all --md`; row numbers are tape record \
+         indexes."
+            .into(),
+        String::new(),
+        "| Seed | Build | Char | A | Mode | Reached / tape floors | Tape result | Decisions | Plays | Checks | Result \
+         | First divergence (floor, record, field: recorded vs engine) | Cause (triage) |"
+            .into(),
+        "|---|---|---|---|---|---|---|---|---|---|---|---|---|".into(),
+    ];
+    for r in &run {
+        let d = get(r, "divergences").get(0);
+        let div = d.map_or_else(
+            || "none".to_string(),
+            |d| {
+                format!(
+                    "f{} #{} {} **{}**: {} vs {}",
+                    s(get(d, "floor")),
+                    s(get(d, "s")),
+                    s(get(d, "kind")),
+                    esc(get(d, "field")),
+                    crate::py::cut(&esc(get(d, "recorded")), 120),
+                    crate::py::cut(&esc(get(d, "engine")), 120)
+                )
+            },
+        );
+        let status = s(get(r, "status"));
+        let res = match status.as_str() {
+            "end" => "matched to end",
+            "diverged" => "diverged",
+            "error" => "driver error",
+            other => other,
+        };
+        let cause = d.map_or_else(String::new, |d| {
+            triage
+                .iter()
+                .find(|t| {
+                    get(r, "seed").as_str() == Some(&*t.seed)
+                        && crate::py::py_eq(get(d, "s"), &json!(t.record))
+                })
+                .map_or_else(|| "not triaged".to_string(), |t| t.cause.clone())
+        });
+        let result = if truthy(get(r, "result")) {
+            s(get(r, "result"))
+        } else {
+            "unfinished".into()
+        };
+        out.push(format!(
+            "| {} | {} | {} | {} | {} | {} / {} | {result} | {} | {} | {} | {res} | {div} | {cause} |",
+            s(get(r, "seed")),
+            s(get(r, "build")),
+            title(&s(get(r, "character"))),
+            s(get(r, "ascension")),
+            s(get(r, "mode")),
+            s(get(r, "floor")),
+            s(get(r, "claimed_floor")),
+            s(get(r, "decisions")),
+            s(get(r, "plays")),
+            s(get(r, "checks")),
+        ));
+    }
+    let mid: Vec<&&Value> = run.iter().filter(|r| truthy(get(r, "start"))).collect();
+    if !mid.is_empty() {
+        out.extend([
+            String::new(),
+            format!("## Mid-run starts ({})", mid.len()),
+            String::new(),
+            "Tapes whose recording began partway through the run. The engine is fast-forwarded through the earlier \
+             floors from the game's run history (cairn-sim's `history` module), then checked against the tape's \
+             first record: the deck checksum, the relic count, and every RNG stream the skipped fights don't use."
+                .into(),
+            String::new(),
+            "| Seed | Fast-forwarded floors | Deck checksum | Relics (tape, engine) | RNG streams off (tape, engine) \
+             | Notes |"
+                .into(),
+            "|---|---|---|---|---|---|".into(),
+        ]);
+        for r in mid {
+            let st = get(r, "start");
+            let rng = get(st, "rng_off");
+            let notes: Vec<String> = crate::py::items(get(st, "notes"))
+                .iter()
+                .map(py_str)
+                .collect();
+            out.push(format!(
+                "| {} | 1–{} | {} | {} | {} | {} |",
+                s(get(r, "seed")),
+                s(get(st, "from_floor")),
+                if truthy(get(st, "deck_crc_ok")) {
+                    "match"
+                } else {
+                    "differs"
+                },
+                esc(get(st, "relic_count")),
+                if truthy(rng) { esc(rng) } else { "none".into() },
+                esc(&json!(notes.join("; "))),
+            ));
+        }
+    }
+    out.extend([
+        String::new(),
+        format!("## Not replayable ({})", skipped.len()),
+        String::new(),
+        "| Seed | Build | Char | Mode | Why |".into(),
+        "|---|---|---|---|---|".into(),
+    ]);
+    for r in skipped {
+        out.push(format!(
+            "| {} | {} | {} | {} | {} |",
+            s(get(r, "seed")),
+            s(get(r, "build")),
+            title(&s(get(r, "character"))),
+            s(get(r, "mode")),
+            esc(get(r, "why"))
+        ));
+    }
+    out.join("\n") + "\n"
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -443,5 +754,29 @@ mod tests {
                        "modifiers": ["MODIFIER.ALL_STAR"]});
         assert_eq!(base(&h)["mode"], "standard + all star");
         assert_eq!(base(&h)["character"], "IRONCLAD");
+    }
+
+    #[test]
+    fn results_md_rows_and_triage() {
+        let rows = vec![
+            json!({"seed": "AAA", "build": "v0.114.0", "character": "IRONCLAD", "ascension": 3, "mode": "standard",
+                   "floor": 9, "claimed_floor": 48, "result": null, "decisions": 4, "plays": 5, "checks": 6,
+                   "status": "diverged", "divergences": [{"floor": 9, "s": 69, "kind": "room", "field": "gold|x",
+                   "recorded": [1, "a"], "engine": null}]}),
+            json!({"seed": "BBB", "build": "v0.114.0", "character": "SILENT", "mode": "standard",
+                   "status": "skipped", "why": "co-op", "divergences": []}),
+        ];
+        let triage = [Triage {
+            seed: "AAA".into(),
+            record: 69,
+            cause: "console".into(),
+        }];
+        let md = results_md(&rows, &triage);
+        assert!(md.contains(
+            r"| AAA | v0.114.0 | Ironclad | 3 | standard | 9 / 48 | unfinished | 4 | 5 | 6 | diverged | f9 #69 room **gold\|x**: [1, 'a'] vs None | console |"
+        ));
+        assert!(md.contains("## Not replayable (1)"));
+        assert!(md.contains("| BBB | v0.114.0 | Silent | standard | co-op |"));
+        assert!(!md.contains("Mid-run"));
     }
 }
