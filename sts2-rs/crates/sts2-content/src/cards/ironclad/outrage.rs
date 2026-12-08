@@ -14,7 +14,7 @@ pub(crate) fn play_outrage(state: &mut CombatState, target: Option<CreatureUid>)
     // A dupe's clone is no dupe from v0.113.0 (`Card::clone_template_for`).
     let version = state.game_version;
     if let Some(template) =
-        sts2_core::card_effects::resolving_card_inst(state).map(|c| c.clone_template_for(version))
+        sts2_core::card_effects::resolving_card_inst(state).map(|c| c.create_clone_for(version))
     {
         sts2_core::coop::every_player(state, |state| {
             let _ = spawn_card_into_pile(state, template, PileKind::Discard);

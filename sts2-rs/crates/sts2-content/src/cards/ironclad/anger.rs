@@ -13,7 +13,7 @@ pub(crate) fn play_anger(state: &mut CombatState, target: Option<CreatureUid>) -
     // copy is no dupe from v0.113.0 (`Card::clone_template_for`).
     let version = state.game_version;
     if let Some(template) =
-        sts2_core::card_effects::resolving_card_inst(state).map(|c| c.clone_template_for(version))
+        sts2_core::card_effects::resolving_card_inst(state).map(|c| c.create_clone_for(version))
     {
         let _ = spawn_card_into_pile(state, template, PileKind::Discard);
     }
