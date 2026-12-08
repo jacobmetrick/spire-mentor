@@ -3,8 +3,8 @@
 //! ```text
 //! cairn-sim replay TAPE.jsonl [--history H.run] [--keep-going N] [--verbose] [--json]
 //! cairn-sim run-all --inventory INV.jsonl --tapes DIR [--history-dir DIR] [--out FILE] [--keep-going N]
-//!     [--spgn DIR;DIR --tape-convert EXE [--game-history DIR;DIR]] [--md FILE [--triage FILE]]
-//! cairn-sim check --tape-convert EXE --out DIR [--version V] [--history DIR;DIR] [--own-history DIR] PATH[;PATH]
+//!     [--spgn DIR;DIR --tape-convert EXE [--game-history DIR;DIR] [--game-builds DIR]] [--md FILE [--triage FILE]]
+//! cairn-sim check --tape-convert EXE [--game-builds DIR] --out DIR [--version V] [--history DIR;DIR] [--own-history DIR] PATH[;PATH]
 //! cairn-sim why-not [HEADER.json | -]
 //! cairn-sim seek TAPE.jsonl (--floor N | --record S | --list | --all OUT_DIR) [--start OUT.cairnstart.json
 //!     --tape-file TAPE.spgn] [--save OUT.json] [--unlocks-from PROGRESS] [--history H.run] [--json OUT]
@@ -13,9 +13,10 @@
 //! `replay` prints `tape_replay.py`'s result JSON (`--json`: on one line). `run-all` writes the
 //! `tape-results.json` rows of `tape_run_all.py` (to stdout without `--out`); with `--spgn` it first reads every tape's header
 //! into `--inventory` and converts the usable tapes missing from `--tapes` with tape-convert; `--md` writes
-//! `tape-results.md`. `check` is `sim_check.py`, the simulator step of a test-environment check. `why-not` prints why
-//! the engine can't model the tape with that header (tape-convert's inventory line), exit code 1, or nothing, exit
-//! code 0.
+//! `tape-results.md`. `--game-builds DIR` (run-all, check): convert each tape with `DIR/<its build>/data_sts2_*_x86_64`
+//! when that folder exists (one tape-convert per build), else with the inherited `STS2_DATA`. `check` is
+//! `sim_check.py`, the simulator step of a test-environment check. `why-not` prints why the engine can't model the
+//! tape with that header (tape-convert's inventory line), exit code 1, or nothing, exit code 0.
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -26,8 +27,8 @@ fn usage() -> ExitCode {
     eprintln!(
         "usage:\n  cairn-sim replay TAPE.jsonl [--history H.run] [--keep-going N] [--verbose] [--json]\n  \
          cairn-sim run-all --inventory INV.jsonl --tapes DIR [--history-dir DIR] [--out FILE] [--keep-going N]\n    \
-         [--spgn DIR;DIR --tape-convert EXE [--game-history DIR;DIR]] [--md FILE [--triage FILE]]\n  \
-         cairn-sim check --tape-convert EXE --out DIR [--version V] [--history DIR;DIR] [--own-history DIR] PATH[;PATH]\n  \
+         [--spgn DIR;DIR --tape-convert EXE [--game-history DIR;DIR] [--game-builds DIR]] [--md FILE [--triage FILE]]\n  \
+         cairn-sim check --tape-convert EXE [--game-builds DIR] --out DIR [--version V] [--history DIR;DIR] [--own-history DIR] PATH[;PATH]\n  \
          cairn-sim why-not [HEADER.json | -]\n  \
          cairn-sim seek TAPE.jsonl (--floor N | --record S | --list | --all OUT_DIR) [--start OUT --tape-file TAPE.spgn]\n    \
          [--save OUT.json] [--unlocks-from PROGRESS] [--history H.run] [--json OUT]"
@@ -236,6 +237,7 @@ fn run_all_cmd(a: &Args, inv: &str, tapes: &str, keep_going: usize) -> Result<()
             jsonl_dir: Path::new(tapes),
             history_dir: hist,
             game_history: paths(a.opts.get("--game-history")),
+            game_builds: a.opts.get("--game-builds").map(Path::new),
             keep_going,
         })?
     } else {
@@ -287,6 +289,7 @@ fn check_cmd(a: &Args) -> Result<(), String> {
             own.as_deref(),
         ),
         scratch: &scratch,
+        game_builds: a.opts.get("--game-builds").map(Path::new),
     };
     let mut summary = Vec::new();
     let mut failed = None;

@@ -420,6 +420,9 @@ pub struct SpgnRun<'a> {
     pub history_dir: &'a Path,
     /// Folders of the game's run histories that missing `SEED.run` files are copied from ([`fetch_histories`]).
     pub game_history: Vec<std::path::PathBuf>,
+    /// A folder of game builds (`<build>/data_sts2_*_x86_64`): each tape is converted with its own build's game
+    /// data when it is there ([`crate::convert::convert_by_build`]), else with the inherited `STS2_DATA`.
+    pub game_builds: Option<&'a Path>,
     /// `TapeDriver`'s `keep_going`.
     pub keep_going: usize,
 }
@@ -449,20 +452,21 @@ pub fn run_spgn(o: &SpgnRun<'_>) -> Result<Vec<Value>, String> {
         |h: &Value| Path::new(get(h, "dir").as_str().unwrap_or("")).join(py_str(get(h, "file")));
     let usable: Vec<&Value> = best.iter().filter(|h| why_not(h).is_none()).collect();
     std::fs::create_dir_all(o.jsonl_dir).map_err(|e| format!("{}: {e}", o.jsonl_dir.display()))?;
-    // Every conversion still to do, in one tape-convert process (its start-up loads the game's DLL).
-    let todo: Vec<(std::path::PathBuf, std::path::PathBuf)> = usable
+    // Every conversion still to do, in one tape-convert process per game build (its start-up loads the game's DLL).
+    let todo: Vec<(std::path::PathBuf, std::path::PathBuf, String)> = usable
         .iter()
         .map(|h| {
             (
                 src(h),
                 o.jsonl_dir
                     .join(format!("{}.jsonl", py_str(get(h, "seed")))),
+                py_str(get(h, "build")),
             )
         })
-        .filter(|(_, dst)| !dst.exists())
+        .filter(|(_, dst, _)| !dst.exists())
         .collect();
     let failed: std::collections::BTreeMap<std::path::PathBuf, String> =
-        crate::convert::convert_pairs(o.tape_convert, &todo)
+        crate::convert::convert_by_build(o.tape_convert, &todo, o.game_builds)
             .into_iter()
             .filter_map(|(k, v)| v.map(|e| (k, e)))
             .collect();

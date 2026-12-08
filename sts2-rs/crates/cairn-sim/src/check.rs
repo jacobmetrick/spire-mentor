@@ -251,6 +251,9 @@ pub struct Options<'a> {
     pub history_dirs: Vec<PathBuf>,
     /// Where the converted tapes go while the check runs.
     pub scratch: &'a Path,
+    /// A folder of game builds: each tape is converted with its own build's game data when it is there
+    /// ([`crate::convert::convert_by_build`]).
+    pub game_builds: Option<&'a Path>,
 }
 
 fn file_name(p: &Path) -> String {
@@ -428,7 +431,7 @@ pub fn check(
                 .is_some_and(|h| crate::run_all::why_not(h).is_none())
         })
         .collect();
-    let pairs: Vec<(PathBuf, PathBuf)> = usable
+    let pairs: Vec<(PathBuf, PathBuf, String)> = usable
         .iter()
         .enumerate()
         .map(|(i, p)| {
@@ -436,13 +439,21 @@ pub fn check(
                 .file_stem()
                 .map(|s| s.to_string_lossy().into_owned())
                 .unwrap_or_default();
-            ((*p).clone(), o.scratch.join(format!("{i}-{stem}.jsonl")))
+            let build = heads
+                .get(*p)
+                .map(|h| py_str(get(h, "build")))
+                .unwrap_or_default();
+            (
+                (*p).clone(),
+                o.scratch.join(format!("{i}-{stem}.jsonl")),
+                build,
+            )
         })
         .collect();
-    let errs = crate::convert::convert_pairs(o.tape_convert, &pairs);
+    let errs = crate::convert::convert_by_build(o.tape_convert, &pairs, o.game_builds);
     let converted: std::collections::BTreeMap<PathBuf, Result<PathBuf, String>> = pairs
         .into_iter()
-        .map(|(src, dst)| {
+        .map(|(src, dst, _)| {
             let r = match errs.get(&src) {
                 Some(Some(e)) => Err(e.clone()),
                 _ => Ok(dst),
