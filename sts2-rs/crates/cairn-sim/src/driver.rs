@@ -303,7 +303,8 @@ impl TapeDriver {
                 ooc_potion_actions: false,
                 deck_select_screens: true,
                 reward_screen: true,
-                act1: "roll",
+                // The act the game drew (the tape's E19 acts or the run history), else a draw from the seed.
+                act1: crate::run_all::recorded_act1(&j.rows[0], history.as_ref()).unwrap_or("roll"),
                 game_version: if j.build.is_null() {
                     None
                 } else {

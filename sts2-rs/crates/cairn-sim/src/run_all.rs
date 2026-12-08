@@ -172,6 +172,41 @@ pub fn content_locks(h: &Value) -> sts2_core::run_room_gen::ContentLocks {
     sts2_core::run_room_gen::ContentLocks::from_locked_ids(ids.iter().map(String::as_str))
 }
 
+/// The engine's name for an act-1 model ID, or None for an act it does not have.
+fn act1_name(id: &str) -> Option<&'static str> {
+    match id {
+        "ACT.OVERGROWTH" => Some("overgrowth"),
+        "ACT.UNDERDOCKS" => Some("underdocks"),
+        _ => None,
+    }
+}
+
+/// The first act the game drew for this run: the tape's own (header `acts`, run params key 10, spgn-spec E19), else
+/// the run history's `acts`. None when neither says, or names an act the engine does not have; the engine then draws
+/// act 1 from the seed.
+///
+/// The game's draw (`ActModel.GetRandomList`) is not a function of the seed and unlocks alone: in single player
+/// outside test mode, an unlocked Underdocks the profile has not discovered (`ProgressState.DiscoveredActs`) is taken
+/// without reading the RNG (`ActModel.GetRandomList`: v0.111.0 `ActModel.cs:550`, v0.114.0 `:576`). No tape records
+/// the discovered acts, but the drawn acts settle it, and they also cover a mod that changes the draw.
+#[must_use]
+pub fn recorded_act1(h: &Value, history: Option<&Value>) -> Option<&'static str> {
+    let first = |v: &Value| crate::py::items(get(v, "acts")).first().map(py_str);
+    first(h)
+        .or_else(|| history.and_then(first))
+        .and_then(|id| act1_name(&id))
+}
+
+/// Why the engine can't play the tape's first act: the tape's acts (E19) start with one the engine does not have,
+/// such as a mod's.
+#[must_use]
+pub fn unknown_act1(h: &Value) -> Option<String> {
+    let id = py_str(crate::py::items(get(h, "acts")).first()?);
+    act1_name(&id)
+        .is_none()
+        .then(|| format!("act 1 is {id}, which the engine does not have"))
+}
+
 /// The tape's locked epochs whose effect on the run the engine does not model: not a pool epoch
 /// ([`modelled_locked_epochs`]), not a room-content one ([`content_locks`]), and not one that only gates a
 /// start-screen choice or nothing at all.
@@ -252,6 +287,9 @@ pub fn why_not(h: &Value) -> Option<String> {
         return Some(why);
     }
     if let Some(why) = locked_epochs(h) {
+        return Some(why);
+    }
+    if let Some(why) = unknown_act1(h) {
         return Some(why);
     }
     if game_mode_name(get(h, "build").as_str(), get(h, "game_mode")).is_none() {
@@ -916,6 +954,42 @@ mod tests {
         let out = select(heads);
         let files: Vec<&str> = out.iter().map(|h| h["file"].as_str().unwrap()).collect();
         assert_eq!(files, ["c", "a", "b2"]);
+    }
+
+    #[test]
+    fn recorded_act1_takes_the_tape_then_the_history() {
+        let acts = |a: &str| json!({"acts": [a, "ACT.HIVE", "ACT.GLORY"]});
+        // The tape's own acts (E19) come first.
+        assert_eq!(
+            recorded_act1(&acts("ACT.UNDERDOCKS"), Some(&acts("ACT.OVERGROWTH"))),
+            Some("underdocks")
+        );
+        // Without them, the run history's.
+        assert_eq!(
+            recorded_act1(&json!({}), Some(&acts("ACT.UNDERDOCKS"))),
+            Some("underdocks")
+        );
+        assert_eq!(
+            recorded_act1(&json!({"acts": null}), Some(&acts("ACT.OVERGROWTH"))),
+            Some("overgrowth")
+        );
+        // Neither, or an act the engine does not have: the engine draws it.
+        assert_eq!(recorded_act1(&json!({}), None), None);
+        assert_eq!(recorded_act1(&json!({}), Some(&acts("ACT.EXORDIUM"))), None);
+    }
+
+    #[test]
+    fn an_unknown_first_act_on_the_tape_is_refused() {
+        let h = |a: &str| {
+            json!({"player_count": 1, "has_net_ids": true, "build": "v0.114.0", "game_mode": 1,
+                                 "acts": [a, "ACT.HIVE", "ACT.GLORY"]})
+        };
+        assert_eq!(unknown_act1(&h("ACT.UNDERDOCKS")), None);
+        assert_eq!(
+            why_not(&h("ACT.EXORDIUM")).as_deref(),
+            Some("act 1 is ACT.EXORDIUM, which the engine does not have")
+        );
+        assert_eq!(unknown_act1(&json!({})), None);
     }
 
     #[test]
