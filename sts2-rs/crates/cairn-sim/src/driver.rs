@@ -1264,9 +1264,15 @@ impl TapeDriver {
         if !truthy(get(f, "ChangesRun")) {
             return Ok(());
         }
+        // The game's answer, when the tape has it (spgn-spec E21): a command it refused did nothing. One that threw
+        // did the part of its work before the throw, which `console` models as it would without the answer.
+        if get(f, "Succeeded").as_bool() == Some(false) {
+            return Ok(());
+        }
         let command = get(f, "Command").as_str().unwrap_or("");
         let args: Vec<String> = items(get(f, "Args")).iter().map(py_str).collect();
-        match crate::console::apply(self, command, &args)? {
+        let seed = get(f, "EncounterSeed").as_u64();
+        match crate::console::apply_recorded(self, command, &args, seed)? {
             None => Ok(()),
             Some(why) => Err(self.diverge(
                 "unsupported",

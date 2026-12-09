@@ -31,13 +31,21 @@ pub const COMBAT_ONLY: [(&str, &str); 8] = [
 ];
 
 /// Commands that stop wherever they are typed.
-pub const UNSUPPORTED: [(&str, &str); 6] = [
+pub const UNSUPPORTED: [(&str, &str); 5] = [
     ("act", "no call to jump to or replace an act"),
     ("ancient", "no call to open an Ancient with a forced option"),
-    ("event", "debug_enter_event adds no floor to the map history, which later content and RNG depend on"),
-    ("fight", "no call to start an encounter with a given RNG seed (without a seed the game's fight is random)"),
-    ("godmode", "no call to apply powers, now or at each later combat start"),
-    ("room", "no call to enter a room off the map that adds its floor to the map history"),
+    (
+        "event",
+        "debug_enter_event adds no floor to the map history, which later content and RNG depend on",
+    ),
+    (
+        "godmode",
+        "no call to apply powers, now or at each later combat start",
+    ),
+    (
+        "room",
+        "no call to enter a room off the map that adds its floor to the map history",
+    ),
 ];
 
 /// Relics whose AfterObtained opens a card pick or a reward screen. `force_add_relic` resolves those itself
@@ -72,6 +80,20 @@ fn pile(args: &[String]) -> Option<&'static str> {
 /// # Errors
 /// The engine refuses a call the command needs.
 pub fn apply(d: &mut TapeDriver, command: &str, args: &[String]) -> R<Why> {
+    apply_recorded(d, command, args, None)
+}
+
+/// [`apply`] with what the tape recorded of the game's answer (spgn-spec E21): the seed the command gave an
+/// encounter's RNG (a seedless `fight`'s roll), or `None` on a tape without it.
+///
+/// # Errors
+/// The engine refuses a call the command needs.
+pub fn apply_recorded(
+    d: &mut TapeDriver,
+    command: &str,
+    args: &[String],
+    seed: Option<u64>,
+) -> R<Why> {
     let command = command.to_lowercase();
     let combat = d.phase() == "combat";
     if command == "travel" {
@@ -95,6 +117,7 @@ pub fn apply(d: &mut TapeDriver, command: &str, args: &[String]) -> R<Why> {
     let why = match command.as_str() {
         "card" => card(d, args, combat)?,
         "die" => die(d),
+        "fight" => fight(d, args, seed),
         "energy" => energy(d, args),
         "gold" => gold(d, args),
         "heal" => heal(d, args, combat)?,
@@ -499,5 +522,44 @@ fn kill(d: &mut TapeDriver, args: &[String]) -> Why {
         sts2_core::hooks::kill_enemy(state, uid);
     }
     let _ = d.rm.debug_settle_combat();
+    None
+}
+
+/// `fight <id> [seed]` (`FightConsoleCmd`, v0.114.0): leave the room for a fight with encounter `id` on a new floor
+/// off the map (`RunManager.EnterRoomDebug`). The encounter's RNG is `new Rng(seed)`: the seed argument, else the one
+/// the tape recorded (E21), else, for an encounter whose monsters do not draw from that RNG, any seed (it then picks
+/// only the background).
+fn fight(d: &mut TapeDriver, args: &[String], recorded: Option<u64>) -> Why {
+    use sts2_content::run_callbacks::{
+        build_console_fight, encounter_room_type, ENCOUNTERS_USING_THEIR_RNG,
+    };
+    // The game's argument checks: an id and at most a seed, which must parse as a `ulong`.
+    let id = args.first().filter(|_| args.len() <= 2)?;
+    let given = match args.get(1) {
+        Some(s) => Some(s.parse::<u64>().ok()?),
+        None => None,
+    };
+    let Some(room_type) = encounter_room_type(id) else {
+        return Some("an encounter the engine does not know (or the game's \"not found\")");
+    };
+    let seed = match given.or(recorded) {
+        Some(seed) => seed,
+        None if ENCOUNTERS_USING_THEIR_RNG
+            .iter()
+            .any(|e| e.eq_ignore_ascii_case(id)) =>
+        {
+            return Some(
+                "a seedless fight in an encounter whose monsters depend on its random seed, which this tape does not record",
+            );
+        }
+        None => 0,
+    };
+    if let Err(why) = d.rm.console_enter_room(room_type) {
+        return Some(why);
+    }
+    let Some(combat) = build_console_fight(&mut d.rm.run_state, id, seed) else {
+        return Some("an encounter the engine cannot build");
+    };
+    let _ = d.rm.console_start_combat(combat);
     None
 }

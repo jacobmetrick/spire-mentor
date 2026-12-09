@@ -1,6 +1,6 @@
 //! `console.rs` against the engine, on a fresh run (no tape rows).
 
-use cairn_sim::console::{apply, COMBAT_ONLY, UNSUPPORTED};
+use cairn_sim::console::{apply, apply_recorded, COMBAT_ONLY, UNSUPPORTED};
 use cairn_sim::driver::TapeDriver;
 use cairn_sim::py::flat;
 use sts2_wire::emit::run_manager as emit_rm;
@@ -412,4 +412,82 @@ fn kill_in_fight() {
     let n = alive(d);
     ok(d, "kill");
     assert!(n == 1 && d.phase() != "combat" || alive(d) == n - 1);
+}
+
+fn enemy_ids(d: &TapeDriver) -> Vec<String> {
+    d.enemies()
+        .expect("fight")
+        .iter()
+        .map(|e| {
+            e.get("id")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string()
+        })
+        .collect()
+}
+
+#[test]
+fn fight_enters_an_encounter_on_a_new_floor_off_the_map() {
+    let d = &mut driver("fight");
+    let floor = d.rm.run_state.total_floor;
+    let history = d.rm.run_state.map_point_history.len();
+    let coord = d.rm.run_state.current_room.and_then(|r| r.map_coord);
+    // An encounter whose monsters do not draw from its RNG: any seed will do, so a tape without one replays.
+    ok(d, "fight THIEVING_HOPPER_WEAK");
+    assert_eq!(d.phase(), "combat");
+    assert_eq!(d.rm.run_state.total_floor, floor + 1);
+    assert_eq!(d.rm.run_state.map_point_history.len(), history + 1);
+    assert_eq!(
+        d.rm.run_state.current_room.and_then(|r| r.map_coord),
+        coord,
+        "the map position stays"
+    );
+    assert_eq!(enemy_ids(d).len(), 1);
+    // Typed in the fight: the game leaves it for another, which is not modelled.
+    stops(d, "fight THIEVING_HOPPER_WEAK");
+}
+
+#[test]
+fn fight_takes_its_seed_from_the_argument_or_the_tape() {
+    // SLIMES_WEAK draws its slimes from the encounter's RNG: without a seed the fight cannot be followed.
+    let d = &mut driver("fight-seedless");
+    stops(d, "fight SLIMES_WEAK");
+    assert_ne!(d.phase(), "combat");
+
+    let roster = |seed: u64, recorded: bool| {
+        let d = &mut driver(&format!("fight-{seed}-{recorded}"));
+        let why = if recorded {
+            apply_recorded(d, "fight", &["SLIMES_WEAK".to_string()], Some(seed)).expect("fight")
+        } else {
+            apply(d, "fight", &["slimes_weak".to_string(), seed.to_string()]).expect("fight")
+        };
+        assert_eq!(why, None);
+        assert_eq!(d.phase(), "combat");
+        enemy_ids(d)
+    };
+    // The same seed builds the same fight, given as an argument or recorded (E21); 2^64 - 1 is a valid seed.
+    assert_eq!(roster(12_345, false), roster(12_345, true));
+    assert!(!roster(u64::MAX, true).is_empty());
+    // Some two seeds pick different slimes.
+    let first = roster(0, true);
+    assert!(
+        (1..40).any(|s| roster(s, true) != first),
+        "the seed picks the slimes"
+    );
+}
+
+#[test]
+fn fight_the_game_refuses() {
+    let d = &mut driver("fight-refused");
+    for line in [
+        "fight",
+        "fight THIEVING_HOPPER_WEAK 1 2",
+        "fight THIEVING_HOPPER_WEAK -1",
+        "fight THIEVING_HOPPER_WEAK x",
+    ] {
+        ok(d, line);
+        assert_ne!(d.phase(), "combat", "{line}");
+    }
+    stops(d, "fight NO_SUCH_ENCOUNTER");
 }

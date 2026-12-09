@@ -1019,6 +1019,83 @@ fn build_combat_for_room(
     ))
 }
 
+/// The encounters whose `GenerateMonsters` draws from the encounter's own
+/// RNG (which monsters, a starting move, starting HP), v0.114.0. In every
+/// other encounter that RNG only picks the combat's background, so a
+/// console `fight` replays the same whatever seed it rolled (spgn-spec E21).
+pub const ENCOUNTERS_USING_THEIR_RNG: [&str; 14] = [
+    "BOWLBUGS_NORMAL",
+    "BOWLBUGS_WEAK",
+    "CORPSE_SLUGS_NORMAL",
+    "CORPSE_SLUGS_WEAK",
+    "DECIMILLIPEDE_ELITE",
+    "FLYCONID_NORMAL",
+    "PUNCH_OFF_EVENT_ENCOUNTER",
+    "RUBY_RAIDERS_NORMAL",
+    "SCROLLS_OF_BITING_NORMAL",
+    "SCROLLS_OF_BITING_WEAK",
+    "SLIMES_NORMAL",
+    "SLIMES_WEAK",
+    "SLITHERING_STRANGLER_NORMAL",
+    "TWO_TAILED_RATS_NORMAL",
+];
+
+/// The room type of `encounter_id`'s fight (C# `EncounterModel.RoomType`),
+/// or `None` for an id the engine does not know.
+#[must_use]
+pub fn encounter_room_type(encounter_id: &str) -> Option<RoomType> {
+    use crate::encounters::EncounterTier;
+    Some(match crate::encounters::find(encounter_id)?.tier {
+        EncounterTier::Weak | EncounterTier::Normal => RoomType::Monster,
+        EncounterTier::Elite => RoomType::Elite,
+        EncounterTier::Boss => RoomType::Boss,
+    })
+}
+
+/// The combat of the dev console's `fight <id>` in the room
+/// [`RunManager::console_enter_room`] entered: C# `FightConsoleCmd` sets
+/// the encounter's RNG to `new Rng(seed)` (`DebugSetRng`, or the seed
+/// `DebugRandomizeRng` rolled) before the room is created, so
+/// `GenerateMonstersWithSlots` keeps it instead of seeding one from the
+/// floor. The roster rolls off that RNG and HP off `niche`, as in
+/// [`build_combat_for_room`]; the act's `RoomSet` cursors do not move (no
+/// encounter is pulled from them). `None` for an unknown id.
+pub fn build_console_fight(
+    rs: &mut RunState,
+    encounter_id: &str,
+    seed: u64,
+) -> Option<sts2_core::CombatState> {
+    use crate::monster_dispatch::MonsterSpawnArgs;
+    use sts2_core::MonsterKind;
+
+    let enc = crate::encounters::find(encounter_id)?;
+    let room_type = encounter_room_type(encounter_id)?;
+    rs.current_encounter_idx = Some(crate::encounters::encounter_index(enc));
+    let mut enc_rng = sts2_core::dotnet_rng::Rng::from_seed(seed);
+    let roster_kinds = enc.roster_in(&mut enc_rng, rs.game_mode);
+    let kinds: Vec<MonsterKind> = roster_kinds.iter().map(|&(k, _)| k).collect();
+    let combat_ascension = rs.combat_ascension();
+    let hps = sts2_core::monsters::roll_unique_max_hps_in(
+        &kinds,
+        &mut rs.rng.niche,
+        combat_ascension,
+        rs.game_version,
+        rs.game_mode,
+    );
+    let roster: Vec<(MonsterKind, MonsterSpawnArgs, i32)> = roster_kinds
+        .iter()
+        .zip(hps)
+        .map(|(&(kind, args), hp)| (kind, args, hp))
+        .collect();
+    Some(crate::run_bridge::enter_combat_from_roster_for_encounter(
+        rs,
+        &roster,
+        enc.member_slots_in(rs.game_mode),
+        room_type,
+        sts2_core::run_room_gen::encounter_is_weak(enc.id),
+    ))
+}
+
 /// Spawn `encounter_id`'s roster off the C# `niche` stream and return each
 /// enemy's `(monster_id, max_hp, current_hp)` in spawn order — the
 /// roster-parity oracle (M3b).

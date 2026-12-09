@@ -1843,6 +1843,57 @@ impl RunManager {
         self.phase = Phase::Combat;
     }
 
+    /// The dev console's `fight <id>` up to its combat: C#
+    /// `RunManager.EnterRoomDebug(roomType, Unassigned, encounter)`
+    /// (v0.114.0). The current room is left, a floor is added to the map
+    /// history (`AppendToMapPointHistory` with the room type's point type)
+    /// without visiting a map node, and a room of `room_type` is entered.
+    /// That room keeps the map position, so the next map move starts from
+    /// the node the player was on, as in the game. The caller then builds
+    /// the encounter's combat (its roster RNG seeded by the command, not by
+    /// the floor) and starts it with [`Self::console_start_combat`].
+    ///
+    /// # Errors
+    /// Where the console's room change is not modelled: from a fight, a
+    /// reward or boss-relic screen, or a finished run.
+    pub fn console_enter_room(
+        &mut self,
+        room_type: crate::runstate::RoomType,
+    ) -> Result<(), &'static str> {
+        use crate::map::MapPointType;
+        use crate::runstate::RoomType;
+        match self.phase {
+            Phase::MapChoice | Phase::Event | Phase::Shop | Phase::RestSite | Phase::Treasure => {}
+            _ => return Err("leaving a fight, a reward screen or a finished run for another room"),
+        }
+        let point_type = match room_type {
+            RoomType::Monster => MapPointType::Monster,
+            RoomType::Elite => MapPointType::Elite,
+            RoomType::Boss => MapPointType::Boss,
+            _ => return Err("a console room that is not a fight"),
+        };
+        let coord = self.run_state.current_room.and_then(|r| r.map_coord);
+        // `ExitCurrentRooms`: an event left half-way is over.
+        self.run_state.current_event = None;
+        self.blitz_shop = None;
+        // C# `TotalFloor` is the summed map history.
+        self.run_state.total_floor += 1;
+        self.run_state
+            .append_to_map_point_history(point_type, room_type);
+        // A map coord without a point type: `enter_room` registers no visit.
+        self.run_state.enter_room(crate::runstate::Room {
+            room_type,
+            map_coord: coord,
+            map_point_type: None,
+        });
+        Ok(())
+    }
+
+    /// Start the combat of a console `fight` (see [`Self::console_enter_room`]).
+    pub fn console_start_combat(&mut self, combat: CombatState) -> ActionResult {
+        self.enter_built_combat(combat)
+    }
+
     // -----------------------------------------------------------------------
     // Graft setters: park a rebuilt run AT a decision the live game shows.
     //
