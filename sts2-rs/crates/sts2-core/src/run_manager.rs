@@ -4196,6 +4196,20 @@ impl RunManager {
         self.exit_combat_and_transition()
     }
 
+    /// Settle the live combat after a change made outside an action (the dev
+    /// console's `kill`): check the win condition and, once the fight is over,
+    /// leave it through the normal combat-end path. Does nothing out of combat.
+    pub fn debug_settle_combat(&mut self) -> ActionResult {
+        let Some(combat) = self.combat.as_mut() else {
+            return ActionResult::Advanced;
+        };
+        let _ = crate::combat_loop::check_combat_end(combat);
+        if combat.is_over {
+            return self.exit_combat_and_transition();
+        }
+        ActionResult::Advanced
+    }
+
     fn exit_combat_and_transition(&mut self) -> ActionResult {
         // A reward-screen run (GH #1620): generate the room's set as always,
         // capturing what auto-collect would grant, then open the screen.

@@ -2,9 +2,10 @@
 //!
 //! - `fixture_result_is_pinned` always runs: the committed, anonymised fixture `tests/fixtures/first-floors.jsonl`
 //!   (the first floors of a Sealed Deck run) against `tests/fixtures/first-floors.result.json`.
-//! - `run_all_matches_golden` runs when `CAIRN_TAPES` names a tapes folder (mentor-accuracy's `work/tapes`:
-//!   `inventory.jsonl` from `tape-convert inventory`, converted tapes in `jsonl/SEED.jsonl`, run histories of
-//!   mid-run tapes in `history/SEED.run`) and compares `run-all`'s rows with `tests/golden/tape-results.json`.
+//! - `run_all_matches_golden` runs when `CAIRN_TAPES` names a tapes folder (the corpus at `<Development>\cairn-tapes`,
+//!   outside every repository: `inventory.jsonl` from `tape-convert inventory`, converted tapes in `jsonl/SEED.jsonl`,
+//!   run histories of mid-run tapes in `history/SEED.run`) and compares `run-all`'s rows with
+//!   `tests/golden/tape-results.json`.
 //!   The tapes are user data and aren't committed; the golden rows leave out the tape file names. Skipped
 //!   (passes with a note) without `CAIRN_TAPES`.
 //!

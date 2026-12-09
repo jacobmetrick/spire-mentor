@@ -17889,8 +17889,7 @@ pub fn legal_actions_into(state: &CombatState, out: &mut SmallVec<[Action; 16]>)
     push_card_play_actions(state, out);
 
     // Potions. Bead sts2-rs-13q (P7-6) emits Action::DrinkPotion per
-    // occupied slot in `state.player.potions`, gated by the per-potion
-    // `character_lock` predicate. An `AnyEnemy` potion (Fire, Weak,
+    // occupied slot in `state.player.potions` (any character's potion). An `AnyEnemy` potion (Fire, Weak,
     // Vulnerable, Poison, Potion-Shaped Rock, ...) fans out to one
     // `DrinkPotion { target: Some(slot) }` per living enemy slot, as a
     // targeted card does: the game lets the player click any enemy that
@@ -17916,17 +17915,14 @@ pub fn legal_actions_into(state: &CombatState, out: &mut SmallVec<[Action; 16]>)
     };
     let any_enemy_alive = state.enemy_uids.is_empty() || !alive_enemies.is_empty();
     for (slot, kind) in potions.iter().enumerate() {
-        if let (Some(lock), Some(player_char)) = (kind.character_lock(), state.player.character) {
-            if lock != player_char {
-                continue;
-            }
-        }
+        // No character gate: a potion of another character's pool (one the dev console gave) is drunk like any
+        // other. The game's drink button reads only `Usage`, combat and `PassesCustomUsabilityCheck`
+        // (v0.114.0 `NPotionPopup.CanEnableUseButton`); the pool only decides which potions are generated.
         // `PotionUsage.Automatic` potions (Fairy in a Bottle) are never
         // manually drinkable — C# disables the drink button
         // (`NPotionPopup.cs:273`) and `FairyInABottle.OnUse` must only
         // fire from its death-prevention trigger. Skipping (not
-        // removing) keeps later slots' indices intact, same as the
-        // character-lock gate above. A8 audit §7a.
+        // removing) keeps later slots' indices intact. A8 audit §7a.
         if kind.is_automatic() {
             continue;
         }
@@ -24233,20 +24229,20 @@ mod tests {
         );
     }
 
-    /// Character-locked potions are filtered out of `legal_actions`
-    /// when the player's `character` does not match the potion's lock.
-    /// Defect's `FocusPotion` is character-locked to `Defect`; an
-    /// Ironclad holding it cannot drink it.
+    /// Another character's potion is drinkable: the game's drink button has no
+    /// character check (v0.114.0 `NPotionPopup.CanEnableUseButton`), and the dev
+    /// console can put any potion on the belt. An Ironclad drinks a Defect
+    /// `FocusPotion` (played tape L865GRZWSP5A: a Silent drank Ashwater).
     #[test]
-    fn legal_actions_filters_character_locked_potions() {
+    fn legal_actions_offers_other_characters_potions() {
         let mut s = CombatState {
             phase: CombatPhase::PlayerPlayPhase,
             ..CombatState::default()
         };
         s.player.character = Some(CharacterId::Ironclad);
-        s.player.potions.push(PotionKind::FocusPotion); // Defect-locked
-        s.player.potions.push(PotionKind::BlockPotion); // unlocked
-        s.player.potions.push(PotionKind::BloodPotion); // Ironclad-locked
+        s.player.potions.push(PotionKind::FocusPotion); // Defect's pool
+        s.player.potions.push(PotionKind::BlockPotion); // any character
+        s.player.potions.push(PotionKind::BloodPotion); // Ironclad's pool
         let acts = legal_actions(&s);
         let kinds: Vec<u8> = acts
             .iter()
@@ -24255,28 +24251,7 @@ mod tests {
                 _ => None,
             })
             .collect();
-        // Slot 0 (FocusPotion) filtered out; slots 1 + 2 retained.
-        assert_eq!(kinds, vec![1, 2]);
-    }
-
-    /// When `player.character` is `None`, gating is disabled and
-    /// character-locked potions are still emitted (fixture-friendly
-    /// default).
-    #[test]
-    fn legal_actions_no_character_means_no_gating() {
-        let mut s = CombatState {
-            phase: CombatPhase::PlayerPlayPhase,
-            ..CombatState::default()
-        };
-        assert!(s.player.character.is_none());
-        s.player.potions.push(PotionKind::FocusPotion);
-        let acts = legal_actions(&s);
-        assert_eq!(
-            acts.iter()
-                .filter(|a| matches!(a, Action::DrinkPotion { .. }))
-                .count(),
-            1,
-        );
+        assert_eq!(kinds, vec![0, 1, 2]);
     }
 
     /// A8 audit §7a: `PotionUsage.Automatic` potions (Fairy in a

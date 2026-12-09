@@ -239,7 +239,7 @@ opt-level = 1
 [profile.dev.package.sts2-e2e]
 opt-level = 3
 
-# Quick build for tape checking (mentor-accuracy): no LTO, many codegen units, incremental;
+# Quick build for tape checking (cairn-sim check / run-all): no LTO, many codegen units, incremental;
 # dependencies keep full optimisation since they compile once (and sccache shares them).
 [profile.replay]
 inherits = "release"
