@@ -507,7 +507,7 @@ pub struct SpgnRun<'a> {
     pub keep_going: usize,
 }
 
-/// `tape_run_all.main`: read every tape's header, convert the usable tapes not converted yet, copy the run histories
+/// `tape_run_all.main`: read every tape's header, convert every usable tape (again), copy the run histories
 /// of their seeds, and replay them ([`run_all`]); a tape whose conversion failed is a `skipped` row with the reason.
 ///
 /// # Errors
@@ -532,7 +532,9 @@ pub fn run_spgn(o: &SpgnRun<'_>) -> Result<Vec<Value>, String> {
         |h: &Value| Path::new(get(h, "dir").as_str().unwrap_or("")).join(py_str(get(h, "file")));
     let usable: Vec<&Value> = best.iter().filter(|h| why_not(h).is_none()).collect();
     std::fs::create_dir_all(o.jsonl_dir).map_err(|e| format!("{}: {e}", o.jsonl_dir.display()))?;
-    // Every conversion still to do, in one tape-convert process per game build (its start-up loads the game's DLL).
+    // Every usable tape is converted again on each run, in one tape-convert process per game build (its start-up
+    // loads the game's DLL): about a second a tape, and the JSONL then always matches the current converter (a
+    // convert-once cache kept rows from before a header field, such as `acts`, was added).
     let todo: Vec<(std::path::PathBuf, std::path::PathBuf, String)> = usable
         .iter()
         .map(|h| {
@@ -543,7 +545,6 @@ pub fn run_spgn(o: &SpgnRun<'_>) -> Result<Vec<Value>, String> {
                 py_str(get(h, "build")),
             )
         })
-        .filter(|(_, dst, _)| !dst.exists())
         .collect();
     let failed: std::collections::BTreeMap<std::path::PathBuf, String> =
         crate::convert::convert_by_build(o.tape_convert, &todo, o.game_builds)
