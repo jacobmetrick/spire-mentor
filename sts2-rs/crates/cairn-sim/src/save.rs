@@ -725,6 +725,14 @@ pub fn attach_fight_end(d: &mut TapeDriver, record: i64) -> Rc<RefCell<Export>> 
     ex
 }
 
+/// The floor whose stats and arrivals row `t` belongs to, given the floor the replay reports after it. What the
+/// map move row does happens on entering the next room (Lord's Parasol's free shop is bought there), after the
+/// game appended that room to its map history: it belongs to the next floor (`RelicCmd.Obtain` /
+/// `CardPileCmd.Add`: `FloorAddedToDeck = TotalFloor`). The row still carries the floor being left.
+fn row_floor(floor: Option<i64>, t: &str) -> i64 {
+    floor.unwrap_or(0).max(1) + i64::from(t == "Action_NetMoveToMapCoordAction")
+}
+
 fn row_t(r: &Value) -> &str {
     get(r, "t").as_str().unwrap_or("")
 }
@@ -733,12 +741,7 @@ impl Export {
     /// `ExportDriver.step`'s tracking, after the driver handled row `ri`: when each card and relic arrives,
     /// and what each floor's room was.
     pub fn step(&mut self, d: &TapeDriver, ri: usize) {
-        // What the map move row does happens on entering the next room (Lord's Parasol's free shop is bought
-        // there), after the game appended that room to its map history: it belongs to the next floor
-        // (`RelicCmd.Obtain` / `CardPileCmd.Add`: `FloorAddedToDeck = TotalFloor`). The row still carries the
-        // floor being left.
-        let f = as_int(&d.res.floor).unwrap_or(0).max(1)
-            + i64::from(row_t(&d.j.rows[ri]) == "Action_NetMoveToMapCoordAction");
+        let f = row_floor(as_int(&d.res.floor), row_t(&d.j.rows[ri]));
         let now = vitals(d);
         if let Some(before) = self.last {
             self.stats
@@ -1688,6 +1691,16 @@ mod tests {
         );
         assert_ne!(sea["value"], "CHARACTER.IRONCLAD");
         assert!(gaps.is_empty());
+    }
+
+    #[test]
+    fn a_map_move_row_belongs_to_the_next_floor() {
+        // Lord's Parasol's free shop is bought on the move row; its cards get the shop's floor.
+        assert_eq!(row_floor(Some(41), "Action_NetMoveToMapCoordAction"), 42);
+        assert_eq!(row_floor(Some(41), "Action_NetPlayCardAction"), 41);
+        // Before the first room the replay reports no floor (or 0): floor 1.
+        assert_eq!(row_floor(None, "Action_NetPlayCardAction"), 1);
+        assert_eq!(row_floor(Some(0), "Action_NetMoveToMapCoordAction"), 2);
     }
 
     #[test]
