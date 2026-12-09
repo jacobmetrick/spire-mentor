@@ -749,8 +749,10 @@ mod tests {
             Some("modded run (modifier not in the base game: HEADSTART)")
         );
         let mut mode = ok.clone();
+        mode["game_mode"] = json!(5);
+        assert_eq!(why_not(&mode).as_deref(), Some("game mode 5"));
         mode["game_mode"] = json!(3);
-        assert_eq!(why_not(&mode).as_deref(), Some("game mode 3"));
+        assert_eq!(why_not(&mode), None, "Dread (3 from v0.113)");
         let mut ids = ok.clone();
         ids["has_net_ids"] = json!(false);
         assert_eq!(

@@ -10,8 +10,8 @@ use crate::py::{get, short, truthy};
 
 /// `tape_replay.game_mode_name`: the tape's game mode as a name, read with the enum of the tape's build;
 /// `None` if the engine can't play it. Before v0.113 the game's GameMode was None, Standard, Daily, Custom
-/// (Dread and Blitz came in v0.113, and a custom run became Standard with modifiers). A tape with no build is read
-/// with the enum of the build the driver plays it as (`GameVersion::default()`), so the two agree.
+/// (Dread and Blitz came in v0.113 as 3 and 4, and a custom run became Standard with modifiers). A tape with no build
+/// is read with the enum of the build the driver plays it as (`GameVersion::default()`), so the two agree.
 #[must_use]
 pub fn game_mode_name(build: Option<&str>, mode: &Value) -> Option<&'static str> {
     let mut v: Vec<i64> = digits(build.unwrap_or("")).into_iter().take(3).collect();
@@ -30,6 +30,7 @@ pub fn game_mode_name(build: Option<&str>, mode: &Value) -> Option<&'static str>
         match mode {
             1 => Some("standard"),
             2 => Some("daily"),
+            3 => Some("dread"),
             4 => Some("blitz"),
             _ => None,
         }
@@ -260,7 +261,8 @@ mod tests {
     #[test]
     fn game_modes_by_build() {
         assert_eq!(game_mode_name(Some("v0.111.0"), &json!(3)), Some("custom"));
-        assert_eq!(game_mode_name(Some("v0.114.0"), &json!(3)), None);
+        assert_eq!(game_mode_name(Some("v0.114.0"), &json!(3)), Some("dread"));
+        assert_eq!(game_mode_name(Some("v0.114.0"), &json!(0)), None);
         assert_eq!(game_mode_name(Some("v0.114.0"), &json!(4)), Some("blitz"));
         assert_eq!(game_mode_name(None, &json!(1)), Some("standard"));
         // No build: the enum of the build the driver plays it as (v0.107.1), where 3 is Custom.
