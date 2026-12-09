@@ -1022,7 +1022,7 @@ fn build_combat_for_room(
 /// The encounters whose `GenerateMonsters` draws from the encounter's own
 /// RNG (which monsters, a starting move, starting HP), v0.114.0. In every
 /// other encounter that RNG only picks the combat's background, so a
-/// console `fight` replays the same whatever seed it rolled (spgn-spec E21).
+/// console `fight` replays the same whatever seed it rolled (spgn-spec E14 part B).
 pub const ENCOUNTERS_USING_THEIR_RNG: [&str; 14] = [
     "BOWLBUGS_NORMAL",
     "BOWLBUGS_WEAK",

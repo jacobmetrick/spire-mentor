@@ -466,7 +466,7 @@ fn fight_takes_its_seed_from_the_argument_or_the_tape() {
         assert_eq!(d.phase(), "combat");
         enemy_ids(d)
     };
-    // The same seed builds the same fight, given as an argument or recorded (E21); 2^64 - 1 is a valid seed.
+    // The same seed builds the same fight, given as an argument or recorded (E14 part B); 2^64 - 1 is a valid seed.
     assert_eq!(roster(12_345, false), roster(12_345, true));
     assert!(!roster(u64::MAX, true).is_empty());
     // Some two seeds pick different slimes.

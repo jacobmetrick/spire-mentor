@@ -1264,7 +1264,7 @@ impl TapeDriver {
         if !truthy(get(f, "ChangesRun")) {
             return Ok(());
         }
-        // The game's answer, when the tape has it (spgn-spec E21): a command it refused did nothing. One that threw
+        // The game's answer, when the tape has it (spgn-spec E14 part B): a command it refused did nothing. One that threw
         // did the part of its work before the throw, which `console` models as it would without the answer.
         if get(f, "Succeeded").as_bool() == Some(false) {
             return Ok(());

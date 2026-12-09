@@ -83,7 +83,7 @@ pub fn apply(d: &mut TapeDriver, command: &str, args: &[String]) -> R<Why> {
     apply_recorded(d, command, args, None)
 }
 
-/// [`apply`] with what the tape recorded of the game's answer (spgn-spec E21): the seed the command gave an
+/// [`apply`] with what the tape recorded of the game's answer (spgn-spec E14 part B): the seed the command gave an
 /// encounter's RNG (a seedless `fight`'s roll), or `None` on a tape without it.
 ///
 /// # Errors
@@ -527,7 +527,7 @@ fn kill(d: &mut TapeDriver, args: &[String]) -> Why {
 
 /// `fight <id> [seed]` (`FightConsoleCmd`, v0.114.0): leave the room for a fight with encounter `id` on a new floor
 /// off the map (`RunManager.EnterRoomDebug`). The encounter's RNG is `new Rng(seed)`: the seed argument, else the one
-/// the tape recorded (E21), else, for an encounter whose monsters do not draw from that RNG, any seed (it then picks
+/// the tape recorded (E14 part B), else, for an encounter whose monsters do not draw from that RNG, any seed (it then picks
 /// only the background).
 fn fight(d: &mut TapeDriver, args: &[String], recorded: Option<u64>) -> Why {
     use sts2_content::run_callbacks::{
