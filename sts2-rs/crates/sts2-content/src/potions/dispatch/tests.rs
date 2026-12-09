@@ -74,10 +74,12 @@ fn potion_target_types_registered_into_core() {
     );
 }
 
-/// `legal_actions` rejects character-locked potions (Defect's
-/// `FocusPotion` held by an Ironclad).
+/// `legal_actions` offers another character's potions too (Defect's
+/// `FocusPotion` held by an Ironclad): the game's drink button has no
+/// character check (v0.114.0 `NPotionPopup.CanEnableUseButton`), and the dev
+/// console gives any potion (sts2-core `legal_actions_offers_other_characters_potions`).
 #[test]
-fn drink_potion_rejected_for_wrong_character() {
+fn drink_potion_offered_for_another_character() {
     ensure_installed();
     let mut state = CombatState {
         phase: CombatPhase::PlayerPlayPhase,
@@ -92,15 +94,15 @@ fn drink_potion_rejected_for_wrong_character() {
         .filter(|a| matches!(a, sts2_core::Action::DrinkPotion { .. }))
         .count();
     assert_eq!(
-        drinkable, 0,
-        "Defect/Silent-locked potions must not be drinkable by Ironclad",
+        drinkable, 2,
+        "Defect's and Silent's potions are drinkable by Ironclad",
     );
 }
 
-/// Conversely, a Defect player can drink `FocusPotion` but not
-/// Silent's `CunningPotion`.
+/// A Defect player can drink its own `FocusPotion`, Silent's
+/// `CunningPotion` and an any-character potion alike.
 #[test]
-fn drink_potion_accepted_for_matching_character() {
+fn drink_potion_accepted_for_every_character() {
     ensure_installed();
     let mut state = CombatState {
         phase: CombatPhase::PlayerPlayPhase,
@@ -108,8 +110,8 @@ fn drink_potion_accepted_for_matching_character() {
     };
     state.player.character = Some(CharacterId::Defect);
     state.player.potions.push(PotionKind::FocusPotion); // OK
-    state.player.potions.push(PotionKind::CunningPotion); // blocked
-    state.player.potions.push(PotionKind::BlockPotion); // OK (unlocked)
+    state.player.potions.push(PotionKind::CunningPotion); // OK (Silent's)
+    state.player.potions.push(PotionKind::BlockPotion); // OK (any character)
     let acts = sts2_core::legal_actions(&state);
     let slots: Vec<u8> = acts
         .iter()
@@ -118,7 +120,7 @@ fn drink_potion_accepted_for_matching_character() {
             _ => None,
         })
         .collect();
-    assert_eq!(slots, vec![0, 2]);
+    assert_eq!(slots, vec![0, 1, 2]);
 }
 
 // ── sts2-rs-jofa wave-0 body tests ───────────────────────────────

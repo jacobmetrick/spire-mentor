@@ -10,12 +10,16 @@ use crate::py::{get, short, truthy};
 
 /// `tape_replay.game_mode_name`: the tape's game mode as a name, read with the enum of the tape's build;
 /// `None` if the engine can't play it. Before v0.113 the game's GameMode was None, Standard, Daily, Custom
-/// (Dread and Blitz came in v0.113, and a custom run became Standard with modifiers).
+/// (Dread and Blitz came in v0.113 as 3 and 4, and a custom run became Standard with modifiers). A tape with no build
+/// is read with the enum of the build the driver plays it as (`GameVersion::default()`), so the two agree.
 #[must_use]
 pub fn game_mode_name(build: Option<&str>, mode: &Value) -> Option<&'static str> {
-    let v: Vec<i64> = digits(build.unwrap_or("")).into_iter().take(3).collect();
+    let mut v: Vec<i64> = digits(build.unwrap_or("")).into_iter().take(3).collect();
+    if v.is_empty() {
+        v = digits(sts2_core::GameVersion::default().as_str());
+    }
     let mode = mode.as_i64()?;
-    if !v.is_empty() && v < vec![0, 113] {
+    if v < vec![0, 113] {
         match mode {
             1 => Some("standard"),
             2 => Some("daily"),
@@ -26,6 +30,7 @@ pub fn game_mode_name(build: Option<&str>, mode: &Value) -> Option<&'static str>
         match mode {
             1 => Some("standard"),
             2 => Some("daily"),
+            3 => Some("dread"),
             4 => Some("blitz"),
             _ => None,
         }
@@ -59,6 +64,10 @@ pub fn engine_mode(name: &str) -> String {
         name.into()
     }
 }
+
+/// The end of [`load`]'s error for a resume it can't place: the game resumed from a state that no earlier save point on
+/// the tape has, so the replay has nothing to rewind to. Callers report it as a skip, not an error.
+pub const NO_SAVE_POINT: &str = "no earlier save point has its state";
 
 /// A loaded tape (`tape_replay.load`'s namespace).
 #[derive(Debug, Clone)]
@@ -229,7 +238,7 @@ pub fn undo_to_save(out: &mut Vec<Value>, resume: &mut Value) -> Result<(), Stri
         }
     }
     Err(format!(
-        "resume at record {}: no earlier save point has its state",
+        "resume at record {}: {NO_SAVE_POINT}",
         crate::py::py_str(get(resume, "s"))
     ))
 }
@@ -252,9 +261,13 @@ mod tests {
     #[test]
     fn game_modes_by_build() {
         assert_eq!(game_mode_name(Some("v0.111.0"), &json!(3)), Some("custom"));
-        assert_eq!(game_mode_name(Some("v0.114.0"), &json!(3)), None);
+        assert_eq!(game_mode_name(Some("v0.114.0"), &json!(3)), Some("dread"));
+        assert_eq!(game_mode_name(Some("v0.114.0"), &json!(0)), None);
         assert_eq!(game_mode_name(Some("v0.114.0"), &json!(4)), Some("blitz"));
         assert_eq!(game_mode_name(None, &json!(1)), Some("standard"));
+        // No build: the enum of the build the driver plays it as (v0.107.1), where 3 is Custom.
+        assert_eq!(game_mode_name(None, &json!(3)), Some("custom"));
+        assert_eq!(game_mode_name(None, &json!(4)), None);
         assert_eq!(engine_mode("daily"), "standard");
     }
 

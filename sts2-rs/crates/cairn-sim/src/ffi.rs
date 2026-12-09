@@ -171,7 +171,8 @@ fn fight_end_save(req: &Value) -> Result<Value, String> {
         return Err("no \"record\" (the tape record right after the fight's CombatEnd)".into());
     };
     let started = std::time::Instant::now();
-    let mut d = crate::driver::TapeDriver::new(tape, false, 1_000_000, history)?;
+    let mut d = crate::driver::TapeDriver::new(tape, false, 1_000_000, history)
+        .map_err(|e| format!("the engine can't model this run (it can't set up the run: {e})"))?;
     let ex = crate::save::attach_fight_end(&mut d, record);
     d.run();
     let secs = started.elapsed().as_secs_f64();
@@ -211,7 +212,8 @@ fn combat_states(req: &Value) -> Result<Value, String> {
     let only = get(req, "records")
         .as_array()
         .map(|a| a.iter().filter_map(Value::as_i64).collect());
-    let mut d = crate::driver::TapeDriver::new(tape, false, 1_000_000, None)?;
+    let mut d = crate::driver::TapeDriver::new(tape, false, 1_000_000, None)
+        .map_err(|e| format!("the engine can't model this run (it can't set up the run: {e})"))?;
     let dump = crate::combat_dump::attach_only(&mut d, only);
     let started = std::time::Instant::now();
     d.run();

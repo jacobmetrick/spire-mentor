@@ -1112,10 +1112,14 @@ impl Card {
     /// `CardModel.IsClone`: `CreateClone` sets `_cloneOf`, CardModel.cs).
     /// Every clone a C# `IsClone` reader can see goes through here: Stomp /
     /// Pinpoint copies (Juggling, Nightmare, Dual Wield, Music Box, Burning
-    /// Sticks) and Heirloom Hammer's Sovereign Blade (SwordSage). The cards
-    /// that copy THEMSELVES (Anger, Undeath, Adaptive Strike) still copy the
-    /// raw POD: no `IsClone` reader looks at them in either build, and the
-    /// extra var slots would only move the search hashes (GH #1094).
+    /// Sticks) and Heirloom Hammer's Sovereign Blade (SwordSage). Anger and
+    /// Outrage copy themselves through it too ([`Self::create_clone_for`]):
+    /// Cairn's combat loader reads the mark to give a loaded copy the deck
+    /// card's `FloorAddedToDeck`, which `CreateClone` keeps
+    /// (`sts2-content/tests/self_copy_clones.rs`). Undeath and Adaptive Strike
+    /// still copy the raw POD: no `IsClone` reader looks at them in either
+    /// build, and the extra var slots would only move the search hashes
+    /// (GH #1094).
     #[must_use]
     pub fn create_clone(&self) -> Self {
         let mut clone = *self;

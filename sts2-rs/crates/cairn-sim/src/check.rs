@@ -356,8 +356,7 @@ pub fn check_tape(
         let Some((p, _)) = find_history(&hh, hist_dirs) else {
             return with(
                 &mut base,
-                json!({"status": "skipped",
-                       "why": "the tape starts mid-run and no run history (.run file) was found for it"}),
+                json!({"status": "skipped", "why": crate::run_all::NO_HISTORY}),
             );
         };
         base.insert("history".into(), json!(file_name(&p)));

@@ -40,31 +40,88 @@ pub const SRC_HASH: &str = env!("CAIRN_SIM_SRC_HASH");
 
 use serde_json::Value;
 
+/// Why the engine won't replay a tape that it could load, or None: the header's reasons ([`run_all::why_not`]),
+/// or a tape that starts mid-run without its run history ([`run_all::NO_HISTORY`]). Every replay path asks this
+/// before it builds a [`driver::TapeDriver`], so a tape is skipped for the same reasons everywhere.
+#[must_use]
+pub fn refusal(tape: &tape::Tape, history: Option<&Value>) -> Option<String> {
+    run_all::why_not(&tape.rows[0]).or_else(|| {
+        (history.is_none() && seek::needs_history(tape)).then(|| run_all::NO_HISTORY.to_string())
+    })
+}
+
+/// A replay that starts, or the reason it is skipped.
+pub enum Start {
+    /// The engine built the run.
+    Driver(Box<driver::TapeDriver>),
+    /// The engine won't replay it: [`refusal`], or [`driver::TapeDriver::new`] refused the run (an unknown build
+    /// or character, a modifier it can't set up).
+    Skipped(String),
+}
+
+impl std::fmt::Debug for Start {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Driver(_) => f.write_str("Start::Driver(..)"),
+            Self::Skipped(why) => f.debug_tuple("Start::Skipped").field(why).finish(),
+        }
+    }
+}
+
+/// [`refusal`], then [`driver::TapeDriver::new`], whose errors are refusals too: they all say the engine can't set
+/// up this run, never that a replay went wrong.
+#[must_use]
+pub fn start(tape: tape::Tape, history: Option<Value>, keep_going: usize, verbose: bool) -> Start {
+    if let Some(why) = refusal(&tape, history.as_ref()) {
+        return Start::Skipped(why);
+    }
+    match driver::TapeDriver::new(tape, verbose, keep_going, history) {
+        Ok(d) => Start::Driver(Box::new(d)),
+        Err(e) => Start::Skipped(format!("the engine can't set up the run: {e}")),
+    }
+}
+
+/// The result of a skipped replay, `Result.__dict__`'s shape with `why`.
+#[must_use]
+pub fn skipped(tape: &tape::Tape, why: &str) -> Value {
+    serde_json::json!({
+        "seed": tape.seed, "build": tape.build, "character": tape.character,
+        "ascension": tape.ascension, "mode": tape.game_mode, "rows": tape.rows.len(),
+        "status": "skipped", "why": why, "divergences": [],
+    })
+}
+
 /// Replay one tape (with the run history of a mid-run tape) and return `Result.__dict__`.
 ///
-/// A run with locked epochs the engine does not model is not replayed: the result is `status: "skipped"` with the
-/// reason ([`run_all::locked_epochs`]), as `run-all` and `tape_why_not` give it, so a caller that converts a tape
-/// without asking `tape_why_not` first still gets a clean refusal instead of a divergence at the first map move. The
-/// profile's first run is replayed with the first-run rules ([`first_run::profile_runs`]).
+/// A tape the engine won't replay ([`start`]) is not an error: the result is `status: "skipped"` with the reason,
+/// as `run-all` and `tape_why_not` give it, so a caller that converts a tape without asking `tape_why_not` first
+/// still gets a clean refusal instead of a divergence or an error. So is a resume that matches no earlier save point
+/// ([`tape::NO_SAVE_POINT`]). The profile's first run is replayed with the first-run rules
+/// ([`first_run::profile_runs`]).
 ///
 /// # Errors
-/// The tape can't be read, or the engine refuses the run.
+/// The tape can't be read.
 pub fn replay(
     path: &Path,
     history: Option<Value>,
     keep_going: usize,
     verbose: bool,
 ) -> Result<Value, String> {
-    let tape = tape::load(path)?;
-    if let Some(why) = tape.rows.first().and_then(run_all::locked_epochs) {
-        return Ok(serde_json::json!({
-            "seed": tape.seed, "build": tape.build, "character": tape.character,
-            "ascension": tape.ascension, "mode": tape.game_mode, "rows": tape.rows.len(),
-            "status": "skipped", "why": why, "divergences": [],
-        }));
+    let tape = match tape::load(path) {
+        Ok(t) => t,
+        Err(e) if e.contains(tape::NO_SAVE_POINT) => {
+            return Ok(serde_json::json!({"status": "skipped", "why": e, "divergences": []}));
+        }
+        Err(e) => return Err(e),
+    };
+    let mut skip = skipped(&tape, "");
+    match start(tape, history, keep_going, verbose) {
+        Start::Driver(mut d) => Ok(d.run().to_value()),
+        Start::Skipped(why) => {
+            skip["why"] = Value::from(why);
+            Ok(skip)
+        }
     }
-    let mut d = driver::TapeDriver::new(tape, verbose, keep_going, history)?;
-    Ok(d.run().to_value())
 }
 
 /// Python's `json.dumps(v, indent=1)` (`ensure_ascii` too: every character past `~` as `\uXXXX`), the layout of
