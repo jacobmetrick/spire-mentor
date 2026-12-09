@@ -52,7 +52,13 @@ pub(crate) fn play_dredge(state: &mut CombatState, _target: Option<CreatureUid>)
     if state.player.discard.len() <= num {
         // FromSimpleGrid auto-takes every discard card (`cards.Count <=
         // MinSelect`, CardSelectCmd.cs:232-234) — move directly, no prompt,
-        // no RNG. Preserve discard-pile (oldest-first) order.
+        // no RNG. Preserve discard-pile (oldest-first) order. The game's
+        // `CardSelectCmd.FromCombatPile` (Dredge in v0.111.0 and v0.114.0)
+        // reserves a player choice ID before that shortcut, unless the
+        // combat is ending.
+        if !state.is_over && !sts2_core::combat_loop::combat_is_ending(state) {
+            state.reserve_choice_id();
+        }
         while !state.player.discard.is_empty() {
             let uid = state.player.discard[0];
             card_effects::move_card_to_pile(state, uid, PileKind::Hand, false);

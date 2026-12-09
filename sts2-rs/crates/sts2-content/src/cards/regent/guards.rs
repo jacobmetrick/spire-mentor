@@ -23,6 +23,11 @@ use super::prelude::*;
 pub(crate) fn play_guards(state: &mut CombatState, _t: Option<CreatureUid>) -> EffectResult {
     // Empty hand → CardSelectCmd.FromHand selects nothing → no transform.
     if state.player.hand.is_empty() {
+        // C# `CardSelectCmd.FromHand` still reserves a player choice ID before it looks at the hand, unless the
+        // combat is ending.
+        if !state.is_over && !sts2_core::combat_loop::combat_is_ending(state) {
+            state.reserve_choice_id();
+        }
         return EffectResult::Resolved;
     }
     let options: Vec<sts2_core::ChoiceOption> = state

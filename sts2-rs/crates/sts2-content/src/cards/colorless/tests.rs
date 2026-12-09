@@ -5544,6 +5544,18 @@ fn play_purity_noop_on_empty_hand() {
     assert!(state.player.exhaust.is_empty());
 }
 
+/// Purity over an empty hand still takes a player choice ID: C# `CardSelectCmd.FromHand` reserves one before it
+/// looks at the hand (v0.111.0 and v0.114.0). A combat load names the next choice from this count.
+#[test]
+fn play_purity_on_empty_hand_reserves_a_choice_id() {
+    install_pool();
+    let (mut state, _) = fresh_state(CardId::Purity, 0, 0);
+    let before = state.combat_log.choice_ids_reserved;
+    let f = lookup(CardId::Purity).expect("registered");
+    assert_eq!(f(&mut state, None), EffectResult::Resolved);
+    assert_eq!(state.combat_log.choice_ids_reserved, before + 1);
+}
+
 /// Bead `sts2-rs-zvm2n`: Knockdown's KnockdownPower scales with upgrade
 /// (C# `Knockdown.cs` OnUpgrade bumps it 2 → 3). Prior body hardcoded 2.
 #[test]

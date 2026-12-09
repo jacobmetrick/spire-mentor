@@ -1135,6 +1135,22 @@ fn thunderclap_multi_target_vulnerable_scaling() {
     assert_eq!(stack_of(enemy_c), 2, "Vuln 1 → +1 = 2");
 }
 
+/// Headbutt over an empty discard pile opens no select, but C#
+/// `CardSelectCmd.FromCombatPile` still reserves a player choice ID before
+/// it counts the pile (v0.111.0 and v0.114.0); a combat load names the
+/// next choice from this count (L865GRZWSP5A floor 9).
+#[test]
+fn headbutt_on_empty_discard_reserves_a_choice_id() {
+    install_pool();
+    let (mut state, enemy) = fresh_state_with_enemy(200);
+    let _ = push_play_card(&mut state, CardId::Headbutt, 9, 0);
+    assert!(state.player.discard.is_empty());
+    let before = state.combat_log.choice_ids_reserved;
+    let _ = dispatch(&mut state, CardId::Headbutt, Some(enemy));
+    assert!(state.pending_choice.is_none());
+    assert_eq!(state.combat_log.choice_ids_reserved, before + 1);
+}
+
 /// Deep pin #3 — Headbutt deals damage and opens a `PutBack` choice
 /// over the discard pile; the chosen card moves to top-of-draw via
 /// `apply(Action::ResolveChoice)`. Bead `sts2-rs-419n` lifted this

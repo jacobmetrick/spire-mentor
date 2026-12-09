@@ -26,7 +26,15 @@ pub(crate) fn play_neows_fury(
     // num = min(Cards.IntValue, MaxCardsInHand - Hand.Count).
     let free = sts2_core::cards::HAND_LIMIT.saturating_sub(state.player.hand.len());
     let num = want.min(free);
-    if num == 0 || state.player.discard.is_empty() {
+    if num == 0 {
+        return EffectResult::Resolved;
+    }
+    if state.player.discard.is_empty() {
+        // C# `if (num > 0)` calls `CardSelectCmd.FromCombatPile`, which reserves a player choice ID before it counts
+        // the (empty) pile, unless the combat is ending.
+        if !state.is_over && !sts2_core::combat_loop::combat_is_ending(state) {
+            state.reserve_choice_id();
+        }
         return EffectResult::Resolved;
     }
     // Open the `min 0 / max num` discard select over the whole discard pile.

@@ -14,6 +14,11 @@ use super::prelude::*;
 /// RunRng stream). Empty hand ⇒ no-op.
 pub(crate) fn drink_gamblers_brew(state: &mut CombatState, _target: Option<u8>) -> EffectResult {
     if state.player.hand.is_empty() {
+        // `FromHandForDiscard` → `FromHand` still reserves a player choice ID before it looks at the hand, unless the
+        // combat is ending.
+        if !state.is_over && !sts2_core::combat_loop::combat_is_ending(state) {
+            state.reserve_choice_id();
+        }
         return EffectResult::Resolved;
     }
     let options: Vec<sts2_core::ChoiceOption> = state

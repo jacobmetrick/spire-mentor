@@ -10,6 +10,10 @@ use super::prelude::*;
 /// `sts2-rs-bavw` (original) / `sts2-rs-1xmxp` (player-choice rebody).
 pub(crate) fn drink_ashwater(state: &mut CombatState, _target: Option<u8>) -> EffectResult {
     if state.player.hand.is_empty() {
+        // `FromHand` still reserves a player choice ID before it looks at the hand, unless the combat is ending.
+        if !state.is_over && !sts2_core::combat_loop::combat_is_ending(state) {
+            state.reserve_choice_id();
+        }
         return EffectResult::Resolved;
     }
     // C# Ashwater = `CardSelectCmd.FromHand(prefs(0, 999999999))` →

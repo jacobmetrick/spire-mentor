@@ -189,7 +189,27 @@ fn load_extras(d: &TapeDriver, c: &sts2_core::CombatState) -> Value {
         "card_props": card_props, "power_appliers": appliers,
         "extra_turns": c.combat_log.extra_turns_taken_this_combat, "impaled": impaled, "skip_ticks": skip_ticks,
         "history": history(c), "next_choice_id": d.next_choice_id(), "escaped": escaped,
-        "heist_recovered_gold": c.heist_recovered_gold, "hunt_card_rewards": hunt_card_rewards(c), "swipe": swipe})
+        "heist_recovered_gold": c.heist_recovered_gold, "hunt_card_rewards": hunt_card_rewards(c), "swipe": swipe,
+        "run_relics": run_relics(&d.rm.run_state), "relic_bags": relic_bags(&d.rm.run_state)})
+}
+
+/// The run's relics in order (the game's `Player.Relics`). A fight's own relic rows are only the ones with a combat
+/// side, so a relic obtained or removed during the fight (a dev console `relic` command) shows only here.
+fn run_relics(rs: &sts2_core::runstate::RunState) -> Value {
+    Value::Array(rs.relics.iter().map(|r| json!(r.to_python_name())).collect())
+}
+
+/// The player's and the shared relic grab bags, by rarity, in order (`RelicGrabBag._deques`). The loader takes from
+/// them only where a relic it removes goes back in: `RelicCmd.Obtain` took it out of both.
+fn relic_bags(rs: &sts2_core::runstate::RunState) -> Value {
+    let bag = |m: &std::collections::BTreeMap<sts2_core::runstate::RelicRarity, Vec<sts2_core::RelicId>>| {
+        let o: Map<String, Value> = m
+            .iter()
+            .map(|(k, v)| (format!("{k:?}"), Value::Array(v.iter().map(|r| json!(r.to_python_name())).collect())))
+            .collect();
+        Value::Object(o)
+    };
+    json!({"player": bag(&rs.relic_grab_bag_by_rarity), "shared": bag(&rs.shared_relic_grab_bag_by_rarity)})
 }
 
 /// The card rewards The Hunt added to the room so far this fight: the game's `TheHunt.OnPlay` adds one

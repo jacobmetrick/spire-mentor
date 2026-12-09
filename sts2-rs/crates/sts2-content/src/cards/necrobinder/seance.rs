@@ -47,6 +47,11 @@ pub(crate) fn play_seance(state: &mut CombatState, _target: Option<CreatureUid>)
     // branch below re-sorts by (Rarity, Id) per C# FromCombatPile.
     let ordered: Vec<sts2_core::CardUid> = state.player.draw.iter().copied().collect();
 
+    // `FromCombatPile` reserves a player choice ID before it counts the pile (unless the combat is ending), so the
+    // settled cases (no card, one card) take one too; two or more go through `request_card_choice`, which takes it.
+    if ordered.len() <= 1 && !state.is_over && !sts2_core::combat_loop::combat_is_ending(state) {
+        state.reserve_choice_id();
+    }
     match ordered.as_slice() {
         // Empty draw pile → FirstOrDefault() == null → no transform.
         [] => {}

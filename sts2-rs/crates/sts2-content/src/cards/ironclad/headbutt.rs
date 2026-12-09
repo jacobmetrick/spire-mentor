@@ -32,7 +32,13 @@ pub(crate) fn play_headbutt(state: &mut CombatState, target: Option<CreatureUid>
     if state.player.discard.len() <= 1 {
         // ≤1 discard card → decomp auto-takes it (FromSimpleGrid
         // count<=MinSelect short-circuit). Move the single card (if any)
-        // to the top of the draw pile, no choice surfaced.
+        // to the top of the draw pile, no choice surfaced. The game's
+        // `CardSelectCmd.FromCombatPile` (what `Headbutt.OnPlay` calls in
+        // v0.111.0 and v0.114.0) still reserves a player choice ID before it
+        // counts the pile, so count one here too: a combat load after such a
+        // Headbutt otherwise names the next choice one ID short (L865GRZWSP5A
+        // floor 9, turn 1, empty discard: the game's next ID 16, the engine's 15).
+        state.reserve_choice_id();
         if let Some(uid) = state.player.discard.first().copied() {
             state.player.discard.remove(0);
             state.player.draw.insert(0, uid);

@@ -24,6 +24,11 @@ use super::prelude::*;
 /// gap, unchanged here — the stub was already upgrade-agnostic.)
 pub(crate) fn play_purity(state: &mut CombatState, _t: Option<CreatureUid>) -> EffectResult {
     if state.player.hand.is_empty() {
+        // C# `CardSelectCmd.FromHand` reserves a player choice ID before it looks at the (empty) hand, unless the
+        // combat is ending.
+        if !state.is_over && !sts2_core::combat_loop::combat_is_ending(state) {
+            state.reserve_choice_id();
+        }
         return EffectResult::Resolved;
     }
     let options: Vec<sts2_core::ChoiceOption> = state

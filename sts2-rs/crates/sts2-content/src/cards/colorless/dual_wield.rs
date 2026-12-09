@@ -34,9 +34,14 @@ pub(crate) fn play_dual_wield(state: &mut CombatState, _t: Option<CreatureUid>) 
             ty == CardType::Attack || ty == CardType::Power
         })
         .collect();
+    // `FromHand` reserves a player choice ID (after the combat-end guard above) before it looks at the cards, so
+    // the two settled cases take one too; the pick below takes its own through `open_hand_choice`.
     match eligible.as_slice() {
-        [] => {}
-        &[uid] => state.clone_into_hand(uid, copies),
+        [] => state.reserve_choice_id(),
+        &[uid] => {
+            state.reserve_choice_id();
+            state.clone_into_hand(uid, copies);
+        }
         _ => {
             let options = eligible
                 .iter()
