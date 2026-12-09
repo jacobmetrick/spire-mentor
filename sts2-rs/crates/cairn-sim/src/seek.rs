@@ -195,7 +195,8 @@ impl SeekOut {
 pub fn seek(tape: Tape, handoff: &Value, history: Option<Value>) -> Result<SeekOut, String> {
     let floor = as_int(get(handoff, "floor")).unwrap_or(0);
     let started = Instant::now();
-    let mut d = TapeDriver::new(tape, false, 1_000_000, history)?;
+    let mut d = TapeDriver::new(tape, false, 1_000_000, history)
+        .map_err(|e| format!("the engine can't model this run (it can't set up the run: {e})"))?;
     let ex = save::attach(&mut d, floor, false);
     d.run();
     let seconds = started.elapsed().as_secs_f64();
@@ -221,7 +222,8 @@ pub fn seek_all(
     history: Option<Value>,
 ) -> Result<(Vec<Capture>, RunResult, f64), String> {
     let started = Instant::now();
-    let mut d = TapeDriver::new(tape, false, 1_000_000, history)?;
+    let mut d = TapeDriver::new(tape, false, 1_000_000, history)
+        .map_err(|e| format!("the engine can't model this run (it can't set up the run: {e})"))?;
     let ex = save::attach(&mut d, 0, true);
     d.run();
     let seconds = started.elapsed().as_secs_f64();

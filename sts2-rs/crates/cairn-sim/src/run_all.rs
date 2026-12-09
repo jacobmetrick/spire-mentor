@@ -239,13 +239,22 @@ pub fn discovery_unseen_encounters(h: &Value) -> Vec<String> {
         .collect()
 }
 
+/// Why a tape that starts mid-run is skipped when no run history (`.run` file) was found for it: the engine needs
+/// the earlier floors to build the run it resumes.
+pub const NO_HISTORY: &str =
+    "the tape starts mid-run and no run history (.run file) was found for it";
+
 /// `tape_run_all.why_not`: why a tape can't be replayed, or None.
 #[must_use]
 pub fn why_not(h: &Value) -> Option<String> {
     if truthy(get(h, "error")) {
         return Some(format!("unreadable: {}", py_str(get(h, "error"))));
     }
-    if !crate::py::py_eq(get(h, "player_count"), &json!(1)) || truthy(get(h, "multiplayer")) {
+    // Co-op when the header says so; a header without a player count (null) is not co-op on that alone.
+    let players = get(h, "player_count");
+    if (!players.is_null() && !crate::py::py_eq(players, &json!(1)))
+        || truthy(get(h, "multiplayer"))
+    {
         return Some("co-op".into());
     }
     if let Some(why) = modded_run(h) {
@@ -337,25 +346,32 @@ pub fn run_all(
         let seed = py_str(get(&h, "seed"));
         let js = jsonl_dir.join(format!("{seed}.jsonl"));
         let t0 = std::time::Instant::now();
+        // A resume the replay can't place is the engine's limit, a skip; any other unreadable JSONL is an error.
         let tape = match crate::tape::load(&js) {
             Ok(t) => t,
             Err(e) => {
-                row.insert("status".into(), json!("skipped"));
-                row.insert(
-                    "why".into(),
-                    json!(format!("the driver can't read it: {e}")),
-                );
-                row.insert("divergences".into(), json!([]));
-                eprintln!("{seed} skipped  {e}");
+                let skip = e.contains(crate::tape::NO_SAVE_POINT);
+                if skip {
+                    row.insert("status".into(), json!("skipped"));
+                    row.insert("why".into(), json!(e));
+                    row.insert("divergences".into(), json!([]));
+                } else {
+                    row.insert("status".into(), json!("error"));
+                    row.insert(
+                        "divergences".into(),
+                        json!([{"kind": "error", "field": "the driver can't read it", "recorded": e}]),
+                    );
+                }
+                eprintln!("{seed} {}  {e}", if skip { "skipped" } else { "error  " });
                 results.push(Value::Object(row));
                 continue;
             }
         };
         let history = history_dir.and_then(|d| read_history(&d.join(format!("{seed}.run"))));
-        let res = match crate::driver::TapeDriver::new(tape, false, keep_going, history) {
-            Ok(mut d) => d.run().to_value(),
-            Err(e) => {
-                json!({"status": "error", "divergences": [{"kind": "error", "field": "ValueError", "recorded": e}]})
+        let res = match crate::start(tape, history, keep_going, false) {
+            crate::Start::Driver(mut d) => d.run().to_value(),
+            crate::Start::Skipped(why) => {
+                json!({"status": "skipped", "why": why, "divergences": []})
             }
         };
         let mode = row.get("mode").cloned().unwrap_or(Value::Null);
@@ -526,9 +542,13 @@ pub fn run_spgn(o: &SpgnRun<'_>) -> Result<Vec<Value>, String> {
     let mut results = run_all(heads, o.jsonl_dir, Some(o.history_dir), o.keep_going);
     for r in &mut results {
         if let Some(err) = by_key.get(&key(r)).and_then(|h| failed.get(&src(h))) {
-            r["status"] = json!("skipped");
-            r["why"] = json!(format!("tape-convert failed: {err}"));
-            r["divergences"] = json!([]);
+            // Our converter failing is a fault to see, not a tape the engine can't model: an error, as in `check`.
+            r["status"] = json!("error");
+            if let Some(o) = r.as_object_mut() {
+                o.remove("why");
+            }
+            r["divergences"] =
+                json!([{"kind": "error", "field": "tape-convert failed", "recorded": err}]);
         }
     }
     Ok(results)
@@ -716,6 +736,11 @@ mod tests {
         assert_eq!(why_not(&ok), None);
         let mut coop = ok.clone();
         coop["player_count"] = json!(2);
+        assert_eq!(why_not(&coop).as_deref(), Some("co-op"));
+        // No player count: only the multiplayer flag says co-op.
+        coop["player_count"] = Value::Null;
+        assert_eq!(why_not(&coop), None);
+        coop["multiplayer"] = json!(true);
         assert_eq!(why_not(&coop).as_deref(), Some("co-op"));
         let mut mods = ok.clone();
         mods["modifiers"] = json!(["MODIFIER.TERMINAL", "MODIFIER.HEADSTART"]);

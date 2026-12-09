@@ -41,26 +41,66 @@ pub fn inventory(exe: &Path, args: &[PathBuf]) -> Result<Vec<Value>, String> {
     Ok(json_lines(&String::from_utf8_lossy(&out.stdout)))
 }
 
-/// The header of each tape in `paths` from one tape-convert process; a tape it can't read is left out, and so is
-/// every tape when tape-convert fails.
+/// `tape-convert inventory` over files: the header lines it printed, even when it then failed, and whether it ran to
+/// the end. `Err` only when it can't be started.
+fn inventory_partial(exe: &Path, paths: &[PathBuf]) -> Result<(Vec<Value>, bool), String> {
+    let out = Command::new(exe)
+        .arg("inventory")
+        .args(paths)
+        .stdin(Stdio::null())
+        .output()
+        .map_err(|e| format!("{}: {e}", exe.display()))?;
+    Ok((
+        json_lines(&String::from_utf8_lossy(&out.stdout)),
+        out.status.success(),
+    ))
+}
+
+/// Pair header lines with the files they came from, by file name and in order: tape-convert prints one line per
+/// file (an `error` line for a tape it can't read), but a line can be missing when it stops early, and another file's
+/// line must not shift onto the wrong tape.
+fn match_headers(paths: &[PathBuf], lines: Vec<Value>) -> BTreeMap<PathBuf, Value> {
+    let mut out = BTreeMap::new();
+    let mut next = 0;
+    for h in lines {
+        let Some(name) = get(&h, "file").as_str().map(str::to_owned) else {
+            continue;
+        };
+        let at = paths[next..]
+            .iter()
+            .position(|p| p.file_name().is_some_and(|n| n.to_string_lossy() == name));
+        if let Some(i) = at {
+            out.insert(paths[next + i].clone(), h);
+            next += i + 1;
+        }
+    }
+    out
+}
+
+/// The header of each tape in `paths` from one tape-convert process. A tape it can't read gets its `error` line
+/// ([`crate::run_all::why_not`] skips it as unreadable). When tape-convert stops early (a crash on one tape), the
+/// tapes it printed nothing for are read again one at a time, so one bad tape doesn't take the others' headers with
+/// it; a tape still without a header is left out.
 #[must_use]
 pub fn headers(exe: &Path, paths: &[PathBuf]) -> BTreeMap<PathBuf, Value> {
     if paths.is_empty() {
         return BTreeMap::new();
     }
-    let Ok(lines) = inventory(exe, paths) else {
+    let Ok((lines, finished)) = inventory_partial(exe, paths) else {
         return BTreeMap::new();
     };
-    // One line per file argument, in order.
-    paths
-        .iter()
-        .zip(lines)
-        .filter(|(p, h)| {
-            p.file_name()
-                .is_some_and(|n| get(h, "file").as_str() == Some(&*n.to_string_lossy()))
-        })
-        .map(|(p, h)| (p.clone(), h))
-        .collect()
+    let mut out = match_headers(paths, lines);
+    if !finished || out.len() < paths.len() {
+        for p in paths {
+            if out.contains_key(p) {
+                continue;
+            }
+            if let Ok((lines, _)) = inventory_partial(exe, std::slice::from_ref(p)) {
+                out.extend(match_headers(std::slice::from_ref(p), lines));
+            }
+        }
+    }
+    out
 }
 
 /// The game data folder of `build` (a tape header's `build`, such as `v0.111.0`) in a folder of game builds
@@ -188,7 +228,9 @@ fn convert_pairs_with(
 
 #[cfg(test)]
 mod tests {
-    use super::game_data;
+    use super::{game_data, match_headers};
+    use serde_json::json;
+    use std::path::PathBuf;
 
     #[test]
     fn game_data_finds_either_platform_and_nothing_else() {
@@ -208,5 +250,26 @@ mod tests {
         assert_eq!(game_data(&root, ""), None);
         assert_eq!(game_data(&root, "../v0.111.0"), None);
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn headers_pair_by_name_in_order() {
+        let paths: Vec<PathBuf> = ["a/X.spgn", "b/Y.spgn", "c/X.spgn", "d/Z.spgn"]
+            .iter()
+            .map(PathBuf::from)
+            .collect();
+        // Y's line is missing (tape-convert stopped there), a stray line has no file.
+        let lines = vec![
+            json!({"file": "X.spgn", "n": 1}),
+            json!({"note": "stray"}),
+            json!({"file": "X.spgn", "n": 2}),
+            json!({"file": "Z.spgn", "error": "bad"}),
+        ];
+        let got = match_headers(&paths, lines);
+        assert_eq!(got.len(), 3);
+        assert_eq!(got[&paths[0]]["n"], 1);
+        assert!(!got.contains_key(&paths[1]));
+        assert_eq!(got[&paths[2]]["n"], 2);
+        assert_eq!(got[&paths[3]]["error"], "bad");
     }
 }
