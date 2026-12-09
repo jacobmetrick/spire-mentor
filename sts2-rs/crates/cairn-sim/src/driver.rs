@@ -1522,6 +1522,19 @@ impl TapeDriver {
                 found.map_or(NONE, |f| P::from(f.2)),
             ));
         }
+        // A play is queued when it is clicked and checked again when it runs: the game's `PlayCardAction.ExecuteAction`
+        // cancels it, changing nothing, when the card can't be played by then (`CanPlay`: Grand Finale's empty draw
+        // pile, energy, ...). So a recorded play that no copy in hand can make, in the plain play phase, is that
+        // cancel; the checksums that follow catch a play the game did make.
+        if !same.iter().any(|i| legal.contains(&(*i as i64)))
+            && self.phase() == "combat"
+            && contains(&acts, &json!({"action": "end_turn"}))
+        {
+            self.log(&format!(
+                "play of {want} not playable: cancelled when it ran"
+            ));
+            return Ok(());
+        }
         let pref: Vec<usize> = found_i.into_iter().chain(same.iter().copied()).collect();
         let pick_i = pref
             .iter()
@@ -3088,6 +3101,45 @@ mod tests {
         assert_eq!(v["recorded"], r#"{"card": "BASH", "target": null}"#);
         assert_eq!(v["engine"], r#"[{"action": "play_card", "hand_idx": 0}]"#);
         assert_eq!(v["s"], 120);
+    }
+
+    /// L865GRZWSP5A floor 33: five Grand Finales queued on an empty draw pile; the first one's hit put a Dazed in
+    /// the draw pile (Personal Hive), so the game cancelled the other four when they ran. A play the engine can't
+    /// make is that cancel: nothing changes, and a playable card still plays.
+    #[test]
+    fn unplayable_recorded_play_is_cancelled() {
+        let header = r#"{"t":"tape_header","file":"cancel.spgn","seed":"CANCELTEST","build":"v0.114.0","characters":["CHARACTER.SILENT"],"ascension":0,"game_mode":1,"modifiers":[],"player_count":1}"#;
+        let path = std::env::temp_dir().join(format!("cairn-cancel-{}.jsonl", std::process::id()));
+        std::fs::write(&path, format!("{header}\n")).expect("write tape");
+        let tape = crate::tape::load(&path).expect("load");
+        std::fs::remove_file(&path).ok();
+        let d = &mut TapeDriver::new(tape, false, 0, None).expect("new");
+        for _ in 0..20 {
+            if d.phase() == "combat" {
+                break;
+            }
+            let first = d.actions()[0].clone();
+            d.rm_take_action(&first).expect("action");
+        }
+        assert_eq!(d.phase(), "combat");
+        let args = vec!["GRAND_FINALE".to_string()];
+        assert_eq!(crate::console::apply(d, "card", &args).expect("card"), None);
+        let play = |card: &str| {
+            json!({"kind": "Action", "type": "NetPlayCardAction",
+                   "action": {"card": {"CombatCardIndex": null}, "modelId": format!("CARD.{card}"), "targetId": null}})
+        };
+        let hand = d.hand().expect("hand");
+        assert!(
+            !d.piles().expect("piles")["draw_pile"].is_empty(),
+            "Grand Finale needs a draw pile to be unplayable"
+        );
+        d.on_action_net_play_card_action(&play("GRAND_FINALE"))
+            .expect("cancelled, not a divergence");
+        assert_eq!(d.hand().expect("hand"), hand);
+        assert_eq!(d.res.plays, 0);
+        d.on_action_net_play_card_action(&play("DEFEND_SILENT"))
+            .expect("a playable card plays");
+        assert_eq!(d.res.plays, 1);
     }
 
     #[test]
